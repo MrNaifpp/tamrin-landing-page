@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="assets/site.css?v=5" />
+  <link rel="stylesheet" href="assets/site.css?v=6" />
 </head>
 
 <body>
@@ -422,31 +422,14 @@
         </ul>
       </div>
     </div>
-    <div class="footer-legal">
-      <h3 data-i18n="ft_legal_title">معلومات المنشأة</h3>
-      <p class="footer-legal-owner" data-i18n="ft_legal_owner">تطبيق "تمرين" مملوك ومُشغَّل بالكامل من قِبل:</p>
-      <ul class="footer-legal-list">
-        <li>
-          <span class="footer-legal-label" data-i18n="ft_legal_name_ar">الاسم القانوني (بالعربية)</span>
-          <bdi lang="ar" dir="rtl">شركة تمرين أثر لتطوير التقنيات الرياضية</bdi>
-        </li>
-        <li>
-          <span class="footer-legal-label" data-i18n="ft_legal_name_en">الاسم القانوني (بالإنجليزية)</span>
-          <bdi lang="en" dir="ltr">tamreen athar litawseer</bdi>
-        </li>
-        <li>
-          <span class="footer-legal-label" data-i18n="ft_legal_cr">رقم السجل التجاري</span>
-          <bdi dir="ltr">7055423532</bdi>
-        </li>
-        <li>
-          <span class="footer-legal-label" data-i18n="ft_legal_email">البريد الرسمي</span>
-          <a href="mailto:hello@tamrin.app"><bdi dir="ltr">hello@tamrin.app</bdi></a>
-        </li>
-      </ul>
-    </div>
     <div class="footer-base">
-      <p data-i18n="ft_rights">© 2026 شركة تمرين أثر لتطوير التقنيات الرياضية. جميع الحقوق محفوظة.</p>
-      <p data-i18n="ft_font">الخط: ثمانية سانس</p>
+      <p class="footer-owner" data-i18n="ft_owner">تطبيق تمرين مملوك ومُشغَّل من قِبل شركة تمرين أثر لتطوير التقنيات الرياضية.</p>
+      <p class="footer-meta">
+        <span><span data-i18n="ft_cr">السجل التجاري</span> <bdi dir="ltr">7055423532</bdi></span>
+        <span class="sep" aria-hidden="true">·</span>
+        <a href="mailto:hello@tamrin.app"><bdi dir="ltr">hello@tamrin.app</bdi></a>
+      </p>
+      <p class="footer-copy" data-i18n="ft_rights">© 2026 جميع الحقوق محفوظة.</p>
     </div>
   </div>
 </footer>
@@ -525,13 +508,9 @@ const I18N = {
 
     ft_about: "مجموعة خاصة لتمارينكم الأسبوعية: الموعد يتكرر، القطة محسوبة، والحضور واضح.",
     ft_product: "المنتج", ft_more: "أكثر", ft_contact: "تواصل معنا", ft_privacy: "سياسة الخصوصية",
-    ft_legal_title: "معلومات المنشأة",
-    ft_legal_owner: "تطبيق \u201Cتمرين\u201D مملوك ومُشغَّل بالكامل من قِبل:",
-    ft_legal_name_ar: "الاسم القانوني (بالعربية)",
-    ft_legal_name_en: "الاسم القانوني (بالإنجليزية)",
-    ft_legal_cr: "رقم السجل التجاري",
-    ft_legal_email: "البريد الرسمي",
-    ft_rights: "© 2026 شركة تمرين أثر لتطوير التقنيات الرياضية. جميع الحقوق محفوظة.", ft_font: "الخط: ثمانية سانس",
+    ft_owner: "تطبيق تمرين مملوك ومُشغَّل من قِبل شركة تمرين أثر لتطوير التقنيات الرياضية.",
+    ft_cr: "السجل التجاري",
+    ft_rights: "© 2026 جميع الحقوق محفوظة.",
   },
 
   en: {
@@ -605,13 +584,9 @@ const I18N = {
 
     ft_about: "A private group for your weekly sessions: the date repeats, the share is worked out, and attendance is clear.",
     ft_product: "Product", ft_more: "More", ft_contact: "Contact us", ft_privacy: "Privacy policy",
-    ft_legal_title: "Company information",
-    ft_legal_owner: "The Tamrin app is wholly owned and operated by:",
-    ft_legal_name_ar: "Legal name (Arabic)",
-    ft_legal_name_en: "Legal name (English)",
-    ft_legal_cr: "Commercial Registration (CR) no.",
-    ft_legal_email: "Official email",
-    ft_rights: "© 2026 tamreen athar litawseer. All rights reserved.", ft_font: "Typeface: Thmanyah Sans",
+    ft_owner: "The Tamrin app is owned and operated by tamreen athar litawseer.",
+    ft_cr: "CR",
+    ft_rights: "© 2026 All rights reserved.",
   },
 };
 
