@@ -171,21 +171,16 @@
     workspace = e.target.value; page = 1; loadUsers();
   });
 
-  /* قائمة الفلتر: الخيارات العامة، ثم المجموعات النشطة، ثم بقية المجموعات.
-     لو فشل الجلب (مثلًا قبل تشغيل الـSQL) تبقى الخيارات العامة فقط. */
+  /* قائمة الفلتر: «الكل»، «في مجموعة نشطة»، ثم كل مجموعة نشطة باسمها.
+     لو فشل الجلب (مثلًا قبل تشغيل الـSQL) يبقى الخياران الأولان فقط. */
   async function loadWorkspaceFilter() {
     const sel = $('wsFilter');
     try {
-      const list = await TamrinData.allWorkspaces();
-      const opts = (ws) => ws
-        .map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
-      const group = (label, ws) => ws.length
-        ? `<optgroup data-ws label="${esc(label)}">${opts(ws)}</optgroup>` : '';
-      sel.querySelectorAll('[data-ws]').forEach((o) => o.remove());
-      sel.insertAdjacentHTML('beforeend',
-        group('المجموعات النشطة', list.filter((w) => w.is_active)) +
-        group('بقية المجموعات', list.filter((w) => !w.is_active)));
-    } catch (e) { /* تبقى الخيارات العامة */ }
+      const list = await TamrinData.activeWorkspaces();
+      sel.querySelectorAll('option[data-ws]').forEach((o) => o.remove());
+      sel.insertAdjacentHTML('beforeend', list
+        .map((w) => `<option data-ws value="${esc(w.id)}">${esc(w.name)}</option>`).join(''));
+    } catch (e) { /* يبقى الخياران الأولان */ }
   }
 
   /* اسم المستخدم يفتح ورقته. زرّ حقيقي: Enter و Space يعملان من نفسهما،
