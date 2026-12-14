@@ -206,6 +206,18 @@
 
   let allEventRows = [];
   let eventStatus = '';   // '' الكل، أو مفتاح من EVENT_STATUS
+  let eventQuery = '';    // نصّ البحث بعد التوحيد
+
+  /* توحيد للبحث العربي: الهمزات على الألف، التاء المربوطة، الألف المقصورة،
+     والتشكيل والتطويل، حتى يجد «اساطير» «أساطير». */
+  const fold = (v) => String(v ?? '').toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .trim();
+
+  // الحقول التي يبحث فيها: اسم الفعالية والمجموعة والمنظّم والموقع
+  const eventText = (ev) => fold(
+    [ev.name, ev.workspace_name, ev.creator_name, ev.location].join(' '));
 
   function eventRow(ev) {
     const cap = ev.max_participants;
@@ -256,20 +268,22 @@
 
   function renderEvents() {
     const body = $('eventsBody');
-    const rows = eventStatus
-      ? allEventRows.filter((ev) => ev.status === eventStatus)
-      : allEventRows;
+    const rows = allEventRows.filter((ev) =>
+      (!eventStatus || ev.status === eventStatus)
+      && (!eventQuery || eventText(ev).includes(eventQuery)));
 
     if (!rows.length) {
-      colspanRow(body, 9, eventStatus
-        ? `<b>لا نتائج</b>لا توجد فعالية «${EVENT_STATUS[eventStatus].label}».`
-        : '<b>لا فعاليات بعد</b>لم تُنشأ أي فعالية حتى الآن.');
+      colspanRow(body, 9, eventQuery
+        ? `<b>لا نتائج</b>لا توجد فعالية تطابق «${esc($('eventSearch').value.trim())}».`
+        : eventStatus
+          ? `<b>لا نتائج</b>لا توجد فعالية «${EVENT_STATUS[eventStatus].label}».`
+          : '<b>لا فعاليات بعد</b>لم تُنشأ أي فعالية حتى الآن.');
     } else {
       body.innerHTML = rows.map(eventRow).join('');
     }
 
     const active = allEventRows.filter((ev) => ev.status === 'active').length;
-    $('eventsCount').textContent = eventStatus
+    $('eventsCount').textContent = eventStatus || eventQuery
       ? `${num(rows.length)} من ${num(allEventRows.length)} فعالية`
       : `${num(allEventRows.length)} فعالية · ${num(active)} نشطة`;
   }
@@ -298,6 +312,14 @@
       colspanRow(body, 9, '<b>تعذّر جلب الفعاليات</b>تحقّق من الاتصال وحاول مجددًا.');
     }
   }
+
+  // البيانات كلها في الصفحة، فالبحث محلّي ولا يحتاج انتظارًا طويلًا
+  let eventSearchTimer;
+  $('eventSearch').addEventListener('input', (e) => {
+    clearTimeout(eventSearchTimer);
+    const v = e.target.value;
+    eventSearchTimer = setTimeout(() => { eventQuery = fold(v); renderEvents(); }, 120);
+  });
 
   $('evStatusFilter').addEventListener('change', (e) => {
     eventStatus = e.target.value; renderEvents();
