@@ -500,6 +500,25 @@
     return rpc('admin_list_active_workspaces');
   }
 
+  /* كل المجموعات، النشطة أولًا ثم البقية، كلٌّ منهما بالاسم.
+     قبل تشغيل admin-all-workspaces.sql تبقى القائمة النشطة وحدها. */
+  async function allWorkspaces() {
+    const byName = (a, b) => a.name.localeCompare(b.name, 'ar');
+    if (USE_MOCK) {
+      await wait(120);
+      const ids = new Set(MOCK_EVENTS.map((e) => e.workspace_id));
+      return MOCK_WORKSPACES
+        .map((w) => ({ ...w, is_active: ids.has(w.id) }))
+        .sort((a, b) => (b.is_active - a.is_active) || byName(a, b));
+    }
+    try {
+      return await rpc('admin_list_workspaces');
+    } catch (e) {
+      const active = await activeWorkspaces();
+      return active.map((w) => ({ ...w, is_active: true }));
+    }
+  }
+
   async function activeEvents() {
     if (USE_MOCK) {
       await wait(240);
@@ -624,7 +643,7 @@
 
   global.TamrinData = {
     signIn, signOut, restoreSession, isMock,
-    overview, homeInsights, users, activeWorkspaces, activeEvents, eventDetails, pastEvents,
+    overview, homeInsights, users, activeWorkspaces, allWorkspaces, activeEvents, eventDetails, pastEvents,
     playerProfile, deleteRating
   };
 })(window);
