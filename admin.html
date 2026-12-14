@@ -94,7 +94,7 @@
     <div class="seg" id="segTabs" role="tablist" aria-label="الأقسام">
       <button type="button" role="tab" id="tabHome" aria-selected="true" aria-controls="panelHome">نظرة عامة</button>
       <button type="button" role="tab" id="tabUsers" aria-selected="false" aria-controls="panelUsers">المستخدمون</button>
-      <button type="button" role="tab" id="tabEvents" aria-selected="false" aria-controls="panelEvents">الفعاليات النشطة</button>
+      <button type="button" role="tab" id="tabEvents" aria-selected="false" aria-controls="panelEvents">الفعاليات</button>
     </div>
 
     <!-- نظرة عامة — يرسمها assets/admin-home.js -->
@@ -155,8 +155,16 @@
     <section class="panel" id="panelEvents" role="tabpanel" aria-labelledby="tabEvents" hidden>
       <div class="panel-head">
         <div>
-          <h2>الفعاليات النشطة</h2>
+          <h2>الفعاليات</h2>
           <span class="count" id="eventsCount">—</span>
+        </div>
+        <div class="panel-tools">
+          <label class="ws-filter">
+            <span class="sr-only">فلتر حالة الفعالية</span>
+            <select id="evStatusFilter">
+              <option value="">كل الفعاليات</option>
+            </select>
+          </label>
         </div>
       </div>
 

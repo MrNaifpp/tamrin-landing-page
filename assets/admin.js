@@ -195,6 +195,18 @@
 
   /* ------------------------------------------------------ الفعاليات */
 
+  // حالة كل فعالية كما يحسبها admin_list_all_events، بترتيب قائمة الفلتر.
+  const EVENT_STATUS = {
+    active:    { label: 'نشطة',          tag: 'tag-green' },
+    small:     { label: 'مجموعة صغيرة',  tag: 'tag-peach' },
+    draft:     { label: 'مسودة',          tag: 'tag-flat' },
+    ended:     { label: 'منتهية',         tag: 'tag-flat' },
+    cancelled: { label: 'ملغاة',          tag: 'tag-flat' }
+  };
+
+  let allEventRows = [];
+  let eventStatus = '';   // '' الكل، أو مفتاح من EVENT_STATUS
+
   function eventRow(ev) {
     const cap = ev.max_participants;
     const pct = cap ? Math.min(100, Math.round((ev.participant_count / cap) * 100)) : 0;
@@ -213,13 +225,19 @@
     const paidAll = ev.paid_count >= ev.participant_count;
     const pay = `<span class="tag ${paidAll ? 'tag-green' : 'tag-flat'}">${num(ev.paid_count)}/${num(ev.participant_count)}</span>`;
 
-    const reg = ev.registration_locked
-      ? '<span class="tag tag-flat">مقفل</span>'
-      : '<span class="tag tag-lime">مفتوح</span>';
+    // التسجيل لا معنى له لفعالية انتهت أو أُلغيت
+    const reg = ev.status === 'ended' || ev.status === 'cancelled'
+      ? '<span class="pay-none">—</span>'
+      : ev.registration_locked
+        ? '<span class="tag tag-flat">مقفل</span>'
+        : '<span class="tag tag-lime">مفتوح</span>';
+
+    const st = EVENT_STATUS[ev.status] || EVENT_STATUS.active;
+    const status = ` <span class="tag ${st.tag}">${st.label}</span>`;
 
     return `
       <tr class="row-link" tabindex="0" data-event="${esc(ev.id)}">
-        <td><b>${esc(ev.name)}</b>${wait}</td>
+        <td><b>${esc(ev.name)}</b>${status}${wait}</td>
         <td>
           <span class="who">
             <span class="avatar sm" aria-hidden="true">${esc(initials(ev.creator_name))}</span>
@@ -236,21 +254,54 @@
       </tr>`;
   }
 
+  function renderEvents() {
+    const body = $('eventsBody');
+    const rows = eventStatus
+      ? allEventRows.filter((ev) => ev.status === eventStatus)
+      : allEventRows;
+
+    if (!rows.length) {
+      colspanRow(body, 9, eventStatus
+        ? `<b>لا نتائج</b>لا توجد فعالية «${EVENT_STATUS[eventStatus].label}».`
+        : '<b>لا فعاليات بعد</b>لم تُنشأ أي فعالية حتى الآن.');
+    } else {
+      body.innerHTML = rows.map(eventRow).join('');
+    }
+
+    const active = allEventRows.filter((ev) => ev.status === 'active').length;
+    $('eventsCount').textContent = eventStatus
+      ? `${num(rows.length)} من ${num(allEventRows.length)} فعالية`
+      : `${num(allEventRows.length)} فعالية · ${num(active)} نشطة`;
+  }
+
+  /* خيارات الفلتر بعدد كل حالة. الحالات الغائبة لا تظهر. */
+  function fillStatusFilter() {
+    const sel = $('evStatusFilter');
+    const counts = {};
+    allEventRows.forEach((ev) => { counts[ev.status] = (counts[ev.status] || 0) + 1; });
+    if (eventStatus && !counts[eventStatus]) eventStatus = '';
+    sel.innerHTML = `<option value="">كل الفعاليات (${num(allEventRows.length)})</option>`
+      + Object.keys(EVENT_STATUS).filter((k) => counts[k])
+        .map((k) => `<option value="${k}">${EVENT_STATUS[k].label} (${num(counts[k])})</option>`)
+        .join('');
+    sel.value = eventStatus;
+  }
+
   async function loadEvents() {
     const body = $('eventsBody');
     colspanRow(body, 9, '<span class="skel" style="width:180px;margin-inline:auto"></span>');
     try {
-      const rows = await TamrinData.activeEvents();
-      if (!rows.length) {
-        colspanRow(body, 9, '<b>لا فعاليات نشطة</b>كل الفعاليات إمّا انتهت أو لم تُنشر.');
-      } else {
-        body.innerHTML = rows.map(eventRow).join('');
-      }
-      $('eventsCount').textContent = `${num(rows.length)} فعالية`;
+      allEventRows = await TamrinData.allEvents();
+      fillStatusFilter();
+      renderEvents();
     } catch (e) {
       colspanRow(body, 9, '<b>تعذّر جلب الفعاليات</b>تحقّق من الاتصال وحاول مجددًا.');
     }
   }
+
+  $('evStatusFilter').addEventListener('change', (e) => {
+    eventStatus = e.target.value; renderEvents();
+  });
 
   // يُعلَّم عند الدخول من الجدول حتى يعود «رجوع» بالمتصفّح بدل مسح العنوان
   let cameFromDash = false;

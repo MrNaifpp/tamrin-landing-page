@@ -16,6 +16,7 @@
                                   activeEvents, totalParticipants, revenue }
      users({ search, page, pageSize })  -> { rows, total }
      activeEvents()          -> [ event ]
+     allEvents()             -> [ event + status ]
      eventDetails(eventId)   -> { event, participants, waitlist, declined, no_reply, group_size } | null
      pastEvents({ workspaceId, page, pageSize }) -> { rows, total }
      playerProfile(userId)   -> { user, scale, my_ratings, groups, activity }
@@ -508,6 +509,26 @@
     return rpc('admin_list_active_events');
   }
 
+  /* كل الفعاليات مع status: active | draft | cancelled | small | ended.
+     النشطة أولًا بالأقرب موعدًا، ثم البقية بالأحدث موعدًا.
+     قبل تشغيل admin-all-events.sql تبقى القائمة النشطة وحدها. */
+  async function allEvents() {
+    if (USE_MOCK) {
+      await wait(240);
+      const active = MOCK_EVENTS.map((e) => ({ ...e, status: 'active' }));
+      const rest = MOCK_PAST_EVENTS
+        .map((e) => ({ ...e, status: e.cancelled_at ? 'cancelled' : 'ended' }))
+        .sort((a, b) => b.start_date.localeCompare(a.start_date));
+      return active.concat(rest);
+    }
+    try {
+      return await rpc('admin_list_all_events');
+    } catch (e) {
+      const active = await rpc('admin_list_active_events');
+      return active.map((ev) => ({ ...ev, status: 'active' }));
+    }
+  }
+
   async function eventDetails(eventId) {
     if (USE_MOCK) {
       await wait(260);
@@ -624,7 +645,7 @@
 
   global.TamrinData = {
     signIn, signOut, restoreSession, isMock,
-    overview, homeInsights, users, activeWorkspaces, activeEvents, eventDetails, pastEvents,
+    overview, homeInsights, users, activeWorkspaces, activeEvents, allEvents, eventDetails, pastEvents,
     playerProfile, deleteRating
   };
 })(window);
