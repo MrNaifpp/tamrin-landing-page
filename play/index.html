@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f4">
+<link rel="icon" href="data:,">
+<meta name="description" content="ودك تلعب كورة مع مجموعة مثلك وشرواك؟">
+<meta property="og:title" content="تمرين">
+<meta property="og:description" content="ودك تلعب كورة مع مجموعة مثلك وشرواك؟">
+<title>تمرين</title>
+<link rel="preload" href="fonts/ThmanyahSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+/* The app's light surfaces: an off-white page, white fully rounded fields and
+   cards, no strokes anywhere, Thmanyah Sans with its ss01 alternates.
+
+   Text colours are always solid. A translucent colour on Arabic text lets the
+   joined glyphs overlap and darken where they meet, so every "muted" tone
+   here is a mixed solid instead of ink at some alpha. */
+@font-face { font-family: 'Thmanyah Sans'; src: url('fonts/ThmanyahSans-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Thmanyah Sans'; src: url('fonts/ThmanyahSans-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Thmanyah Sans'; src: url('fonts/ThmanyahSans-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+
+:root {
+  --page: #f4f4f4;
+  --card: #ffffff;
+  --well: #f2f2f2;
+  --ink: #141414;
+  --muted: #8a8a8e;
+  --faint: #b4b4b8;
+  --track: #e2e2e4;
+  --accent: #3378f5;
+  --success: #34c759;
+  --danger: #e5392f;
+  --brand-a: #45e652;
+  --brand-b: #5fb350;
+
+  --card-radius: 26px;
+  --action-height: 56px;
+  --shell: 430px;
+  --pad: 20px;
+
+  --spring: linear(0, 0.04, 0.134, 0.2529, 0.3776, 0.4967, 0.6036, 0.6956, 0.772,
+    0.8337, 0.8821, 0.9193, 0.9471, 0.9673, 0.9815, 0.9913, 0.9977, 1.0016,
+    1.0038, 1.0048, 1.005, 1.0048, 1.0043, 1.0037, 1.0031, 1.0025, 1.002);
+  --spring-dur: 0.45s;
+  --press: linear(0, 0.0439, 0.1469, 0.2764, 0.4108, 0.5375, 0.6492, 0.7432,
+    0.8192, 0.8785, 0.9231, 0.9556, 0.9782, 0.9933, 1.0027, 1.008, 1.0105,
+    1.0111, 1.0106, 1.0094, 1.0079, 1.0065, 1.0051, 1.0038, 1.0028, 1.002, 1.0013);
+  --press-dur: 0.3s;
+  --bouncy: linear(0, 0.0461, 0.1541, 0.2893, 0.429, 0.5596, 0.6736, 0.7683,
+    0.8437, 0.9012, 0.9434, 0.973, 0.9927, 1.0049, 1.0116, 1.0146, 1.0151,
+    1.0141, 1.0124, 1.0103, 1.0082, 1.0062, 1.0046, 1.0032, 1.0021, 1.0013, 1.0007);
+  --smooth: cubic-bezier(0.32, 0.72, 0, 1);
+  --smooth-dur: 0.3s;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { margin: 0; background: var(--page); color: var(--ink); overscroll-behavior-y: none; }
+
+body {
+  font-family: 'Thmanyah Sans', 'SF Arabic', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'ss01' 1;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures contextual;
+  min-height: 100dvh;
+}
+
+button, input, a {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  text-decoration: none;
+  font-feature-settings: inherit;
+  font-kerning: inherit;
+  font-variant-ligatures: inherit;
+}
+button { cursor: pointer; }
+svg { display: block; }
+
+.app { position: relative; max-width: var(--shell); min-height: 100dvh; margin: 0 auto; overflow-x: clip; }
+
+/* ── Screens and the push between them ───────────────────────────────── */
+.screen {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 16px) var(--pad) calc(env(safe-area-inset-bottom) + 20px);
+  visibility: hidden;
+}
+.screen.is-active { visibility: visible; position: relative; }
+.screen.in-forward  { animation: in-forward var(--spring-dur) var(--spring) both; }
+.screen.out-forward { animation: out-forward var(--spring-dur) var(--spring) both; visibility: visible; }
+.screen.in-back     { animation: in-back var(--spring-dur) var(--spring) both; }
+.screen.out-back    { animation: out-back var(--spring-dur) var(--spring) both; visibility: visible; }
+@keyframes in-forward  { from { transform: translateX(-26%); opacity: 0; } }
+@keyframes out-forward { to   { transform: translateX(10%);  opacity: 0; } }
+@keyframes in-back     { from { transform: translateX(14%);  opacity: 0; } }
+@keyframes out-back    { to   { transform: translateX(-24%); opacity: 0; } }
+
+/* The iOS 26 arrival: out of a blur, rising a little, settling without a bounce. */
+.reveal {
+  animation: reveal 0.75s var(--smooth) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger, 90ms) + var(--d, 0ms));
+}
+@keyframes reveal {
+  from { opacity: 0; filter: blur(12px); transform: translateY(16px) scale(0.98); }
+}
+.later { opacity: 0; pointer-events: none; }
+.later.reveal { opacity: 1; pointer-events: auto; }
+.gone { display: none !important; }
+
+/* ── Welcome: a splash that becomes the question ─────────────────────── */
+.stage { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.hero { display: flex; flex-direction: column; align-items: center; }
+/* The app icon itself: the green tile from Sirr/AppIcon.icon with the
+   white mark stepping in from its lower edge, the ball white like the body. */
+.app-icon {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #45e652 0%, #5fb350 100%);
+  box-shadow: 0 14px 34px rgba(69, 190, 82, 0.28);
+  animation: tile-in 0.75s var(--spring) both;
+}
+@keyframes tile-in { from { opacity: 0; filter: blur(14px); transform: scale(0.7); } }
+/* Framed the way the built icon frames it (measured from the app's own
+   AppIcon render): the ball sits at the tile's centre, a fifth of its width
+   in radius, the body running off the top, right and bottom edges. */
+.mark { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mark .body {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: glyph-in 0.9s var(--spring) both 0.1s;
+}
+.mark .ball {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ball-drop 1.05s both 0.45s;
+}
+@keyframes glyph-in { from { opacity: 0; filter: blur(14px); transform: scale(0.82); } }
+@keyframes ball-drop {
+  0%   { opacity: 0; transform: translateY(-190%); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); }
+  12%  { opacity: 1; }
+  42%  { transform: translateY(0) scale(1.08, 0.9); animation-timing-function: cubic-bezier(0, 0.4, 0.5, 1); }
+  60%  { transform: translateY(-34%) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); }
+  76%  { transform: translateY(0) scale(1.04, 0.95); animation-timing-function: cubic-bezier(0, 0.4, 0.5, 1); }
+  88%  { transform: translateY(-9%) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); }
+  100% { opacity: 1; transform: none; }
+}
+.hello { margin-top: 22px; font-size: 19px; font-weight: 700; --d: 1250ms; }
+.ask { margin-top: 26px; }
+.question { margin: 0; font-size: 32px; line-height: 1.3; font-weight: 700; text-wrap: balance; }
+
+/* ── Actions ─────────────────────────────────────────────────────────── */
+.action {
+  width: 100%;
+  height: var(--action-height);
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition:
+    transform var(--press-dur) var(--press),
+    opacity var(--smooth-dur) var(--smooth),
+    background-color var(--smooth-dur) var(--smooth),
+    color var(--smooth-dur) var(--smooth);
+}
+.action:not(:disabled):active { transform: scale(0.975); opacity: 0.88; }
+.action:disabled { background: #e4e4e6; color: var(--faint); cursor: default; }
+.action.is-busy { color: transparent; position: relative; }
+.action.is-busy::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid #4a4a4a;
+  border-top-color: #fff;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.press { transition: transform var(--press-dur) var(--press), opacity var(--press-dur) var(--press), background-color var(--smooth-dur) var(--smooth), color var(--smooth-dur) var(--smooth); }
+.press:active { transform: scale(0.975); opacity: 0.85; }
+
+/* ── Step chrome ─────────────────────────────────────────────────────── */
+.topbar { display: flex; align-items: center; gap: 14px; height: 44px; }
+.back { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; background: var(--card); display: grid; place-items: center; }
+.back svg { width: 20px; height: 20px; }
+.track { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.track span { height: 5px; border-radius: 3px; background: var(--track); transition: background var(--smooth-dur) var(--smooth); }
+.track span.on { background: var(--accent); }
+
+.step-title { margin: 28px 4px 22px; font-size: 30px; line-height: 1.25; font-weight: 700; }
+.fields { display: flex; flex-direction: column; gap: 24px; }
+.label { font-size: 15px; font-weight: 700; color: var(--muted); margin: 0 6px 10px; }
+.spacer { flex: 1 1 auto; min-height: 28px; }
+
+.text-field {
+  height: 56px;
+  width: 100%;
+  border-radius: 32px;
+  padding: 0 22px;
+  background: var(--card);
+  font-size: 18px;
+  font-weight: 700;
+  outline: none;
+  transition: background-color var(--smooth-dur) var(--smooth), box-shadow var(--smooth-dur) var(--smooth);
+}
+.text-field:focus { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06); }
+.text-field::placeholder { color: var(--faint); font-weight: 500; }
+.text-field.is-invalid { background: #fdecea; }
+.phone { direction: ltr; text-align: right; letter-spacing: 0.5px; }
+.phone::placeholder { letter-spacing: 0; }
+.hint { margin: 8px 8px 0; font-size: 13px; color: var(--muted); }
+
+/* ── Position: the pitch's lines on one quiet tone a step under the page.
+   The card's corner and the touchline's corner share a centre, so the two
+   curves stay parallel. Each position wears PlayerPosition.tint. */
+.pitch {
+  --pitch-r: 34px;
+  --pitch-inset: 14px;
+  position: relative;
+  height: 440px;
+  border-radius: var(--pitch-r);
+  overflow: hidden;
+  background: #e8e8e9;
+}
+.pitch-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pitch-lines path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.pitch.is-drawing .pitch-lines path {
+  animation: line-draw 0.9s var(--smooth) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 150ms);
+}
+@keyframes line-draw { from { stroke-dashoffset: 1; } }
+.spot {
+  --tint: #fff;
+  --on-tint: #fff;
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 40px;
+  padding: 0 16px 0 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    transform var(--spring-dur) var(--spring),
+    background-color var(--smooth-dur) var(--smooth),
+    color var(--smooth-dur) var(--smooth);
+}
+.spot::before {
+  content: '';
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--tint);
+  transition: background-color var(--smooth-dur) var(--smooth);
+}
+.spot:active { transform: translate(-50%, -50%) scale(0.94); }
+.spot[aria-pressed='true'] { background: var(--tint); color: var(--on-tint); transform: translate(-50%, -50%) scale(1.08); }
+.spot[aria-pressed='true']::before { background: var(--on-tint); }
+.spot[data-value='هجوم'] { top: 25%; --tint: #6bc759; }
+.spot[data-value='وسط']  { top: 50%; --tint: #f2b833; --on-tint: #141414; }
+.spot[data-value='دفاع'] { top: 71%; --tint: #de5245; }
+.spot[data-value='حارس'] { top: 89%; --tint: #4a8ce6; }
+
+/* ── Coordination ────────────────────────────────────────────────────── */
+.city {
+  height: 56px;
+  border-radius: 32px;
+  background: var(--card);
+  padding: 0 18px 0 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.city .pin { width: 22px; height: 22px; color: var(--muted); }
+
+.venue { background: var(--card); border-radius: var(--card-radius); padding: 18px; }
+.venue-head { display: flex; align-items: flex-start; gap: 14px; }
+.venue-photo { width: 84px; height: 84px; flex: 0 0 auto; border-radius: 20px; object-fit: cover; background: var(--well); }
+.venue-name { font-size: 21px; font-weight: 700; line-height: 1.3; margin-top: 8px; }
+.venue-area { font-size: 15px; color: var(--muted); margin-top: 2px; }
+.directions {
+  margin-top: 16px;
+  width: 100%;
+  height: 52px;
+  border-radius: 999px;
+  background: #eaf1fe;
+  color: var(--accent);
+  font-size: 17px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.directions svg { width: 20px; height: 20px; }
+
+/* The iOS 27 menu: frosted, grows out of the control that opened it, text
+   leading and the app's mark trailing. */
+.menu-scrim { position: fixed; inset: 0; z-index: 20; }
+.menu {
+  position: fixed;
+  z-index: 21;
+  width: 232px;
+  padding: 6px;
+  border-radius: 26px;
+  background: rgba(250, 250, 250, 0.82);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
+  transform-origin: var(--origin, 50% 0%);
+  animation: menu-in 0.42s var(--spring) both;
+}
+.menu.is-closing { animation: menu-out 0.2s var(--smooth) both; }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.4); filter: blur(10px); } }
+@keyframes menu-out { to { opacity: 0; transform: scale(0.85); filter: blur(6px); } }
+.menu button {
+  width: 100%;
+  text-align: start;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 500;
+  transition: background-color 0.15s var(--smooth);
+}
+.menu button:active, .menu button:hover { background: rgba(0, 0, 0, 0.06); }
+.menu img { width: 24px; height: 24px; margin-inline-start: auto; }
+
+.slots { display: flex; flex-direction: column; gap: 8px; }
+.slot {
+  height: 62px;
+  border-radius: 24px;
+  background: var(--card);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+}
+.slot-day { font-size: 17px; font-weight: 700; }
+.slot-time { font-size: 16px; font-weight: 500; color: var(--muted); margin-inline-start: auto; transition: color var(--smooth-dur) var(--smooth); }
+.slot-check {
+  width: 24px; height: 24px; flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--well);
+  display: grid; place-items: center;
+  transition: background-color var(--smooth-dur) var(--smooth);
+}
+.slot-check svg { width: 14px; height: 14px; opacity: 0; transform: scale(0.5); transition: opacity 0.2s var(--smooth), transform var(--spring-dur) var(--spring); }
+.slot[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.slot[aria-pressed='true'] .slot-time { color: #d6e4fd; }
+.slot[aria-pressed='true'] .slot-check { background: #fff; }
+.slot[aria-pressed='true'] .slot-check svg { opacity: 1; transform: none; }
+
+.send-wrap { margin-top: 28px; }
+.error {
+  margin: 0 4px 12px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #fdecea;
+  color: var(--danger);
+  font-size: 14px;
+  animation: reveal 0.4s var(--smooth) both;
+}
+
+/* ── Done ────────────────────────────────────────────────────────────── */
+.done { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 36px; }
+.done-mark {
+  width: 76px; height: 76px;
+  border-radius: 50%;
+  background: var(--success);
+  display: grid; place-items: center;
+}
+.screen.is-active .done-mark { animation: pop var(--spring-dur) var(--spring) both 0.15s; }
+.done-mark svg { width: 38px; height: 38px; }
+.done-mark path { stroke-dasharray: 40; stroke-dashoffset: 40; }
+.screen.is-active .done-mark path { animation: draw 0.45s var(--smooth) forwards 0.4s; }
+@keyframes pop { from { transform: scale(0.5); opacity: 0; filter: blur(8px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.done-title { margin: 20px 0 4px; font-size: 30px; font-weight: 700; }
+.done-sub { font-size: 18px; color: var(--muted); }
+
+/* What he asked for, so the last screen is a record and not a dead end. */
+.ticket { margin-top: 28px; background: var(--card); border-radius: var(--card-radius); padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.ticket-who { display: flex; align-items: center; gap: 10px; }
+.ticket-name { font-size: 20px; font-weight: 700; }
+.ticket-pos { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; margin-inline-start: auto; }
+.ticket-venue { display: flex; align-items: center; gap: 12px; }
+.ticket-venue img { width: 48px; height: 48px; border-radius: 14px; object-fit: cover; }
+.ticket-venue strong { display: block; font-size: 16px; }
+.ticket-venue span { display: block; font-size: 14px; color: var(--muted); }
+.ticket-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.ticket-slots span { height: 34px; padding: 0 14px; border-radius: 999px; background: var(--well); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; }
+
+.done-actions { display: flex; flex-direction: column; gap: 10px; }
+.action-quiet { background: var(--card); color: var(--ink); }
+.action-quiet svg { width: 20px; height: 20px; }
+.action-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+
+  <section class="screen is-active" data-screen="welcome">
+    <div class="stage">
+      <div class="hero">
+        <div class="app-icon"><svg class="mark" viewBox="-10.46 12.7 115.4 115.4" aria-label="تمرين" role="img">
+          <g class="body"><path fill="#ffffff" d="M62.34 0H106V115.938H65.5359C65.585 114.352 65.4692 112.245 65.4501 110.607L65.3997 100.534C65.3931 98.4149 65.3402 96.0853 65.4227 93.9805C66.0791 92.9985 67.2832 92.0332 68.0403 91.0431C74.0541 83.1789 73.9781 70.492 68.7587 62.2394C68.3325 61.5655 65.7936 58.6654 65.7263 58.3196C65.405 56.6663 65.5342 54.0505 65.5397 52.3195L65.5441 44.0371C65.5436 42.6019 65.5842 32.0068 65.4069 31.7771C62.8034 32.5395 58.5686 36.8246 56.1521 38.5988C52.4516 41.3158 48.7219 44.06 45.0094 46.766L32.5726 55.8482C30.7862 57.1454 27.7807 59.1319 26.2281 60.475C25.5554 63.0735 25.1133 63.2885 24.0319 65.5764C23.1108 67.5346 22.4626 69.6098 22.105 71.7441C21.6327 74.6121 21.6534 77.9448 22.1318 80.8119C22.3184 81.9298 22.7626 83.0385 22.8159 84.1701C22.8855 85.6478 21.0501 93.1378 20.3545 94.519C19.1792 96.8527 16.8836 98.506 14.4403 99.3087C11.7979 100.177 8.33446 100.053 5.83738 98.7766C3.16008 97.4091 1.18309 94.9766 0.391797 92.0763C0.176548 91.2606 0.285381 90.428 0 89.6284V88.8182C0.143806 88.614 0.506095 84.9895 0.584623 84.3943L3.42105 63.8181C3.86304 60.5776 4.58959 53.8646 5.47687 51.0672C6.16821 48.8689 7.27406 46.8233 8.73471 45.041C9.76123 43.7845 11.6421 42.0024 12.8453 40.8024L21.7547 32.0842L35.7231 18.5201C38.119 16.1512 40.5628 13.8313 43.053 11.5618C47.8375 7.12339 52.5744 3.2233 58.7506 0.816832C59.6448 0.468406 61.7888 0.326 62.34 0Z"/>
+          <rect x="65.42" y="110" width="45" height="22" fill="#ffffff"/></g>
+          <circle class="ball" cx="47.25" cy="76.14" r="23.86" fill="#ffffff"/>
+        </svg></div>
+        <div class="hello reveal">حياك الله في تمرين</div>
+      </div>
+      <div class="ask gone">
+        <h1 class="question later">ودك تلعب كورة مع مجموعة مثلك وشرواك؟</h1>
+      </div>
+    </div>
+    <button class="action later" type="button" data-action="yes">إي والله ودي</button>
+  </section>
+
+  <section class="screen" data-screen="player">
+    <div class="topbar">
+      <button class="back press" type="button" data-action="back" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <div class="track"><span class="on"></span><span></span></div>
+    </div>
+    <h2 class="step-title reveal" style="--i:0">عرّفنا عليك</h2>
+    <div class="fields">
+      <input class="text-field reveal" style="--i:1" id="name" type="text" placeholder="اسمك" autocomplete="name" maxlength="60" enterkeyhint="done">
+      <div class="reveal" style="--i:2">
+        <div class="label">مركزك</div>
+        <div class="pitch" data-choice="position">
+          <svg class="pitch-lines" aria-hidden="true"></svg>
+          <button class="spot" type="button" aria-pressed="false" data-value="هجوم">هجوم</button>
+          <button class="spot" type="button" aria-pressed="false" data-value="وسط">وسط</button>
+          <button class="spot" type="button" aria-pressed="false" data-value="دفاع">دفاع</button>
+          <button class="spot" type="button" aria-pressed="false" data-value="حارس">حارس</button>
+        </div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="action" type="button" data-action="next" disabled>التالي</button>
+  </section>
+
+  <section class="screen" data-screen="contact">
+    <div class="topbar">
+      <button class="back press" type="button" data-action="back" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <div class="track"><span class="on"></span><span class="on"></span></div>
+    </div>
+    <h2 class="step-title reveal" style="--i:0">خلنا ننسّق</h2>
+    <div class="fields" style="--stagger: 220ms">
+      <div class="reveal" style="--i:1">
+        <div class="label">المدينة</div>
+        <div class="city">
+          <svg class="pin" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5c0 5.3 6.4 11.6 6.7 11.9.45.43 1.15.43 1.6 0 .27-.27 6.7-6.6 6.7-11.9A7.5 7.5 0 0 0 12 2Zm0 10.2a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4Z"/></svg>
+          <span data-bind="city"></span>
+        </div>
+      </div>
+
+      <div class="reveal" style="--i:2">
+        <div class="label">الملعب</div>
+        <div class="venue">
+          <div class="venue-head">
+            <img class="venue-photo" data-bind="photo" alt="">
+            <div>
+              <div class="venue-name" data-bind="name"></div>
+              <div class="venue-area" data-bind="area"></div>
+            </div>
+          </div>
+          <button class="directions press" type="button" data-action="directions" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.2 10.9 13.1 2.8a1.55 1.55 0 0 0-2.2 0l-8.1 8.1a1.55 1.55 0 0 0 0 2.2l8.1 8.1c.6.6 1.6.6 2.2 0l8.1-8.1c.6-.6.6-1.6 0-2.2ZM14 14.5V12h-3.5a1 1 0 0 0-1 1v2h-1.5v-2a2.5 2.5 0 0 1 2.5-2.5H14V8l3.5 3.25L14 14.5Z"/></svg>
+            الاتجاهات
+          </button>
+        </div>
+      </div>
+
+      <div class="reveal" style="--i:3">
+        <div class="label">الأوقات اللي تناسبك</div>
+        <div class="slots" data-bind="slots"></div>
+      </div>
+
+      <div class="later gone" data-phone>
+        <div class="label">رقم جوالك</div>
+        <input class="text-field phone" id="phone" type="tel" inputmode="tel" placeholder="05XXXXXXXX" autocomplete="tel" maxlength="16" enterkeyhint="send">
+        <div class="hint">للتنسيق معك بخصوص التمرين</div>
+      </div>
+    </div>
+
+    <div class="send-wrap later gone" data-send style="--d: 120ms">
+      <div class="error" hidden></div>
+      <button class="action" type="button" data-action="send" disabled>أرسل</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="done">
+    <div class="done">
+      <div class="done-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <div class="done-title reveal" style="--d: 450ms">الموضوع عندنا</div>
+      <div class="done-sub reveal" style="--d: 550ms">بننسّق ونرجع لك، طال عمرك</div>
+    </div>
+
+    <div class="ticket reveal" style="--d: 750ms">
+      <div class="ticket-who">
+        <span class="ticket-name" data-bind="t-name"></span>
+        <span class="ticket-pos" data-bind="t-pos"></span>
+      </div>
+      <div class="ticket-venue">
+        <img data-bind="t-photo" alt="">
+        <div><strong data-bind="t-venue"></strong><span data-bind="t-area"></span></div>
+      </div>
+      <div class="ticket-slots" data-bind="t-slots"></div>
+    </div>
+
+    <div class="spacer"></div>
+    <div class="done-actions reveal" style="--d: 950ms">
+      <button class="action action-quiet action-row" type="button" data-action="share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>
+        <span>ادعُ خويّك</span>
+      </button>
+      <a class="action" data-bind="app" href="https://apps.apple.com/sa/app/id6753312610">افتح تمرين</a>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  // ── The pitch this page is coordinating for. Edit here.
+  const VENUE = {
+    city: 'الرياض',
+    name: 'أكاديمية فارس',
+    area: 'الدائري الشرقي',
+    photo: 'academy.jpg',
+    // Where the routes go. The pin is Apple Maps' own for the academy (the
+    // same search the app's venue picker runs), which Hudhud routes to. Google
+    // gets the academy's place by its address, which lands on the named place.
+    latitude: 24.7841431,
+    longitude: 46.7256135,
+    query: 'أكاديمية فارس، الطريق الدائري الشرقي، الحسين بن علي، الرياض 12486',
+    // A Hudhud place link (l.hudhud.sa/p/…), when there is one. It opens the
+    // named place, so it wins over the pin, as in EventDirections.swift.
+    hudhudLink: null,
+    slots: [
+      { day: 'الاثنين', time: '7:30 إلى 9 م' },
+      { day: 'الثلاثاء', time: '8:30 إلى 10 م' },
+      { day: 'السبت', time: '7:30 إلى 9 م' },
+    ],
+  }
+
+  // Same Supabase project as the app and web/src/config.js. The anon key is
+  // public by design; submit_play_interest is a SECURITY DEFINER RPC and the
+  // table has no policies, so nobody can read the list back.
+  const SUPABASE_URL = 'https://kpcdinxusxycenfnitjc.supabase.co'
+  const SUPABASE_ANON_KEY =
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtwY2Rpbnh1c3h5Y2VuZm5pdGpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk3ODc0MTUsImV4cCI6MjA4NTM2MzQxNX0.yKbHhYVZbvgU8QdCyYNrvG8rC7KtX5cqXPGpedHMJ_g'
+
+  const params = new URLSearchParams(location.search)
+  const DEMO = params.get('demo') === '1'          // ?demo=1 runs with no backend
+  const SOURCE = (params.get('src') || 'email').slice(0, 40)
+
+  const $ = (s, el = document) => el.querySelector(s)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim()
+
+  function reveal(el) {
+    el.classList.remove('gone', 'reveal')
+    el.offsetHeight
+    el.classList.add('reveal')
+  }
+
+  // ── Fill the venue
+  $('[data-bind="city"]').textContent = VENUE.city
+  $('[data-bind="name"]').textContent = VENUE.name
+  $('[data-bind="area"]').textContent = VENUE.area
+  $('[data-bind="photo"]').src = VENUE.photo
+
+  // ── «الاتجاهات»: Hudhud first, then Google Maps, as in the app.
+  const directions = $('[data-action="directions"]')
+  let openMenu = null
+  function closeMenu() {
+    if (!openMenu) return
+    const { menu, scrim } = openMenu
+    openMenu = null
+    scrim.remove()
+    menu.classList.add('is-closing')
+    menu.addEventListener('animationend', () => menu.remove(), { once: true })
+  }
+  // The same routes as EventDirectionsProvider: each map app's own scheme
+  // first, its web map when the app is not there. A page cannot ask whether
+  // an app is installed the way canOpenURL can, so it tries the scheme and
+  // falls back if the page is still in front a moment later.
+  const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+  function directionsURLs(provider) {
+    const pin = VENUE.latitude != null && VENUE.longitude != null ? `${VENUE.latitude},${VENUE.longitude}` : null
+    const to = encodeURIComponent(VENUE.query || pin)
+    if (provider === 'hudhud') {
+      if (VENUE.hudhudLink && /^https:\/\/l\.hudhud\.sa\/p\//i.test(VENUE.hudhudLink)) return { web: VENUE.hudhudLink }
+      // Known only by name: Hudhud still opens, just without a pin.
+      if (!pin) return { web: 'https://l.hudhud.sa/' }
+      return {
+        app: `hudhud://directions?to=${pin}`,
+        web: `https://web.hudhud.sa/preview?lat=${VENUE.latitude}&lng=${VENUE.longitude}`,
+      }
+    }
+    return {
+      app: `comgooglemaps://?daddr=${to}&directionsmode=driving`,
+      web: `https://www.google.com/maps/dir/?api=1&destination=${to}`,
+    }
+  }
+  function openDirections(provider) {
+    const { app, web } = directionsURLs(provider)
+    if (!app || !isPhone) return window.open(web, '_blank', 'noopener')
+    let left = false
+    const away = () => { left = true }
+    document.addEventListener('visibilitychange', away, { once: true })
+    window.addEventListener('pagehide', away, { once: true })
+    location.href = app
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', away)
+      window.removeEventListener('pagehide', away)
+      if (!left && document.visibilityState === 'visible') location.href = web
+    }, 1400)
+  }
+
+  directions.addEventListener('click', () => {
+    if (openMenu) return closeMenu()
+    const scrim = Object.assign(document.createElement('div'), { className: 'menu-scrim' })
+    const menu = Object.assign(document.createElement('div'), { className: 'menu' })
+    menu.setAttribute('role', 'menu')
+    const item = (label, icon, provider) =>
+      `<button role="menuitem" type="button" data-provider="${provider}"><span>${label}</span><img src="${icon}" alt=""></button>`
+    menu.innerHTML =
+      item('هدهد', 'hudhud.svg', 'hudhud') +
+      item('خرائط قوقل', 'google-maps.svg', 'google')
+    document.body.append(scrim, menu)
+    const r = directions.getBoundingClientRect()
+    const width = menu.offsetWidth, height = menu.offsetHeight
+    const left = Math.min(Math.max(r.left + r.width / 2 - width / 2, 12), innerWidth - width - 12)
+    const below = r.bottom + 8 + height < innerHeight - 12
+    const top = below ? r.bottom + 8 : r.top - 8 - height
+    Object.assign(menu.style, { left: `${left}px`, top: `${top}px` })
+    menu.style.setProperty('--origin', `${r.left + r.width / 2 - left}px ${below ? '0%' : '100%'}`)
+    scrim.addEventListener('pointerdown', closeMenu)
+    menu.addEventListener('click', (e) => {
+      const choice = e.target.closest('[data-provider]')
+      if (!choice) return
+      openDirections(choice.dataset.provider)
+      setTimeout(closeMenu, 60)
+    })
+    openMenu = { menu, scrim }
+  })
+  window.addEventListener('scroll', closeMenu, { passive: true })
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="#3378f5" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  $('[data-bind="slots"]').innerHTML = VENUE.slots.map((s, i) =>
+    `<button class="slot press" type="button" aria-pressed="false" data-index="${i}">
+       <span class="slot-check">${check}</span>
+       <span class="slot-day">${s.day}</span>
+       <span class="slot-time">${s.time}</span>
+     </button>`).join('')
+
+  // ── Screens
+  const screens = Object.fromEntries([...document.querySelectorAll('[data-screen]')].map((el) => [el.dataset.screen, el]))
+  const order = ['welcome', 'player', 'contact', 'done']
+  let current = 'welcome'
+  const state = { position: null, slots: new Set() }
+
+  function show(name, direction = 'forward') {
+    if (name === current) return
+    const from = screens[current], to = screens[name]
+    const clean = (el) => el.classList.remove('in-forward', 'out-forward', 'in-back', 'out-back')
+    clean(from); clean(to)
+    from.classList.remove('is-active')
+    from.classList.add(`out-${direction}`)
+    to.classList.add('is-active', `in-${direction}`)
+    to.querySelectorAll('.reveal').forEach((el) => { el.style.animation = 'none'; el.offsetHeight; el.style.animation = '' })
+    from.addEventListener('animationend', (e) => { if (e.target === from) clean(from) })
+    to.addEventListener('animationend', (e) => { if (e.target === to) clean(to) })
+    current = name
+    window.scrollTo(0, 0)
+    closeMenu?.()
+    if (name === 'player') requestAnimationFrame(() => pitch.ignite())
+    if (direction === 'forward' && name !== 'done') history.pushState({ screen: name }, '')
+  }
+
+  history.replaceState({ screen: 'welcome' }, '')
+  window.addEventListener('popstate', (e) => {
+    if (current === 'done') return history.pushState({ screen: 'done' }, '')
+    const target = e.state?.screen || 'welcome'
+    if (order.indexOf(target) < order.indexOf(current)) show(target, 'back')
+  })
+
+  // ── Splash: the mark lands, the greeting arrives, then the whole thing
+  //    rises to make room for the question.
+  const hero = $('.hero'), ask = $('.ask'), question = $('.question'), yes = $('[data-action="yes"]')
+  setTimeout(() => {
+    const before = hero.getBoundingClientRect().top
+    ask.classList.remove('gone')
+    const after = hero.getBoundingClientRect().top
+    if (!reduced) hero.animate([{ transform: `translateY(${before - after}px)` }, { transform: 'none' }], { duration: 650, easing: SPRING || 'cubic-bezier(0.32,0.72,0,1)' })
+    question.style.setProperty('--d', '120ms'); reveal(question)
+    yes.style.setProperty('--d', '260ms'); reveal(yes)
+  }, reduced ? 200 : 2300)
+
+  // ── Welcome → player
+  yes.addEventListener('click', () => {
+    navigator.vibrate?.(12)
+    show('player')
+  })
+
+  document.querySelectorAll('[data-action="back"]').forEach((b) => b.addEventListener('click', () => history.back()))
+
+  // ── The pitch's lines, laid out for the card's size: touchline, halfway
+  //    line and circle, and at each end the two boxes, the arc and the goal.
+  //    Proportions from AcademyPainter.pitchMarkings; spots and turf left out.
+  const pitch = (() => {
+    const box = $('.pitch'), svg = $('.pitch-lines')
+    function layout() {
+      const W = box.clientWidth, H = box.clientHeight
+      if (!W || !H) return
+      const css = getComputedStyle(box)
+      const R = parseFloat(css.getPropertyValue('--pitch-r'))
+      const inset = parseFloat(css.getPropertyValue('--pitch-inset'))
+      const x0 = inset, y0 = inset, w = W - inset * 2, l = H - inset * 2
+      const cx = W / 2, cy = H / 2
+      const r = Math.max(R - inset, 4)
+      const circle = l * 0.087
+      const paths = []
+      // Touchline, concentric with the card's corner.
+      paths.push(`M${x0 + r} ${y0}H${x0 + w - r}A${r} ${r} 0 0 1 ${x0 + w} ${y0 + r}V${y0 + l - r}A${r} ${r} 0 0 1 ${x0 + w - r} ${y0 + l}H${x0 + r}A${r} ${r} 0 0 1 ${x0} ${y0 + l - r}V${y0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`)
+      paths.push(`M${x0} ${cy}H${x0 + w}`)
+      paths.push(`M${cx} ${cy - circle}A${circle} ${circle} 0 1 1 ${cx} ${cy + circle}A${circle} ${circle} 0 1 1 ${cx} ${cy - circle}`)
+      for (const end of [-1, 1]) {
+        const goal = end < 0 ? y0 : y0 + l
+        const inward = -end
+        const bw = Math.min(w * 0.593, w - 8), bd = l * 0.157
+        const aw = w * 0.27, ad = l * 0.052
+        const rect = (width, depth) => `M${cx - width / 2} ${goal}V${goal + inward * depth}H${cx + width / 2}V${goal}`
+        paths.push(rect(bw, bd))
+        paths.push(rect(aw, ad))
+        const spot = goal + inward * l * 0.105
+        const edge = goal + inward * bd
+        const dx = Math.sqrt(Math.max(circle ** 2 - (edge - spot) ** 2, 0))
+        paths.push(`M${cx - dx} ${edge}A${circle} ${circle} 0 0 ${end < 0 ? 0 : 1} ${cx + dx} ${edge}`)
+        const gw = w * 0.11
+        paths.push(`M${cx - gw / 2} ${goal}V${goal - inward * 5}H${cx + gw / 2}V${goal}`)
+      }
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+      svg.innerHTML = paths.map((d, i) => `<path d="${d}" pathLength="1" style="--i:${i}"/>`).join('')
+    }
+    layout()
+    addEventListener('resize', layout)
+    let drawn = false
+    return {
+      ignite() {
+        layout()
+        if (drawn || reduced) return
+        drawn = true
+        box.classList.add('is-drawing')
+      },
+    }
+  })()
+
+  // ── Player
+  const name = $('#name'), nextBtn = $('[data-action="next"]')
+  $('[data-choice="position"]').addEventListener('click', (e) => {
+    const spot = e.target.closest('.spot')
+    if (!spot) return
+    document.querySelectorAll('.spot').forEach((s) => s.setAttribute('aria-pressed', String(s === spot)))
+    state.position = spot.dataset.value
+    navigator.vibrate?.(8)
+    validate()
+  })
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur() })
+  nextBtn.addEventListener('click', () => show('contact'))
+
+  // ── Coordination: picking a time brings in the phone, then the send.
+  const phoneBlock = $('[data-phone]'), sendBlock = $('[data-send]')
+  const phone = $('#phone'), sendBtn = $('[data-action="send"]'), error = $('.error')
+  $('[data-bind="slots"]').addEventListener('click', (e) => {
+    const slot = e.target.closest('.slot')
+    if (!slot) return
+    const i = Number(slot.dataset.index)
+    const on = !state.slots.has(i)
+    on ? state.slots.add(i) : state.slots.delete(i)
+    slot.setAttribute('aria-pressed', String(on))
+    navigator.vibrate?.(8)
+    if (state.slots.size && phoneBlock.classList.contains('gone')) {
+      reveal(phoneBlock); reveal(sendBlock)
+      setTimeout(() => sendBlock.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' }), 80)
+    }
+    validate()
+  })
+
+  // Saudi mobiles, however they are typed: 05…, 5…, 9665…, +9665…, ٠٥…
+  function normalizePhone(raw) {
+    const digits = raw
+      .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+      .replace(/\D/g, '')
+    const local = digits.replace(/^00966|^966/, '').replace(/^0/, '')
+    return /^5\d{8}$/.test(local) ? `+966${local}` : null
+  }
+
+  function validate() {
+    nextBtn.disabled = !(name.value.trim().length >= 2 && state.position)
+    sendBtn.disabled = !(state.slots.size && normalizePhone(phone.value))
+  }
+  ;[name, phone].forEach((el) => el.addEventListener('input', () => { el.classList.remove('is-invalid'); error.hidden = true; validate() }))
+  phone.addEventListener('blur', () => phone.classList.toggle('is-invalid', phone.value.trim() !== '' && !normalizePhone(phone.value)))
+  phone.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !sendBtn.disabled) sendBtn.click() })
+
+  // ── The last screen: what he asked for, a friend to bring, the app.
+  function fillTicket(p) {
+    const spot = document.querySelector(`.spot[data-value="${p.p_position}"]`)
+    const tints = getComputedStyle(spot)
+    const pos = $('[data-bind="t-pos"]')
+    pos.textContent = p.p_position
+    pos.style.background = tints.getPropertyValue('--tint')
+    pos.style.color = tints.getPropertyValue('--on-tint')
+    $('[data-bind="t-name"]').textContent = p.p_name
+    $('[data-bind="t-photo"]').src = VENUE.photo
+    $('[data-bind="t-venue"]').textContent = VENUE.name
+    $('[data-bind="t-area"]').textContent = VENUE.area
+    $('[data-bind="t-slots"]').replaceChildren(...p.p_slots.map((s) => Object.assign(document.createElement('span'), { textContent: s })))
+  }
+
+  const shareBtn = $('[data-action="share"]')
+  shareBtn.addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}?src=friend`
+    const text = 'ودك تلعب كورة مع مجموعة مثلك وشرواك؟'
+    try {
+      if (navigator.share) return await navigator.share({ title: 'تمرين', text, url })
+      await navigator.clipboard.writeText(`${text}\n${url}`)
+      const label = shareBtn.querySelector('span')
+      label.textContent = 'نسخنا الرابط'
+      setTimeout(() => { label.textContent = 'ادعُ خويّك' }, 1800)
+    } catch { /* dismissed */ }
+  })
+
+  sendBtn.addEventListener('click', async () => {
+    const payload = {
+      p_name: name.value.trim(),
+      p_position: state.position,
+      p_city: VENUE.city,
+      p_venue: VENUE.name,
+      p_slots: [...state.slots].sort().map((i) => `${VENUE.slots[i].day} ${VENUE.slots[i].time}`),
+      p_phone: normalizePhone(phone.value),
+      p_source: SOURCE,
+    }
+    sendBtn.disabled = true
+    sendBtn.classList.add('is-busy')
+    error.hidden = true
+    try {
+      if (DEMO) {
+        await new Promise((r) => setTimeout(r, 700))
+        console.info('play interest (demo)', payload)
+      } else {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_play_interest`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+          body: JSON.stringify(payload),
+        })
+        if (!res.ok) throw new Error(await res.text())
+      }
+      navigator.vibrate?.([10, 40, 10])
+      fillTicket(payload)
+      show('done')
+    } catch (err) {
+      console.error(err)
+      error.textContent = 'ما وصلنا طلبك، جرّب مرة ثانية'
+      error.hidden = false
+      sendBtn.disabled = false
+    } finally {
+      sendBtn.classList.remove('is-busy')
+    }
+  })
+})()
+</script>
+</body>
+</html>
