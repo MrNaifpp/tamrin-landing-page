@@ -9,7 +9,9 @@
 <meta property="og:title" content="تمرين">
 <meta property="og:description" content="ودك تلعب كورة مع مجموعة مثلك وشرواك؟">
 <title>تمرين</title>
-<link rel="preload" href="fonts/ThmanyahSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<!-- The site's own Thmanyah Sans, embedded in one stylesheet: the font's
+     licence keeps the raw files off the server (see the repo's .gitignore). -->
+<link rel="stylesheet" href="/assets/fonts.css?v=2">
 <style>
 /* The app's light surfaces: an off-white page, white fully rounded fields and
    cards, no strokes anywhere, Thmanyah Sans with its ss01 alternates.
@@ -17,9 +19,6 @@
    Text colours are always solid. A translucent colour on Arabic text lets the
    joined glyphs overlap and darken where they meet, so every "muted" tone
    here is a mixed solid instead of ink at some alpha. */
-@font-face { font-family: 'Thmanyah Sans'; src: url('fonts/ThmanyahSans-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Thmanyah Sans'; src: url('fonts/ThmanyahSans-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Thmanyah Sans'; src: url('fonts/ThmanyahSans-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
 
 :root {
   --page: #f4f4f4;
