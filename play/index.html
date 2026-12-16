@@ -415,6 +415,45 @@ svg { display: block; }
 .done-title { margin: 20px 0 4px; font-size: 30px; font-weight: 700; }
 .done-sub { font-size: 18px; color: var(--muted); }
 
+/* Two quick questions once the request is in. One answer each; picking one
+   brings the next, and the last brings the record and the way onward. */
+.survey { margin-top: 30px; display: flex; flex-direction: column; gap: 26px; }
+.survey.is-leaving { animation: leave 0.32s var(--smooth) both; }
+@keyframes leave { to { opacity: 0; filter: blur(10px); transform: translateY(-10px); } }
+.q { display: flex; flex-direction: column; gap: 12px; }
+.q-title { font-size: 20px; font-weight: 700; margin: 0 6px; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+.option {
+  height: 56px;
+  border-radius: 24px;
+  background: var(--card);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: start;
+}
+.option-check {
+  width: 22px; height: 22px; flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--well);
+  display: grid; place-items: center;
+  transition: background-color var(--smooth-dur) var(--smooth);
+}
+.option-check::after {
+  content: '';
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform var(--spring-dur) var(--spring);
+}
+.option[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.option[aria-pressed='true'] .option-check { background: #fff; }
+.option[aria-pressed='true'] .option-check::after { transform: scale(1); }
+
 /* What he asked for, so the last screen is a record and not a dead end. */
 .ticket { margin-top: 28px; background: var(--card); border-radius: var(--card-radius); padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 .ticket-who { display: flex; align-items: center; gap: 10px; }
@@ -543,7 +582,29 @@ svg { display: block; }
       <div class="done-sub reveal" style="--d: 550ms">بننسّق ونرجع لك، طال عمرك</div>
     </div>
 
-    <div class="ticket reveal" style="--d: 750ms">
+    <div class="survey" data-survey>
+      <div class="q reveal" style="--d: 750ms">
+        <div class="q-title">من وين سمعت عن تمرين؟</div>
+        <div class="options" data-q="heard">
+          <button class="option press" type="button" aria-pressed="false" data-value="من صديق"><span class="option-check"></span>من صديق</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="من تمرين أو مجموعة"><span class="option-check"></span>من تمرين أو مجموعة</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="من السوشل ميديا"><span class="option-check"></span>من السوشل ميديا</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="غير كذا"><span class="option-check"></span>غير كذا</button>
+        </div>
+        <input class="text-field later gone" id="heard-other" type="text" placeholder="اكتب لنا من وين" maxlength="60" enterkeyhint="done">
+      </div>
+
+      <div class="q later gone" data-q2>
+        <div class="q-title">وش يوصفك؟</div>
+        <div class="options" data-q="role">
+          <button class="option press" type="button" aria-pressed="false" data-value="مشرف وأبي أنقل فريقي"><span class="option-check"></span>مشرف وأبي أنقل فريقي</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="أبي أبدأ تمرين مع ربعي"><span class="option-check"></span>أبي أبدأ تمرين مع ربعي</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="عضو وأبي أستكشف"><span class="option-check"></span>عضو وأبي أستكشف</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticket later gone">
       <div class="ticket-who">
         <span class="ticket-name" data-bind="t-name"></span>
         <span class="ticket-pos" data-bind="t-pos"></span>
@@ -556,7 +617,7 @@ svg { display: block; }
     </div>
 
     <div class="spacer"></div>
-    <div class="done-actions reveal" style="--d: 950ms">
+    <div class="done-actions later gone" style="--d: 160ms">
       <button class="action action-quiet action-row" type="button" data-action="share">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg>
         <span>ادعُ خويّك</span>
@@ -585,8 +646,8 @@ svg { display: block; }
     // named place, so it wins over the pin, as in EventDirections.swift.
     hudhudLink: null,
     slots: [
-      { day: 'الاثنين', time: '7:30 إلى 9 م' },
-      { day: 'الثلاثاء', time: '8:30 إلى 10 م' },
+      { day: 'الأحد', time: '6 إلى 7:30 م' },
+      { day: 'الأربعاء', time: '7:30 إلى 9 م' },
       { day: 'السبت', time: '7:30 إلى 9 م' },
     ],
   }
@@ -881,6 +942,66 @@ svg { display: block; }
     } catch { /* dismissed */ }
   })
 
+  // ── The two questions after sending.
+  let interestId = null
+  const survey = { heard: null, role: null }
+  const heardOther = $('#heard-other'), q2 = $('[data-q2]')
+  const surveyBox = $('[data-survey]'), ticket = $('.ticket'), doneActions = $('.done-actions')
+
+  function pick(group, option) {
+    group.querySelectorAll('.option').forEach((o) => o.setAttribute('aria-pressed', String(o === option)))
+    navigator.vibrate?.(8)
+  }
+
+  $('[data-q="heard"]').addEventListener('click', (e) => {
+    const option = e.target.closest('.option')
+    if (!option) return
+    pick(e.currentTarget, option)
+    survey.heard = option.dataset.value
+    const other = survey.heard === 'غير كذا'
+    if (other && heardOther.classList.contains('gone')) { reveal(heardOther); setTimeout(() => heardOther.focus({ preventScroll: true }), 250) }
+    if (!other) heardOther.classList.add('gone')
+    if (q2.classList.contains('gone')) {
+      reveal(q2)
+      setTimeout(() => q2.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }), 120)
+    }
+  })
+  heardOther.addEventListener('keydown', (e) => { if (e.key === 'Enter') heardOther.blur() })
+
+  $('[data-q="role"]').addEventListener('click', (e) => {
+    const option = e.target.closest('.option')
+    if (!option || survey.role) return
+    pick(e.currentTarget, option)
+    survey.role = option.dataset.value
+    sendSurvey()
+    setTimeout(() => {
+      surveyBox.classList.add('is-leaving')
+      surveyBox.addEventListener('animationend', () => {
+        surveyBox.classList.add('gone')
+        reveal(ticket); reveal(doneActions)
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+      }, { once: true })
+    }, 380)
+  })
+
+  async function sendSurvey() {
+    const typed = heardOther.value.trim()
+    const payload = {
+      p_id: interestId,
+      p_heard_from: survey.heard === 'غير كذا' && typed ? `غير كذا: ${typed}` : survey.heard,
+      p_role: survey.role,
+    }
+    if (DEMO || !interestId) return console.info('play survey (demo)', payload)
+    // Nice to have, never in the way: a failure here is not shown.
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_play_survey`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        body: JSON.stringify(payload),
+      })
+    } catch (err) { console.error(err) }
+  }
+
   sendBtn.addEventListener('click', async () => {
     const payload = {
       p_name: name.value.trim(),
@@ -897,6 +1018,7 @@ svg { display: block; }
     try {
       if (DEMO) {
         await new Promise((r) => setTimeout(r, 700))
+        interestId = 'demo'
         console.info('play interest (demo)', payload)
       } else {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_play_interest`, {
@@ -905,6 +1027,7 @@ svg { display: block; }
           body: JSON.stringify(payload),
         })
         if (!res.ok) throw new Error(await res.text())
+        interestId = await res.json().catch(() => null)
       }
       navigator.vibrate?.([10, 40, 10])
       fillTicket(payload)
