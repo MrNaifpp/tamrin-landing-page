@@ -432,7 +432,6 @@ svg { display: block; }
   align-items: center;
   gap: 12px;
   font-size: 17px;
-  font-weight: 700;
   text-align: start;
 }
 .option-check {
@@ -450,6 +449,18 @@ svg { display: block; }
   transform: scale(0);
   transition: transform var(--spring-dur) var(--spring);
 }
+/* Answers are read, not admired: plain letterforms, no مرسلة swashes. */
+.option, .option input { font-feature-settings: 'ss01' 0; font-weight: 500; }
+.option-other { cursor: text; }
+.option-other input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  outline: none;
+  font-size: 17px;
+}
+.option-other input::placeholder { color: var(--faint); opacity: 1; font-weight: 500; transition: color var(--smooth-dur) var(--smooth); }
+.option-other[aria-pressed='true'] input::placeholder { color: #d6e4fd; }
 .option[aria-pressed='true'] { background: var(--accent); color: #fff; }
 .option[aria-pressed='true'] .option-check { background: #fff; }
 .option[aria-pressed='true'] .option-check::after { transform: scale(1); }
@@ -589,17 +600,16 @@ svg { display: block; }
           <button class="option press" type="button" aria-pressed="false" data-value="من صديق"><span class="option-check"></span>من صديق</button>
           <button class="option press" type="button" aria-pressed="false" data-value="من تمرين أو مجموعة"><span class="option-check"></span>من تمرين أو مجموعة</button>
           <button class="option press" type="button" aria-pressed="false" data-value="من السوشل ميديا"><span class="option-check"></span>من السوشل ميديا</button>
-          <button class="option press" type="button" aria-pressed="false" data-value="غير كذا"><span class="option-check"></span>غير كذا</button>
+          <label class="option option-other" aria-pressed="false" data-value="غير كذا"><span class="option-check"></span><input id="heard-other" type="text" placeholder="غير كذا، اكتب من وين" maxlength="60" enterkeyhint="done" autocomplete="off"></label>
         </div>
-        <input class="text-field later gone" id="heard-other" type="text" placeholder="اكتب لنا من وين" maxlength="60" enterkeyhint="done">
       </div>
 
       <div class="q later gone" data-q2>
-        <div class="q-title">وش يوصفك؟</div>
+        <div class="q-title">ايش يوصفك؟</div>
         <div class="options" data-q="role">
-          <button class="option press" type="button" aria-pressed="false" data-value="مشرف وأبي أنقل فريقي"><span class="option-check"></span>مشرف وأبي أنقل فريقي</button>
-          <button class="option press" type="button" aria-pressed="false" data-value="أبي أبدأ تمرين مع ربعي"><span class="option-check"></span>أبي أبدأ تمرين مع ربعي</button>
-          <button class="option press" type="button" aria-pressed="false" data-value="عضو وأبي أستكشف"><span class="option-check"></span>عضو وأبي أستكشف</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="مشرف وأبغى أنقل فريقي"><span class="option-check"></span>مشرف وأبغى أنقل فريقي</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="أبغى أبدأ تمرين مع الشباب"><span class="option-check"></span>أبغى أبدأ تمرين مع الشباب</button>
+          <button class="option press" type="button" aria-pressed="false" data-value="عضو وأبغى أستكشف"><span class="option-check"></span>عضو وأبغى أستكشف</button>
         </div>
       </div>
     </div>
@@ -953,19 +963,22 @@ svg { display: block; }
     navigator.vibrate?.(8)
   }
 
-  $('[data-q="heard"]').addEventListener('click', (e) => {
-    const option = e.target.closest('.option')
-    if (!option) return
-    pick(e.currentTarget, option)
+  const heardGroup = $('[data-q="heard"]')
+  function chooseHeard(option) {
+    if (option.getAttribute('aria-pressed') !== 'true') pick(heardGroup, option)
     survey.heard = option.dataset.value
-    const other = survey.heard === 'غير كذا'
-    if (other && heardOther.classList.contains('gone')) { reveal(heardOther); setTimeout(() => heardOther.focus({ preventScroll: true }), 250) }
-    if (!other) heardOther.classList.add('gone')
+    if (option !== heardOther.parentElement) heardOther.blur()
     if (q2.classList.contains('gone')) {
       reveal(q2)
       setTimeout(() => q2.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }), 120)
     }
+  }
+  heardGroup.addEventListener('click', (e) => {
+    const option = e.target.closest('.option')
+    if (option) chooseHeard(option)
   })
+  // The write-in is its own answer: focusing it picks it.
+  heardOther.addEventListener('focus', () => chooseHeard(heardOther.parentElement))
   heardOther.addEventListener('keydown', (e) => { if (e.key === 'Enter') heardOther.blur() })
 
   $('[data-q="role"]').addEventListener('click', (e) => {
