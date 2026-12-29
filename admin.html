@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="assets/admin.css?v=6" />
   <link rel="stylesheet" href="assets/admin-sheet.css?v=1" />
   <link rel="stylesheet" href="assets/admin-event.css?v=3" />
-  <link rel="stylesheet" href="assets/admin-overview.css?v=1" />
+  <link rel="stylesheet" href="assets/admin-overview.css?v=2" />
 </head>
 
 <body class="admin">
@@ -95,6 +95,7 @@
       <button type="button" role="tab" id="tabHome" aria-selected="true" aria-controls="panelHome">نظرة عامة</button>
       <button type="button" role="tab" id="tabUsers" aria-selected="false" aria-controls="panelUsers">المستخدمون</button>
       <button type="button" role="tab" id="tabEvents" aria-selected="false" aria-controls="panelEvents">الفعاليات</button>
+      <button type="button" role="tab" id="tabPlay" aria-selected="false" aria-controls="panelPlay">طلبات اللعب</button>
     </div>
 
     <!-- نظرة عامة — يرسمها assets/admin-home.js -->
@@ -196,6 +197,9 @@
       </div>
     </section>
 
+    <!-- طلبات اللعب من صفحة /play — يرسمها assets/admin-play.js -->
+    <div class="ov" id="panelPlay" role="tabpanel" aria-labelledby="tabPlay" hidden></div>
+
     <!-- تفاصيل الفعالية -->
     <section id="eventView" class="ev" aria-live="polite" hidden></section>
 
@@ -243,7 +247,7 @@
   <div class="sheet-body" id="sheetBody"></div>
 </aside>
 
-<script src="assets/admin-data.js?v=10"></script>
+<script src="assets/admin-data.js?v=11"></script>
 <script src="assets/admin-ratings.js?v=1"></script>
 <script src="assets/admin-search.js?v=1"></script>
 <script src="assets/admin-player.js?v=1"></script>
@@ -252,6 +256,7 @@
 <script src="assets/admin-event-history.js?v=1"></script>
 <script src="assets/admin-event.js?v=4"></script>
 <script src="assets/admin-home.js?v=1"></script>
-<script src="assets/admin.js?v=10"></script>
+<script src="assets/admin-play.js?v=1"></script>
+<script src="assets/admin.js?v=11"></script>
 </body>
 </html>

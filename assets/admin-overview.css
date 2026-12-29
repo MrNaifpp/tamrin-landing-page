@@ -138,6 +138,10 @@ table.data.tight th, table.data.tight td { padding: 12px 22px; }
 .rows.acts li { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 34px; font-size: 14px; }
 .rows.acts .bar i { background: var(--ink); }
 
+/* طلبات اللعب: التسمية أطول من الشريط («الأربعاء 7:30 إلى 9 م») */
+.rows.play li { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 28px; font-size: 14px; }
+table.data.play th, table.data.play td { padding-inline: 16px; }
+
 @media (max-width: 720px) {
   .ov-body { padding: 16px; }
   .act { grid-template-columns: 1fr; }
@@ -150,8 +154,10 @@ table.data.tight th, table.data.tight td { padding: 12px 22px; }
   .life-key .n { font-size: 24px; }
   .wk, .wk-x { gap: 4px; }
   .wk .col b { font-size: 11px; }
-  .seg { display: flex; }
-  .seg button { flex: 1; padding-inline: 10px; font-size: 14px; white-space: nowrap; }
+  /* أربعة أقسام لا تتّسع لها الشاشات الضيّقة، فيُمرَّر الشريط وحده لا الصفحة */
+  .seg { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg button { flex: 1 0 auto; padding-inline: 10px; font-size: 14px; white-space: nowrap; }
   table.data.tight th, table.data.tight td { padding-inline: 16px; }
 }
   

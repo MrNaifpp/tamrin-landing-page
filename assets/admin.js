@@ -345,7 +345,7 @@
 
   /* --------------------------------------------------------- الأقسام */
 
-  const TABS = { home: ['tabHome', 'panelHome'], users: ['tabUsers', 'panelUsers'], events: ['tabEvents', 'panelEvents'] };
+  const TABS = { home: ['tabHome', 'panelHome'], users: ['tabUsers', 'panelUsers'], events: ['tabEvents', 'panelEvents'], play: ['tabPlay', 'panelPlay'] };
   let lastTab = 'home';
 
   function selectTab(which) {
@@ -358,6 +358,10 @@
   $('tabHome').addEventListener('click', () => selectTab('home'));
   $('tabUsers').addEventListener('click', () => selectTab('users'));
   $('tabEvents').addEventListener('click', () => selectTab('events'));
+  $('tabPlay').addEventListener('click', () => {
+    selectTab('play');
+    $('tabPlay').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
 
   /* ------------------------------------------------------- الموجّه */
 
@@ -371,6 +375,7 @@
       $('panelHome').hidden = true;
       $('panelUsers').hidden = true;
       $('panelEvents').hidden = true;
+      $('panelPlay').hidden = true;
       TamrinEvent.open(decodeURIComponent(m[1]));
     } else {
       TamrinEvent.close();
@@ -445,12 +450,28 @@
     }
   }
 
+  /* ---------------------------------------------------- طلبات اللعب */
+
+  TamrinPlay.init($('panelPlay'));
+
+  async function loadPlay() {
+    const el = $('panelPlay');
+    TamrinHome.message(el, 'جارٍ التحميل…', '');
+    try {
+      TamrinPlay.render(el, await TamrinData.playResults());
+    } catch (e) {
+      TamrinHome.message(el, 'تعذّر جلب طلبات اللعب',
+        'إن لم يُنفَّذ الملف supabase/admin-play-results.sql على قاعدة الإنتاج بعد، نفّذه ثم حدّث الصفحة.');
+    }
+  }
+
   function loadAll() {
     loadStats();
     loadHome();
     loadUsers();
     loadWorkspaceFilter();
     loadEvents();
+    loadPlay();
   }
 
   const existing = TamrinData.restoreSession();

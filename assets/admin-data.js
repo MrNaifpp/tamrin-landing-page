@@ -19,6 +19,7 @@
      allEvents()             -> [ event + status ]
      eventDetails(eventId)   -> { event, participants, waitlist, declined, no_reply, group_size } | null
      pastEvents({ workspaceId, page, pageSize }) -> { rows, total }
+     playResults()           -> [ { joined, name, phone, slots, heard_from, role, … } ]
      playerProfile(userId)   -> { user, scale, my_ratings, groups, activity }
      deleteRating({ raterId, rateeId, workspaceId }) -> { deleted }
    ========================================================================= */
@@ -561,6 +562,34 @@
     });
   }
 
+  /* نتائج صفحة /play، الأحدث أولًا. joined = false لمن ضغط «لا، مو الحين»
+     وأجاب عن السؤالين فقط، فلا اسم له ولا جوال. */
+  async function playResults() {
+    if (!USE_MOCK) return rpc('admin_list_play_results');
+    await wait(220);
+    const SLOTS = ['الأحد 6 إلى 7:30 م', 'الأربعاء 7:30 إلى 9 م', 'السبت 7:30 إلى 9 م'];
+    const HEARD = ['من صديق', 'من السوشل ميديا', 'من تمرين أو مجموعة', 'غير كذا: يوتيوب'];
+    const ROLES = ['أبغى أبدأ تمرين مع الشباب', 'عضو وأبغى أستكشف', 'مشرف وأبغى أنقل فريقي'];
+    const SPOTS = ['وسط', 'هجوم', 'حارس', 'دفاع'];
+    return Array.from({ length: 14 }, (_, i) => {
+      const joined = i % 4 !== 3;
+      const answered = !joined || i !== 5;      // طلب أُرسل بلا إجابات
+      return {
+        id: `play-${i + 1}`, joined,
+        created_at: new Date(now - i * 0.4 * DAY).toISOString(),
+        name: joined ? MOCK_USERS[i].name : null,
+        player_position: joined ? SPOTS[i % 4] : null,
+        city: joined ? 'الرياض' : null,
+        venue: joined ? 'أكاديمية فارس' : null,
+        slots: joined ? SLOTS.filter((_, k) => k === i % 3 || (i % 2 === 0 && k === 2)) : null,
+        phone: joined ? `+9665000000${String(i + 10)}` : null,
+        source: joined ? 'email' : null,
+        heard_from: answered ? HEARD[i % 3 === 2 ? 3 : i % 3] : null,
+        role: answered ? ROLES[i % 3] : null
+      };
+    });
+  }
+
   async function playerProfile(userId) {
     if (USE_MOCK) {
       await wait(260);
@@ -646,6 +675,6 @@
   global.TamrinData = {
     signIn, signOut, restoreSession, isMock,
     overview, homeInsights, users, activeWorkspaces, activeEvents, allEvents, eventDetails, pastEvents,
-    playerProfile, deleteRating
+    playResults, playerProfile, deleteRating
   };
 })(window);
