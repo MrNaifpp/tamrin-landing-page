@@ -359,6 +359,7 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
     if (nearest === shown.current) return
     shown.current = nearest
     setFront(nearest)
+    model.forget()
     click(0.3)
   }
   useEffect(() => {
@@ -394,12 +395,13 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
       <div class="award-under">
         <div class="award-progress" aria-hidden=${Boolean(chosen)}>
           <span class="award-dots" dir="ltr" aria-hidden="true">${players.map((each, i) => html`<i key=${each.id} class=${i === front ? 'is-on' : ''}></i>`)}</span>
-          ${open && award.voterCount > 0 && html`
-            <span class="award-count" role="progressbar" aria-label="المصوتون" aria-valuemin="0" aria-valuemax=${award.voterCount} aria-valuenow=${award.votedCount}>
-              <i style=${`width:${Math.min(1, award.votedCount / award.voterCount) * 100}%`}></i>
-            </span>
-            <span>صوّت ${award.votedCount} من ${award.voterCount}</span>`}
-          ${open && closesAt && html`<small role="timer">${closesAt > now ? html`ينتهي بعد <bdi>${countdown(closesAt, now)}</bdi>` : 'ينتهي الآن'}</small>`}
+          ${model.error ? html`<p class="award-error change" role="alert">${model.error}</p>` : open && html`
+            ${award.voterCount > 0 && html`
+              <span class="award-count" role="progressbar" aria-label="المصوتون" aria-valuemin="0" aria-valuemax=${award.voterCount} aria-valuenow=${award.votedCount}>
+                <i style=${`width:${Math.min(1, award.votedCount / award.voterCount) * 100}%`}></i>
+              </span>
+              <span>صوّت ${award.votedCount} من ${award.voterCount}</span>`}
+            ${closesAt && html`<small role="timer">${closesAt > now ? html`ينتهي بعد <bdi>${countdown(closesAt, now)}</bdi>` : 'ينتهي الآن'}</small>`}`}
         </div>
         <div class="award-mine" aria-hidden=${!chosen}>
           <strong>${player?.name}</strong>
@@ -407,7 +409,7 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
         </div>
       </div>
     </div>
-    <${Foot} error=${model.error} steady>
+    <${Foot} steady>
       ${!open
         ? html`<p class="award-thanks">${total ? `${counted(total, VOTES)} · شكرًا لكل من شارك` : 'لم تُسجّل أصوات هذه المرة.'}</p><button class="action action-glass" onClick=${close}>تم</button>`
         : chosen
