@@ -1,10 +1,10 @@
 import { html, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from '../../vendor/preact.js'
 import { navigate } from '../router.js'
-import { done, Spinner, Icon, Sheet, Toast, MemberAvatar, fadeInImage, TwoLines, useArtTone, useWide } from '../ui.js'
+import { done, Spinner, Trouble, Icon, Sheet, Toast, MemberAvatar, fadeInImage, TwoLines, useArtTone, useWide } from '../ui.js'
 import { useDismissible, zoomFrom, isZoomed, reduceMotion } from '../motion.js'
 import { artOf, smallArt } from '../session-art.js'
 import {
-  useFeed, refreshFeed, upcomingOf, sportOfEvent, loadPast, loadMorePast, hasMorePast, place
+  useFeed, refreshFeed, hasFeed, upcomingOf, sportOfEvent, loadPast, loadMorePast, hasMorePast, place
 } from '../feed.js'
 import {
   parseDate, arabicDay, arabicTime, posterWhen, archiveWhen, monthName, yearAfter, countedWorkouts,
@@ -52,7 +52,8 @@ export function HomeScreen({ session, profile }) {
       setError(null)
       return answer
     } catch (failure) {
-      setError(failure.message)
+      // What is on the shelf stays, and he is told it may be old.
+      hasFeed() ? setToast(failure.message) : setError(failure.message)
     }
   }, [])
 
@@ -73,9 +74,14 @@ export function HomeScreen({ session, profile }) {
       if (place.showsPast) loadPast()
     }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', load)
     // A workout that has just ended leaves the shelf by itself.
     const clock = setInterval(() => setMinute((n) => n + 1), 30_000)
-    return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(clock) }
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', load)
+      clearInterval(clock)
+    }
   }, [])
 
   const workspaces = feed?.workspaces ?? []
@@ -122,14 +128,8 @@ export function HomeScreen({ session, profile }) {
 
   if (!feed) {
     return error
-      ? html`
-          <div class="app"><div class="home-trouble">
-            <span class="archive-glyph"><${Icon.retry} /></span>
-            <p>${error}</p>
-            <button class="action action-glass" onClick=${() => { setError(null); load() }}>إعادة المحاولة</button>
-          </div></div>
-        `
-      : html`<div class="app"><${Spinner} /></div>`
+      ? html`<${Trouble} text=${error} onAction=${() => { setError(null); load() }} />`
+      : html`<div class="app is-wide"><${Spinner} /></div>`
   }
 
   const joinSheet = joining && html`<${JoinByCodeSheet}

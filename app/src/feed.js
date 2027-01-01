@@ -3,11 +3,14 @@ import { getMyFeed, getWorkspacePastEvents } from './api.js'
 import { sportOf } from './ui.js'
 import { dealShelf } from './session-art.js'
 import { isPast, parseDate } from './format.js'
+import { keep, recall } from './kept.js'
 
-/// What Home last read, kept for as long as the page is open. Coming back to
-/// Home finds the shelf where it was left, and a date opens on what the shelf
-/// already knows of it while its own page asks for the rest.
+/// What Home last read, kept for as long as the page is open, and until the
+/// next visit (kept.js). Coming back to Home finds the shelf where it was left,
+/// and a date opens on what the shelf already knows of it while its own page
+/// asks for the rest.
 
+let owner = null
 let feed = null
 let past = null // { events, pages: { [group]: { before, offset, done } }, error, moreError, loading }
 const watchers = new Set()
@@ -19,6 +22,9 @@ export function useFeed() {
   useEffect(() => { watchers.add(draw); return () => watchers.delete(draw) }, [])
   return { feed, past }
 }
+
+/// Whether there is anything of his to show, old or new.
+export const hasFeed = () => Boolean(feed)
 
 /// A seat still owed keeps its date on the shelf after it ends; being the
 /// earliest, it is the first card the person sees.
@@ -38,6 +44,7 @@ export function refreshFeed() {
   reading ??= getMyFeed()
     .then((answer) => {
       feed = answer
+      keep(owner, { feed })
       dealShelf(upcomingOf(answer).map((event) => ({ event, sport: sportOfEvent(event) })))
       tell()
       return answer
@@ -123,8 +130,20 @@ export async function loadMorePast() {
 /// another page leaves for Home to say.
 export const place = { showsPast: false, front: null, pastTop: 0, toast: null }
 
-/// Someone else signs in on this page, or nobody does.
+/// He is here: what his last visit read is there from the start.
+export function openFeed(user) {
+  clear()
+  owner = user
+  feed = recall(user).feed ?? null
+}
+
+/// He left a group, and everything of it that was read goes.
 export function forgetFeed() {
+  clear()
+  keep(owner, { feed: null })
+}
+
+function clear() {
   feed = past = null
   Object.assign(place, { showsPast: false, front: null, pastTop: 0, toast: null })
 }

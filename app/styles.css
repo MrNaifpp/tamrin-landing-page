@@ -359,9 +359,9 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
 .pull .spinner { animation-play-state: paused; transform: rotate(calc(var(--turn) * 300deg)); }
 .pull.is-reading .spinner { animation-play-state: running; }
 
-.home-trouble { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center; }
-.home-trouble p { margin: 0; font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.76); }
-.home-trouble .action { width: auto; padding: 0 26px; }
+.trouble { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center; }
+.trouble p { margin: 0; font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.76); }
+.trouble .action { width: auto; padding: 0 26px; }
 
 .poster {
   position: relative;
@@ -1432,7 +1432,10 @@ button.choice:active { transform: scale(0.98); }
   .invite-main { flex: none; }
 }
 
-.center-pad { animation: enter-fade 0.3s var(--smooth) both; }
+/* A wait that is over before it is noticed is never shown. */
+.center-pad { padding: 80px 0; animation: enter-fade 0.3s 0.3s var(--smooth) both; }
+/* A page still on its way waits in the middle, where the first one does (index.html). */
+.app > .center-pad:only-child { display: grid; place-items: center; min-height: 100dvh; padding: 0; }
 .spinner {
   width: 22px;
   height: 22px;
@@ -1443,7 +1446,6 @@ button.choice:active { transform: scale(0.98); }
   margin: 0 auto;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.center-pad { padding: 80px 0; }
 
 
 /* ── «حسابي» and what opens from it (ProfileSettingsView, AppSettingsView) ── */

@@ -43,21 +43,130 @@
 
     <!-- Absolute paths: this same file is served at /app/, /event/<id> and
          /join/<code> (see netlify.toml), so nothing here can be relative. -->
-    <link rel="stylesheet" href="/assets/fonts.css?v=2" />
-    <link rel="stylesheet" href="/app/card-fonts.css" />
-    <link rel="stylesheet" href="/app/styles.css" />
+    <!-- modules: written by tools/preload.py -->
+    <link rel="modulepreload" href="/app/src/app.js" />
+    <link rel="modulepreload" href="/app/vendor/preact.js" />
+    <link rel="modulepreload" href="/app/src/api.js" />
+    <link rel="modulepreload" href="/app/src/push.js" />
+    <link rel="modulepreload" href="/app/src/router.js" />
+    <link rel="modulepreload" href="/app/src/ui.js" />
+    <link rel="modulepreload" href="/app/src/screens/login.js" />
+    <link rel="modulepreload" href="/app/src/screens/profile-setup.js" />
+    <link rel="modulepreload" href="/app/src/screens/home.js" />
+    <link rel="modulepreload" href="/app/src/screens/event.js" />
+    <link rel="modulepreload" href="/app/src/screens/join.js" />
+    <link rel="modulepreload" href="/app/src/screens/team.js" />
+    <link rel="modulepreload" href="/app/src/screens/settings.js" />
+    <link rel="modulepreload" href="/app/src/screens/app-settings.js" />
+    <link rel="modulepreload" href="/app/src/screens/player-card.js" />
+    <link rel="modulepreload" href="/app/src/avatar.js" />
+    <link rel="modulepreload" href="/app/src/card/worn.js" />
+    <link rel="modulepreload" href="/app/src/screens/nominee.js" />
+    <link rel="modulepreload" href="/app/src/feed.js" />
+    <link rel="modulepreload" href="/app/src/kept.js" />
+    <link rel="modulepreload" href="/app/src/motion.js" />
+    <link rel="modulepreload" href="/app/src/supabase.js" />
+    <link rel="modulepreload" href="/app/src/fixture.js" />
+    <link rel="modulepreload" href="/app/src/config.js" />
+    <link rel="modulepreload" href="/app/src/push-offer.js" />
+    <link rel="modulepreload" href="/app/src/chrome.js" />
+    <link rel="modulepreload" href="/app/src/drawable.js" />
+    <link rel="modulepreload" href="/app/src/sports.js" />
+    <link rel="modulepreload" href="/app/src/format.js" />
+    <link rel="modulepreload" href="/app/src/avatar-picker.js" />
+    <link rel="modulepreload" href="/app/src/haptics.js" />
+    <link rel="modulepreload" href="/app/src/session-art.js" />
+    <link rel="modulepreload" href="/app/src/invite.js" />
+    <link rel="modulepreload" href="/app/src/screens/rating.js" />
+    <link rel="modulepreload" href="/app/src/nominee.js" />
+    <link rel="modulepreload" href="/app/src/screens/award-call.js" />
+    <link rel="modulepreload" href="/app/src/screens/announcement.js" />
+    <link rel="modulepreload" href="/app/src/mine.js" />
+    <link rel="modulepreload" href="/app/src/registration-rules.js" />
+    <link rel="modulepreload" href="/app/src/screens/countdown.js" />
+    <link rel="modulepreload" href="/app/src/screens/event-status.js" />
+    <link rel="modulepreload" href="/app/src/directions.js" />
+    <link rel="modulepreload" href="/app/src/screens/decline.js" />
+    <link rel="modulepreload" href="/app/src/screens/register.js" />
+    <link rel="modulepreload" href="/app/src/screens/payment.js" />
+    <link rel="modulepreload" href="/app/src/screens/card.js" />
+    <link rel="modulepreload" href="/app/src/screens/lineup.js" />
+    <link rel="modulepreload" href="/app/src/screens/player.js" />
+    <link rel="modulepreload" href="/app/src/screens/confirm.js" />
+    <link rel="modulepreload" href="/app/src/screens/notify.js" />
+    <link rel="modulepreload" href="/app/src/talk.js" />
+    <link rel="modulepreload" href="/app/src/award.js" />
+    <link rel="modulepreload" href="/app/src/screens/award.js" />
+    <link rel="modulepreload" href="/app/src/screens/join-requests.js" />
+    <link rel="modulepreload" href="/app/src/card/art.js" />
+    <link rel="modulepreload" href="/app/src/card/zoom.js" />
+    <link rel="modulepreload" href="/app/src/places.js" />
+    <link rel="modulepreload" href="/app/src/screens/hometown.js" />
+    <link rel="modulepreload" href="/app/src/card/album.js" />
+    <link rel="modulepreload" href="/app/src/card/service.js" />
+    <link rel="modulepreload" href="/app/src/install.js" />
+    <link rel="modulepreload" href="/app/src/card/assembly.js" />
+    <link rel="modulepreload" href="/app/src/card/studio.js" />
+    <link rel="modulepreload" href="/app/src/card/picture.js" />
+    <link rel="modulepreload" href="/app/src/card/share.js" />
+    <link rel="modulepreload" href="/app/src/flow.js" />
+    <link rel="modulepreload" href="/app/src/card/layout.js" />
+    <link rel="modulepreload" href="/app/src/award/map.js" />
+    <link rel="modulepreload" href="/app/src/award/map-stage.js" />
+    <link rel="modulepreload" href="/app/src/award/reveal.js" />
+    <link rel="modulepreload" href="/app/vendor/supabase.js" />
+    <link rel="modulepreload" href="/app/src/demo/talk.js" />
+    <link rel="modulepreload" href="/app/src/demo/award.js" />
+    <link rel="modulepreload" href="/app/src/card/pad.js" />
+    <link rel="modulepreload" href="/app/src/award/stage.js" />
+    <link rel="modulepreload" href="/app/src/screens/lineup-talk.js" />
+    <link rel="modulepreload" href="/app/src/ruler.js" />
+    <link rel="modulepreload" href="/app/src/bell.js" />
+    <link rel="modulepreload" href="/app/src/screens/award-cheers.js" />
+    <link rel="modulepreload" href="/app/src/card/words.js" />
+    <link rel="modulepreload" href="/app/src/card/demo.js" />
+    <link rel="modulepreload" href="/app/src/card/points.js" />
+    <link rel="modulepreload" href="/app/src/spring.js" />
+    <link rel="modulepreload" href="/app/src/award/layers.js" />
+    <link rel="modulepreload" href="/app/src/award/faces.js" />
+    <link rel="modulepreload" href="/app/src/award/light.js" />
+    <link rel="modulepreload" href="/app/src/award/lean.js" />
+    <link rel="modulepreload" href="/app/src/emoji.js" />
+    <!-- /modules -->
+
+    <!-- What shows until the letters and the styles are here, drawn as they will
+         draw it: the page's dark, and the wait if it is long enough to notice. -->
+    <style>
+      html, body { margin: 0; background: #0f0f0f; }
+      .center-pad { display: grid; place-items: center; min-height: 100dvh; animation: enter-fade 0.3s 0.3s both; }
+      .spinner { box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.2); border-top-color: rgba(255, 255, 255, 0.8); animation: spin 0.7s linear infinite; }
+      .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      @keyframes enter-fade { from { opacity: 0; } }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
   </head>
   <body>
     <div id="root">
-      <div class="shell">
-        <div class="center-pad"><div class="spinner"></div></div>
-      </div>
+      <div class="app is-wide"><div class="center-pad"><div class="spinner"></div></div></div>
+      <!-- Nobody sees this. An iPhone leaves the page before this one on its screen
+           until the styles are here, unless it finds 200 letters to show. -->
+      <p class="unseen" aria-hidden="true">
+        تمرين على الويب: تابع مواعيد مجموعتك الجاية، سجّل مكانك أو سجّل ضيوفك، وسدّد
+        قطتك، وشف التشكيلة، وصوّت لرجل المباراة، وسوّ بطاقتك بصورتك ومركزك ومنطقتك، من أي
+        جهاز وبدون تحميل. المجموعة خاصة لك ولأصحابك، والدخول لها بدعوة من المشرف فقط،
+        والدفع بالتحويل أو بالبطاقة.
+      </p>
     </div>
+    <!-- Here, and not above: a stylesheet holds back whatever follows it. The
+         letters weigh as much as all the rest together and hold back nothing:
+         app.js waits for them, as long as is fair. -->
+    <link rel="stylesheet" href="/assets/fonts.css?v=2" media="print" fetchpriority="low" onload="this.media = 'all'" />
+    <link rel="stylesheet" href="/app/card-fonts.css" onerror="this.remove()" />
+    <link rel="stylesheet" href="/app/styles.css" onerror="this.remove()" />
     <script type="module" src="/app/src/app.js"></script>
     <noscript>
-      <div class="shell">
-        <p>يحتاج «تمرين» إلى تفعيل الجافاسكربت في المتصفح.</p>
-      </div>
+      <style>#root { display: none; } p { padding: 40vh 24px; text-align: center; color: #fff; }</style>
+      <p>يحتاج «تمرين» إلى تفعيل الجافاسكربت في المتصفح.</p>
     </noscript>
   </body>
 </html>

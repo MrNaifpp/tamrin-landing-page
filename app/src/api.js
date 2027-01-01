@@ -2,6 +2,7 @@ import { supabase } from './supabase.js'
 import { DEMO, demoRpc, demoAuth } from './fixture.js'
 import { CARD_PAYMENTS } from './config.js'
 import { disable as disablePush } from './push.js'
+import { forgetKept } from './kept.js'
 
 /// Every call below goes through a SECURITY DEFINER RPC that identifies the
 /// caller with auth.uid(), exactly as the iOS services do — the web client
@@ -10,9 +11,31 @@ async function rpc(name, params) {
   // `?demo=1` answers every call from the local fixture, so the whole member
   // journey works with no project behind it.
   if (DEMO) return demoRpc(name, params)
+  const early = ahead.get(nameOf(name, params))
+  if (early) { ahead.delete(nameOf(name, params)); return early }
   const { data, error } = await supabase.rpc(name, params)
   if (error) throw translate(error)
   return data
+}
+
+/// What the page he came for is going to ask, asked while his profile is still
+/// on its way. Each answer is handed once, to the first who asks for it, and
+/// only while it is new.
+const ahead = new Map()
+const nameOf = (name, params) => `${name} ${JSON.stringify(params ?? {})}`
+export function askAhead(route, isKnown) {
+  if (DEMO) return
+  const calls = route.name === 'home' ? [['get_my_feed']] : []
+  if (route.name === 'event') {
+    for (const name of ['get_event_by_id', 'get_event_participants', 'get_event_lineup']) calls.push([name, { p_event_id: route.eventId }])
+    if (!isKnown) calls.push(['get_my_workspaces'])
+  }
+  for (const [name, params] of calls) {
+    const answer = rpc(name, params)
+    answer.catch(() => {})
+    ahead.set(nameOf(name, params), answer)
+  }
+  setTimeout(() => ahead.clear(), 8000)
 }
 
 /// What the person reads when the server refuses — ServerErrorMessage.swift,
@@ -105,7 +128,8 @@ function signInMessage(error) {
 function translate(error) {
   const raw = String(error?.message ?? '')
   let message = signInMessage(error)
-  if (/Failed to fetch|NetworkError|Load failed/i.test(raw) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+  const isConnection = /Failed to fetch|NetworkError|Load failed/i.test(raw) || navigator.onLine === false
+  if (isConnection) {
     message = navigator.onLine === false
       ? 'ما فيه اتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.'
       : 'تعذر الاتصال بالخادم. حاول مرة أخرى.'
@@ -114,6 +138,7 @@ function translate(error) {
   }
   const wrapped = new Error(message)
   wrapped.cause = error
+  wrapped.isConnection = isConnection
   const hint = String(error?.hint ?? '')
   if (hint.startsWith(PAYMENT_OWED_PREFIX)) wrapped.paymentOwedEventId = hint.slice(PAYMENT_OWED_PREFIX.length)
   return wrapped
@@ -121,15 +146,30 @@ function translate(error) {
 
 // ── Auth ──────────────────────────────────────────────────────────────────
 
+/// Who was signed in on this device last, without asking anybody.
+export function lastSession() {
+  if (DEMO) return null
+  try {
+    const last = JSON.parse(localStorage.getItem(supabase.auth.storageKey))
+    return last?.user?.id && last.refresh_token ? last : null
+  } catch { return null }
+}
+
+/// A session an hour old is renewed first. With no network it cannot be, and the
+/// library then says there is none: he is signed in all the same.
 export async function getSession() {
   if (DEMO) return demoAuth.session()
-  const { data } = await supabase.auth.getSession()
-  return data.session ?? null
+  const { data, error } = await supabase.auth.getSession()
+  return data.session ?? (error?.name === 'AuthRetryableFetchError' ? lastSession() : null)
 }
 
 export function onAuthChange(handler) {
   if (DEMO) return demoAuth.onChange(handler)
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => handler(session))
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') forgetKept()
+    // The first of them says what getSession does, less the case above.
+    if (event !== 'INITIAL_SESSION') handler(session)
+  })
   return () => data.subscription.unsubscribe()
 }
 
@@ -159,6 +199,7 @@ export async function signOut() {
   // Not remembered as «off»: the next account on this browser gets repaired.
   await disablePush({ rememberOff: false }).catch(() => {})
   await supabase.auth.signOut()
+  forgetKept()
 }
 
 // ── Profile (public.users) ────────────────────────────────────────────────

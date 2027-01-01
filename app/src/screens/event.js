@@ -7,7 +7,7 @@ import {
 import { pendingOpening, needsApproval, addsGuestsLater, requestStatus } from '../registration-rules.js'
 import { RegistrationCountdownPanel } from './countdown.js'
 import { goBack, navigate, settleAddress } from '../router.js'
-import { done, Spinner, Icon, Over, Toast, RowCard, sportOf, fadeInImage, useWide } from '../ui.js'
+import { done, Spinner, Trouble, Icon, Over, Toast, RowCard, sportOf, fadeInImage, useWide } from '../ui.js'
 import { parseDate, arabicDay, arabicTime, counted, isPast, NOUNS } from '../format.js'
 import { MemberCTA, OverduePanel, PastPanel, CancellationPanel, OwnerNote } from './event-status.js'
 import { DirectionsMenu, hasDirections } from '../directions.js'
@@ -49,6 +49,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   const [lineupRecord, setLineupRecord] = useState(null)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState(null)
+  const [tries, setTries] = useState(0)
   const [toast, setToast] = useState(() => { const left = place.toast; place.toast = null; return left })
   const [sheet, setSheet] = useState(null) // register | guests | pay | decline | card
   const [quote, setQuote] = useState(null)
@@ -172,7 +173,8 @@ export function EventScreen({ eventId, entry, session, profile }) {
         }
         if (entry === 'pay') beginPayment(record)
       })
-      .catch((failure) => live && setError(failure.message))
+      // What is known of it stays, and he is told it may be old.
+      .catch((failure) => live && (known ? setToast(failure.message) : setError(failure)))
     // The group decides the sport, and the sport decides the picture, so the
     // page waits for it rather than drawing one picture and swapping it.
     if (!known) {
@@ -183,8 +185,13 @@ export function EventScreen({ eventId, entry, session, profile }) {
     // A tab coming back into view is the web's return to the foreground.
     const onVisible = () => { if (document.visibilityState === 'visible') load().catch(() => {}) }
     document.addEventListener('visibilitychange', onVisible)
-    return () => { live = false; document.removeEventListener('visibilitychange', onVisible) }
-  }, [load])
+    window.addEventListener('online', onVisible)
+    return () => {
+      live = false
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onVisible)
+    }
+  }, [load, tries])
 
   useEffect(() => { if (event?.workspace_id) rememberGroup(event.workspace_id) }, [event?.workspace_id])
   const group = groups?.find(({ id }) => id === event?.workspace_id) ?? null
@@ -195,15 +202,11 @@ export function EventScreen({ eventId, entry, session, profile }) {
   useBarColor(art ? { art, dim: 0.55 } : '.app')
 
   if (error && !event) {
-    return html`
-      <div class="app"><div class="home-trouble">
-        <span class="archive-glyph"><${Icon.retry} /></span>
-        <p>${error}</p>
-        <button class="action action-glass" onClick=${() => navigate({ name: 'home' })}>رجوع للمواعيد</button>
-      </div></div>
-    `
+    return error.isConnection
+      ? html`<${Trouble} text=${error.message} onAction=${() => { setError(null); setTries((n) => n + 1) }} />`
+      : html`<${Trouble} text=${error.message} action="رجوع للمواعيد" onAction=${() => navigate({ name: 'home' })} />`
   }
-  if (!art) return html`<div class="app"><${Spinner} /></div>`
+  if (!art) return html`<div class="app is-wide"><${Spinner} /></div>`
 
   const startAt = parseDate(event.start_date)
   const cancelled = Boolean(event.cancelled_at)

@@ -96,6 +96,14 @@ export const fadeInImage = (node) => {
 
 export const Spinner = () => html`<div class="center-pad"><div class="spinner"></div></div>`
 
+/// A page that could not be read: why, and the way on from it.
+export const Trouble = ({ text, action = 'إعادة المحاولة', onAction }) => html`
+  <div class="app is-wide"><div class="trouble enter-fade">
+    <span class="archive-glyph"><${Icon.retry} /></span>
+    <p>${text}</p>
+    <button class="action action-glass" onClick=${onAction}>${action}</button>
+  </div></div>`
+
 /// The one place a person is drawn: their photo when there is one, their
 /// initial when there is not. An address can outlive its picture, so one that
 /// will not load is the same as none.
@@ -184,6 +192,8 @@ export const Icon = {
       stroke-width="2.1" stroke-linecap="round"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></svg>`,
   retry: () => html`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5v5M12 16v.2"/><path d="M4.5 12a7.5 7.5 0 0 1 12.8-5.3L19.5 9M19.5 4.5V9H15"/><path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3L4.5 15M4.5 19.5V15H9"/></svg>`,
+  install: () => html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+      stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.6v8M8.8 12.6 12 15.8l3.2-3.2"/><rect x="5.6" y="2.8" width="12.8" height="18.4" rx="3.2"/></svg>`,
   history: () => html`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8L3.8 8.6M3.8 4v4.6h4.6"/><path d="M12 8v4.4l3 1.8"/></svg>`,
   details: () => html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
@@ -192,8 +202,6 @@ export const Icon = {
       stroke-width="1.9" stroke-linecap="round"><rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M2.6 9.6h18.8M6.4 15h4"/></svg>`,
   court: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
       stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg>`,
-  install: () => html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-      stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.6v8M8.8 12.6 12 15.8l3.2-3.2"/><rect x="5.6" y="2.8" width="12.8" height="18.4" rx="3.2"/></svg>`,
   star: () => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`,
   lockOpen: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 9.7-1.7l-2 .8A2.8 2.8 0 0 0 9.2 8v2h8.4a1.8 1.8 0 0 1 1.8 1.8v7.4a1.8 1.8 0 0 1-1.8 1.8H6.4a1.8 1.8 0 0 1-1.8-1.8v-7.4A1.8 1.8 0 0 1 6.4 10z"/></svg>`,
   exclamation: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8zm0 4.3a1.1 1.1 0 0 0-1.1 1.2l.3 5a.8.8 0 0 0 1.6 0l.3-5A1.1 1.1 0 0 0 12 6.9zm0 8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>`,
