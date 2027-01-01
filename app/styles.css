@@ -2577,6 +2577,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .pay-seal { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-blue); animation: tick-in var(--bouncy-dur) var(--bouncy) both; }
 .pay-seal svg { width: 34px; height: 34px; }
 .pay-seal.is-paid { background: var(--success); color: #fff; }
+.pay-seal.is-waiting { background: rgba(255, 255, 255, 0.16); }
 .pay-checks { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 44px 0 64px; font-size: 17px; font-weight: 700; }
 
 .pay-card { display: flex; flex-direction: column; gap: 10px; align-self: stretch; }

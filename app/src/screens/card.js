@@ -1,5 +1,5 @@
-import { html, useState } from '../../vendor/preact.js'
-import { verifyCardPayment } from '../api.js'
+import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { createCardPayment, verifyCardPayment } from '../api.js'
 import { DEMO } from '../fixture.js'
 import { Sheet, Icon } from '../ui.js'
 import { useDismissible } from '../motion.js'
@@ -62,14 +62,24 @@ export async function resumeCardPayment(eventId) {
 
 /// The browser's own side of it fills the card in, so the fields say which is
 /// which, and Enter in any of them pays once the card is whole.
-export function CardPaymentSheet({ event, quote, onChanged, onClose, onPaid }) {
+export function CardPaymentSheet({ event, quote: first, onChanged, onClose, onPaid }) {
   const { closing, dismiss } = useDismissible(null)
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
   const [expiry, setExpiry] = useState('')
   const [cvc, setCvc] = useState('')
-  const [state, setState] = useState('form') // form | processing | paid | failed
+  const [state, setState] = useState('form') // form | processing | paid | late | failed
   const [error, setError] = useState(null)
+  const [quote, setQuote] = useState(first)
+  const used = useRef(false)
+
+  // Back from the bank's page by the browser's own button, this one is as it
+  // was left, and nothing is being checked any more.
+  useEffect(() => {
+    const back = (event) => { if (event.persisted) setState((now) => (now === 'processing' ? 'form' : now)) }
+    window.addEventListener('pageshow', back)
+    return () => window.removeEventListener('pageshow', back)
+  }, [])
 
   const digits = asciiDigits(number)
   const [month, year] = asciiDigits(expiry).match(/^(\d{2})(\d{2})$/)?.slice(1) ?? []
@@ -83,9 +93,26 @@ export function CardPaymentSheet({ event, quote, onChanged, onClose, onPaid }) {
     if (!valid || state === 'processing') return
     setState('processing')
     setError(null)
+    const paid = () => {
+      success()
+      setState('paid')
+      onChanged()
+      setTimeout(() => dismiss(onPaid), 1100)
+    }
     try {
-      const moyasar = DEMO ? demoAuthorize(quote) : await authorize({
-        quote,
+      // Every try is a payment of its own: Moyasar knows one by its number, so
+      // after the first the server is asked for another. It may also answer
+      // that the last one went through after all.
+      let now = quote
+      if (used.current) {
+        now = await createCardPayment(event.id)
+        if (['already_paid', 'nothing_due'].includes(now?.status)) { paid(); return }
+        if (now?.status !== 'ready') throw new Error(now?.status === 'event_closed' ? 'أُغلق التسجيل لهذا الموعد.' : 'الدفع بالبطاقة غير متاح لهذه المجموعة بعد.')
+        setQuote(now)
+      }
+      used.current = true
+      const moyasar = DEMO ? demoAuthorize(now) : await authorize({
+        quote: now,
         eventId: event.id,
         card: { name: name.trim(), number: digits, month, year: `20${year}`, cvc: asciiDigits(cvc) }
       })
@@ -94,7 +121,7 @@ export function CardPaymentSheet({ event, quote, onChanged, onClose, onPaid }) {
       // back through resumeCardPayment.
       const transactionUrl = moyasar?.source?.transaction_url
       if (moyasar?.status === 'initiated' && transactionUrl) {
-        sessionStorage.setItem(PENDING_KEY, JSON.stringify({ paymentId: quote.payment_id, eventId: event.id }))
+        sessionStorage.setItem(PENDING_KEY, JSON.stringify({ paymentId: now.payment_id, eventId: event.id }))
         location.assign(transactionUrl)
         return
       }
@@ -104,17 +131,12 @@ export function CardPaymentSheet({ event, quote, onChanged, onClose, onPaid }) {
         return
       }
 
-      const answer = await verifyUntilSettled(quote.payment_id, moyasar.id)
+      const answer = await verifyUntilSettled(now.payment_id, moyasar.id)
       const message = verifyMessage(answer)
-      if (message) {
-        setState('failed')
-        setError(message)
-        return
-      }
-      success()
-      setState('paid')
-      onChanged()
-      setTimeout(() => dismiss(onPaid), 1100)
+      if (!message) { paid(); return }
+      // The money may be on its way, so it is not asked for again.
+      setState(answer?.status === 'processing' ? 'late' : 'failed')
+      setError(message)
     } catch (failure) {
       setState('failed')
       setError(failure.message || 'لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.')
@@ -129,9 +151,17 @@ export function CardPaymentSheet({ event, quote, onChanged, onClose, onPaid }) {
            onInput=${(event) => { onInput(event.target.value); setError(null) }} ...${more} />`
 
   return html`
-    <${Sheet} title="" label=${state === 'paid' ? 'دُفعت القطة وتأكد مقعدك' : busy ? 'نتحقق من الدفع…' : 'الدفع بالبطاقة'} busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
+    <${Sheet} title="" label=${state === 'paid' ? 'دُفعت القطة وتأكد مقعدك' : busy ? 'نتحقق من الدفع…' : state === 'late' ? 'تأخر التحقق من الدفع' : 'الدفع بالبطاقة'} busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
       ${state === 'paid'
         ? html`<div class="pay-checks change" key="paid"><span class="pay-seal is-paid"><${Icon.check} /></span>دُفعت القطة وتأكد مقعدك</div>`
+        : state === 'late'
+          ? html`
+              <div class="pay-done change" key="late">
+                <span class="pay-seal is-waiting"><${Icon.hourglass} /></span>
+                <h3>تأخر التحقق من الدفع</h3>
+                <p>سيتأكد مقعدك تلقائيًا عند وصول التأكيد</p>
+                <button class="action action-prominent" onClick=${() => dismiss(() => { onChanged(); onClose() })}>تم</button>
+              </div>`
         : busy
           ? html`<div class="pay-checks change" key="busy"><span class="spinner"></span>نتحقق من الدفع…</div>`
           : html`
