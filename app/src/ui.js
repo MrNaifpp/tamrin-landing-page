@@ -97,12 +97,13 @@ export const fadeInImage = (node) => {
 export const Spinner = () => html`<div class="center-pad"><div class="spinner"></div></div>`
 
 /// A page that could not be read: why, and the way on from it.
-export const Trouble = ({ text, action = 'إعادة المحاولة', onAction }) => html`
-  <div class="app is-wide"><div class="trouble enter-fade">
-    <span class="archive-glyph"><${Icon.retry} /></span>
+export const TroubleNote = ({ text, action = 'إعادة المحاولة', onAction }) => html`
+  <div class="trouble enter-fade">
+    <${Icon.retry} />
     <p>${text}</p>
-    <button class="action action-glass" onClick=${onAction}>${action}</button>
-  </div></div>`
+    <button class="action action-blue" onClick=${onAction}>${action}</button>
+  </div>`
+export const Trouble = (props) => html`<div class="app is-wide"><${TroubleNote} ...${props} /></div>`
 
 /// The one place a person is drawn: their photo when there is one, their
 /// initial when there is not. An address can outlive its picture, so one that
@@ -325,7 +326,7 @@ export function FitLine({ least = 0.7, children }) {
     document.fonts?.ready.then(fit)
     return () => watch.disconnect()
   }, [children])
-  return html`<strong class="truncate" ref=${line}>${children}</strong>`
+  return html`<strong class="truncate fit-line" ref=${line}>${children}</strong>`
 }
 
 const TYPED = 'textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=button])'
@@ -641,18 +642,36 @@ export function Menu({ items, label, class: extra = '', children }) {
   useLayoutEffect(() => {
     if (!open) return
     const panel = list.current
-    const button = host.current.getBoundingClientRect()
-    // Up instead of down when the page ends first, and from the button's other
-    // end when the window does.
-    panel.classList.toggle('opens-up', window.innerHeight - button.bottom < panel.offsetHeight + 24)
-    const isLeft = getComputedStyle(host.current).direction === 'rtl'
-      ? button.right - panel.offsetWidth < 12
-      : button.left + panel.offsetWidth <= window.innerWidth - 12
-    panel.classList.toggle('opens-left', isLeft)
+    // Over everything else on the page, so no neighbour is drawn on it or cuts
+    // it, and what is under it is blurred wherever it opens. A browser without
+    // popovers hangs it from its button instead.
+    const isLoose = Boolean(panel.showPopover)
+    if (isLoose) panel.showPopover()
+    const place = () => {
+      const button = host.current.getBoundingClientRect(), width = document.documentElement.clientWidth
+      // Up instead of down when the page ends first, and from the button's
+      // other end when the window does.
+      const isUp = window.innerHeight - button.bottom < panel.offsetHeight + 24
+      const isLeft = getComputedStyle(host.current).direction === 'rtl'
+        ? button.right - panel.offsetWidth < 12
+        : button.left + panel.offsetWidth <= width - 12
+      panel.classList.toggle('opens-up', isUp)
+      panel.classList.toggle('opens-left', isLeft)
+      if (!isLoose) return
+      const at = { top: isUp ? 'auto' : `${button.bottom + 8}px`, bottom: isUp ? `${window.innerHeight - button.top + 8}px` : 'auto', left: isLeft ? `${button.left}px` : 'auto', right: isLeft ? 'auto' : `${width - button.right}px` }
+      Object.assign(panel.style, at)
+    }
+    place()
     panel.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
     const away = (event) => { if (!host.current?.contains(event.target)) setOpen(false) }
     document.addEventListener('pointerdown', away, true)
-    return () => document.removeEventListener('pointerdown', away, true)
+    document.addEventListener('scroll', place, { capture: true, passive: true })
+    window.addEventListener('resize', place)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('scroll', place, { capture: true })
+      window.removeEventListener('resize', place)
+    }
   }, [open])
 
   const close = () => { setOpen(false); host.current?.querySelector('button')?.focus({ preventScroll: true }) }
@@ -671,7 +690,7 @@ export function Menu({ items, label, class: extra = '', children }) {
       <button type="button" class=${extra} aria-haspopup="menu" aria-expanded=${open} aria-label=${label}
               onClick=${() => setOpen(!open)}>${children}</button>
       ${open && html`
-        <div class="menu" role="menu" ref=${list}>
+        <div class="menu" role="menu" popover="manual" ref=${list}>
           ${choices.map(({ title, icon, danger, href, onSelect }) => {
             const Tag = href ? 'a' : 'button'
             return html`

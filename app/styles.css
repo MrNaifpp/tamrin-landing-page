@@ -323,7 +323,7 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
   padding: var(--header-h) var(--edge) 32px;
   scrollbar-width: none;
 }
-.poster-row .poster { flex: 0 0 calc((100% - 20px * (var(--columns) - 1)) / var(--columns)); max-height: 940px; }
+.poster-row :is(.poster, .empty-poster) { flex: 0 0 calc((100% - 20px * (var(--columns) - 1)) / var(--columns)); max-height: 940px; }
 .poster-row .poster:first-child { margin-inline-start: auto; }
 .poster-row .poster:last-child { margin-inline-end: auto; }
 .row-step { position: absolute; z-index: 4; top: calc(50% + 30px); width: 52px; height: 52px; margin-top: -26px; background: rgba(20, 20, 20, 0.5); }
@@ -359,9 +359,11 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
 .pull .spinner { animation-play-state: paused; transform: rotate(calc(var(--turn) * 300deg)); }
 .pull.is-reading .spinner { animation-play-state: running; }
 
-.trouble { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center; }
-.trouble p { margin: 0; font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.76); }
-.trouble .action { width: auto; padding: 0 26px; }
+.trouble { flex: 1; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center; }
+.trouble > svg { width: 30px; height: 30px; color: rgba(255, 255, 255, 0.68); }
+.trouble p { margin: 0; max-width: 32ch; font-size: 15px; font-weight: 500; line-height: 1.7; text-wrap: balance; color: rgba(255, 255, 255, 0.76); }
+.trouble .action { width: auto; height: 46px; padding: 0 26px; font-size: 15px; }
+.archive .trouble, .shelf-body .trouble { min-height: 0; }
 
 .poster {
   position: relative;
@@ -498,6 +500,7 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
   text-align: center;
   padding: 24px 24px 48px;
 }
+.poster-row .empty-poster { align-self: stretch; margin: auto; height: 100%; }
 .empty-poster .member-avatar { background: rgba(255, 255, 255, 0.22); }
 .empty-poster h2 { font-size: 31px; font-weight: 700; margin: 6px 0 0; }
 .empty-poster p { font-size: 15px; font-weight: 500; margin: 0; color: rgba(255, 255, 255, 0.72); }
@@ -620,8 +623,6 @@ button.choice:active { transform: scale(0.98); }
 .archive-state strong { font-size: 18px; color: #fff; }
 .archive-sub { font-size: 14px; font-weight: 400; color: rgba(255, 255, 255, 0.56); }
 .archive-glyph { color: rgba(255, 255, 255, 0.62); }
-.archive-message { font-size: 15px; color: rgba(255, 255, 255, 0.76); }
-.archive-retry { width: auto; padding: 0 22px; height: 42px; font-size: 14px; }
 
 /* RatingOnboardingSheet */
 .onboarding-ground { position: fixed; inset: 0; z-index: 70; background: #0f0f0f; color: #fff; animation: enter-fade 0.3s var(--smooth) both; }
@@ -1080,6 +1081,7 @@ button.choice:active { transform: scale(0.98); }
   padding: 0.3em 0;
   padding-inline-end: 0.1em;
 }
+.fit-line { display: block; max-width: 100%; }
 .two-at-most { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .two-at-most.is-whole { box-sizing: content-box; margin-bottom: -0.3em; padding-bottom: 0.3em; }
 
@@ -1619,11 +1621,16 @@ button.choice:active { transform: scale(0.98); }
 .menu-host { position: relative; }
 .menu {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  inset: calc(100% + 8px) 0 auto auto;
   z-index: 40;
+  width: max-content;
   min-width: 216px;
+  height: auto;
+  margin: 0;
   padding: 6px;
+  border: 0;
+  overflow: visible;
+  color: inherit;
   border-radius: 24px;
   background: color-mix(in srgb, var(--raised, #2d2d2d) 86%, transparent);
   backdrop-filter: blur(24px) saturate(1.5);
@@ -1632,6 +1639,7 @@ button.choice:active { transform: scale(0.98); }
   animation: menu-in 0.28s var(--spring) both;
   transform-origin: top right;
 }
+.menu:popover-open { position: fixed; }
 .menu.opens-up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom right; }
 .menu.opens-left { right: auto; left: 0; transform-origin: top left; }
 .menu.opens-up.opens-left { transform-origin: bottom left; }

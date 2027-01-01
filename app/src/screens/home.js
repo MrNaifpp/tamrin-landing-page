@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from '../../vendor/preact.js'
 import { navigate } from '../router.js'
-import { done, Spinner, Trouble, Icon, Sheet, Toast, MemberAvatar, fadeInImage, TwoLines, useArtTone, useWide } from '../ui.js'
+import { done, Spinner, Trouble, TroubleNote, Icon, Sheet, Toast, MemberAvatar, fadeInImage, TwoLines, useArtTone, useWide } from '../ui.js'
 import { useDismissible, zoomFrom, isZoomed, reduceMotion } from '../motion.js'
 import { artOf, smallArt } from '../session-art.js'
 import {
@@ -191,7 +191,7 @@ export function HomeScreen({ session, profile }) {
           ${showsPast
             ? html`<${PastArchive} past=${past} events=${over} artFor=${artFor} onOpen=${openEvent} onMonth=${setMonth} />`
             : upcoming.length === 0
-              ? html`<${EmptySchedule} profile=${profile} />`
+              ? html`<${EmptySchedule} profile=${profile} wide=${wide} />`
               : html`<${Posters} events=${upcoming} front=${front} poster=${poster} onFront=${moveFront} onPoint=${setPointed} onRefresh=${load} />`}
         </div>
         ${!showsPast && upcoming.length > 0 && html`<div class="shelf-bottom-scrim"></div>`}
@@ -543,13 +543,7 @@ function PastArchive({ past, events, artFor, onOpen, onMonth }) {
     `
   }
   if (!ready && past.error) {
-    return html`
-      <div class="archive-state">
-        <span class="archive-glyph"><${Icon.retry} /></span>
-        <span class="archive-message">${past.error}</span>
-        <button class="action action-blue archive-retry" onClick=${loadPast}>إعادة المحاولة</button>
-      </div>
-    `
+    return html`<${TroubleNote} text=${past.error} onAction=${loadPast} />`
   }
   if (!ready) {
     return html`
@@ -617,14 +611,16 @@ function ArchiveCard({ event, art, index, onOpen }) {
 }
 
 /// EmptyScheduleCard: the gradient poster that stands in when nothing is coming.
-function EmptySchedule({ profile }) {
-  return html`
+function EmptySchedule({ profile, wide }) {
+  const columns = useColumns()
+  const card = html`
     <div class="empty-poster enter">
       <${MemberAvatar} name=${profile?.name} url=${profile?.avatar_url} size=${42} />
       <h2>لا توجد مواعيد قادمة</h2>
       <p>أضف موعدًا جديدًا من زر +</p>
     </div>
   `
+  return wide ? html`<div class="poster-row" style=${`--columns:${columns}`}>${card}</div>` : card
 }
 
 /// WelcomeView — the first screen of someone in no group yet. His profile is
