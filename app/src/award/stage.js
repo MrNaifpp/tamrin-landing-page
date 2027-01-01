@@ -258,13 +258,13 @@ function useLean(page, scene, lean, active, byFinger = true) {
     if (!active) return
     const node = page.current, made = createLean((angle) => scene.current?.lean(angle))
     lean.current = made
-    let from = null, moved = 0
+    let from = null, moved = 0, isHere = false
     const over = ({ clientX, clientY }) => {
       const { card } = scene.current.geometry, { left, top } = scene.current.box.getBoundingClientRect()
       const near = (at, middle, half) => Math.min(1.4, Math.max(-1.4, (at - middle) / half))
       made.point(near(clientX - left, card.x + card.w / 2, card.w * 0.62), near(clientY - top, card.y + card.h / 2, card.h * 0.62))
     }
-    const down = (event) => { from = event.pointerType === 'mouse' || !byFinger ? null : { x: event.clientX, y: event.clientY }; moved = 0 }
+    const down = (event) => { from = event.pointerType === 'mouse' || !byFinger ? null : { x: event.clientX, y: event.clientY }; moved = 0; isHere = true }
     const move = (event) => {
       if (event.pointerType === 'mouse') { over(event); return }
       if (!from) return
@@ -274,10 +274,19 @@ function useLean(page, scene, lean, active, byFinger = true) {
     }
     const up = () => { from = null }
     const leave = (event) => { if (event.pointerType === 'mouse') made.leave() }
-    const tap = () => { if (moved < 8 && byFinger) made.ask() }
+    // What closes as it is pressed leaves the rest of its press to the card under
+    // it: that is no tap of the card's.
+    const elsewhere = () => { isHere = false }
+    const tap = () => { if (isHere && moved < 8 && byFinger) made.ask() }
     const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave, click: tap }
     for (const [type, act] of Object.entries(events)) node.addEventListener(type, act)
-    return () => { made.stop(); lean.current = null; for (const [type, act] of Object.entries(events)) node.removeEventListener(type, act) }
+    window.addEventListener('pointerdown', elsewhere, true)
+    return () => {
+      made.stop()
+      lean.current = null
+      for (const [type, act] of Object.entries(events)) node.removeEventListener(type, act)
+      window.removeEventListener('pointerdown', elsewhere, true)
+    }
   }, [active])
 }
 

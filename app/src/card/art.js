@@ -2,6 +2,7 @@ import { html, useLayoutEffect, useEffect, useRef, useState } from '../../vendor
 import { POSITION_WORDS, WORD_UNIT } from './words.js'
 import { RATING_SPORTS, sportOfPosition, NEUTRAL } from '../sports.js'
 import { FULL } from './layout.js'
+import { drawable } from '../drawable.js'
 
 /// The player's card: PlayerCardView.swift in the same units, so one drawing
 /// serves the thumbnail on the profile, the card under his finger in the
@@ -390,16 +391,15 @@ const read = new Map()
 /// glass, which is repainted on every frame he moves.
 export function readPortrait(url) {
   if (!read.has(url)) {
-    const work = new Promise((resolve, reject) => {
-      const image = new Image()
-      const remote = /^https?:/.test(url) && !url.startsWith(location.origin)
-      if (remote) image.crossOrigin = 'anonymous'
-      image.decoding = 'async'
-      image.onload = () => resolve({ ...portraitOf(image, url), remote })
-      image.onerror = () => { read.delete(url); reject(new Error('portrait')) }
-      image.src = url
-    })
-    read.set(url, work)
+    const image = new Image()
+    const remote = /^https?:/.test(url) && !url.startsWith(location.origin)
+    if (remote) image.crossOrigin = 'anonymous'
+    image.decoding = 'async'
+    image.src = url
+    read.set(url, drawable(image).then(
+      () => ({ ...portraitOf(image, url), remote }),
+      () => { read.delete(url); throw new Error('portrait') }
+    ))
     if (read.size > 60) read.delete(read.keys().next().value)
   }
   return read.get(url)

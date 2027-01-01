@@ -1,4 +1,5 @@
 import { portraitOf, surface } from './art.js'
+import { drawable } from '../drawable.js'
 import { CANVAS, FULL, alignedRect, centeredRect, headshotRect, profileRect } from './layout.js'
 
 /// Opening photos, and getting a portrait ready to stand on a card.
@@ -15,7 +16,7 @@ export async function openImage(blob) {
   image.decoding = 'async'
   image.src = url
   try {
-    await image.decode()
+    await drawable(image)
   } catch {
     URL.revokeObjectURL(url)
     throw new Error('unreadable picture')

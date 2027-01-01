@@ -129,7 +129,7 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
     ${onRemove && html`<button class="way-out is-danger" onClick=${() => dismiss(onRemove)}>إزالة اللاعب من التمرين</button>`}`
 
   return html`
-    <${Sheet} title="" tone="auto" class=${`player ${worn.has ? 'has-card' : ''} ${draft ? 'is-rating' : ''}`}
+    <${Sheet} title="" tone="auto" class=${`player ${worn.has ? 'has-card' : ''} ${draft ? 'is-rating' : ''} ${canRate ? '' : 'is-brief'}`}
               closing=${closing} onClose=${onClose} onBack=${draft ? () => setDraft(null) : undefined} leave=${false}
               trailing=${html`<button class="is-strong" onClick=${() => dismiss(onClose)}>تم</button>`}>
       <div class="player-body" ref=${body}>

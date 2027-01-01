@@ -66,7 +66,7 @@ export function Cheers({ model, me, onCover }) {
     const node = field.current
     if (!node) return
     node.style.height = 'auto'
-    node.style.height = `${writing ? Math.min(node.scrollHeight, 88) : 28}px`
+    node.style.height = writing ? `${Math.min(node.scrollHeight, 92)}px` : ''
     if (!writing) node.scrollTop = 0
   }, [text, writing])
 

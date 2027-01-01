@@ -1,5 +1,6 @@
 import { html, render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
 import { BarVeil } from './chrome.js'
+import { drawable } from './drawable.js'
 import { useDismissible, reduceMotion, EXIT_MS } from './motion.js'
 import { useLayer } from './router.js'
 import { POSITION_TINTS } from './sports.js'
@@ -277,6 +278,25 @@ function ToastPill({ text, onDone, duration = 2400 }) {
       <span class=${closing ? 'is-closing' : ''}>${text.isDone && html`<${Icon.checkCircle} />`}${text.words ?? text}</span>
     </div>
   `
+}
+
+/// Two lines at most (lineLimit(2)). The room a last «ي» needs under its line
+/// is given only where no third line waits to show itself in it.
+export function TwoLines({ as = 'span', class: extra = '', children, ...rest }) {
+  const words = useRef(null)
+  useLayoutEffect(() => {
+    const node = words.current
+    const measure = () => {
+      node.classList.remove('is-whole')
+      node.classList.toggle('is-whole', node.scrollHeight <= node.clientHeight + 1)
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(node.parentElement)
+    document.fonts?.ready.then(measure)
+    return () => watch.disconnect()
+  }, [children])
+  return html`<${as} ...${rest} class="two-at-most ${extra}" ref=${words}>${children}</${as}>`
 }
 
 /// One line that gets smaller before it is cut short (minimumScaleFactor).
@@ -573,35 +593,26 @@ export function useArtTone(src) {
 const artCache = new Map()
 export function readArt(src) {
   if (!artCache.has(src)) {
-    artCache.set(src, new Promise((resolve, reject) => {
-      const image = new Image()
-      const read = () => {
-        try {
-          const size = 32
-          const canvas = document.createElement('canvas')
-          canvas.width = canvas.height = size
-          const context = canvas.getContext('2d', { willReadFrequently: true })
-          context.imageSmoothingQuality = 'high'
-          context.drawImage(image, 0, 0, size, size)
-          if (!context.getImageData(16, 16, 1, 1).data[3]) throw new Error('nothing was drawn')
-          const mean = (x, y, width, height) => {
-            const { data } = context.getImageData(x, y, width, height)
-            const sum = [0, 0, 0]
-            for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += data[i + c]
-            return sum.map((channel) => channel / (width * height))
-          }
-          const [r, g, b] = mean(0, 0, size, 10)
-          resolve({
-            average: mean(0, 0, size, size), top: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255,
-            head: mean(8, 1, 16, 4), foot: mean(8, size - 5, 16, 4)
-          })
-        } catch (failure) {
-          reject(failure)
-        }
+    const image = new Image()
+    image.src = src.replace(/(-small)?\.webp$/, '-small.webp')
+    artCache.set(src, drawable(image).then(() => {
+      const size = 32
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = size
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      context.imageSmoothingQuality = 'high'
+      context.drawImage(image, 0, 0, size, size)
+      const mean = (x, y, width, height) => {
+        const { data } = context.getImageData(x, y, width, height)
+        const sum = [0, 0, 0]
+        for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += data[i + c]
+        return sum.map((channel) => channel / (width * height))
       }
-      image.src = src.replace(/(-small)?\.webp$/, '-small.webp')
-      // Loaded is not yet decoded, and Safari draws nothing for one that is not.
-      image.decode().then(read, reject)
+      const [r, g, b] = mean(0, 0, size, 10)
+      return {
+        average: mean(0, 0, size, size), top: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255,
+        head: mean(8, 1, 16, 4), foot: mean(8, size - 5, 16, 4)
+      }
     }).catch((failure) => { artCache.delete(src); throw failure }))
   }
   return artCache.get(src)

@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from '../../vendor/preact.js'
 import { navigate } from '../router.js'
-import { done, Spinner, Icon, Sheet, Toast, MemberAvatar, fadeInImage, useArtTone, useWide } from '../ui.js'
+import { done, Spinner, Icon, Sheet, Toast, MemberAvatar, fadeInImage, TwoLines, useArtTone, useWide } from '../ui.js'
 import { useDismissible, zoomFrom, isZoomed, reduceMotion } from '../motion.js'
 import { artOf, smallArt } from '../session-art.js'
 import {
@@ -608,7 +608,7 @@ function ArchiveCard({ event, art, index, onOpen }) {
       <span class="poster-tint"></span>
       <span class="archive-foot">
         ${event.cancelled_at && html`<span class="archive-skipped">متخطّى</span>`}
-        <span class="archive-title">${event.name}</span>
+        <${TwoLines} class="archive-title">${event.name}<//>
         <span class="archive-when">${archiveWhen(startAt)}</span>
         ${event.location?.trim() && html`<span class="archive-location truncate">${event.location}</span>`}
       </span>

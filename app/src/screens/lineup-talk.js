@@ -1,5 +1,5 @@
 import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
-import { Icon, MemberAvatar, Sheet } from '../ui.js'
+import { Icon, MemberAvatar, Sheet, TwoLines } from '../ui.js'
 import { useDismissible } from '../motion.js'
 import { firstName, parseDate, relativeTo } from '../format.js'
 import { click, success } from '../haptics.js'
@@ -13,7 +13,7 @@ import { MAX, REACTIONS, VERDICTS, topReaction } from '../talk.js'
 /// says thinking and not speaking.
 export const Thought = ({ text, reaction, small, empty }) => html`
   <span class="thought ${small ? 'is-small' : ''} ${empty ? 'is-empty' : ''}">
-    <span class="thought-text" dir="auto">${text}</span>${reaction && html`<span class="thought-mark">${reaction}</span>`}
+    <${TwoLines} class="thought-text" dir="auto">${text}<//>${reaction && html`<span class="thought-mark">${reaction}</span>`}
   </span>
 `
 

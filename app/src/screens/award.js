@@ -1,6 +1,6 @@
 import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/preact.js'
 import { getRating } from '../api.js'
-import { Icon, MemberAvatar, Menu, Spinner, useModal, useWide } from '../ui.js'
+import { Icon, MemberAvatar, Menu, Spinner, TwoLines, useModal, useWide } from '../ui.js'
 import { reduceMotion, SETTLE } from '../motion.js'
 import { useLayer } from '../router.js'
 import { counted, firstName, parseDate } from '../format.js'
@@ -248,7 +248,7 @@ function Naming({ award, players, model, me, onTodo }) {
             <button class="award-tile" key=${player.id} aria-pressed=${on} disabled=${!on && chosen.length === 3} onClick=${() => pick(player.id)}>
               <span class="award-tile-top"><i>${on && html`<${Icon.check} />`}</i><small>${player.position}</small></span>
               <${MemberAvatar} name=${player.name} url=${player.avatarURL} size=${70} />
-              <strong>${player.name}</strong>
+              <${TwoLines} as="strong">${player.name}<//>
             </button>`
         })}
       </div>

@@ -48,6 +48,16 @@ function paint(color) {
   document.documentElement.style.backgroundColor = color
   document.body.style.backgroundColor = color
   tell()
+  if (!isOpen) { isOpen = true; setTimeout(wipe, 1000) }
+}
+
+/// Opened by its address while Safari still fades its bar from the page before,
+/// a page keeps a breath of that one's colour there, until it is given another.
+/// One step of blue is another to Safari and the same to the eye.
+let isOpen = false
+function wipe() {
+  const [r, g, b] = page.match(/[\d.]+/g).map(Number)
+  document.body.style.backgroundColor = rgb([r, g, b > 127 ? b - 1 : b + 1])
 }
 
 /// `source` is either a selector, whose element's computed background is used
