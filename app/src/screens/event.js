@@ -29,7 +29,7 @@ import { useAward } from '../award.js'
 import { callNominee } from '../nominee.js'
 import { AwardEntry, AwardPage } from './award.js'
 import { pushState } from '../push.js'
-import { Heard, useTitle } from '../title.js'
+import { Spoken, useTitle } from '../title.js'
 
 /// EventDetailView: artwork at the top, then one panel carrying its own
 /// frost. Everything the member does with an exercise happens here now —
@@ -513,7 +513,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   return html`
     <div class="app is-event ${wide ? 'is-wide' : ''}">
       ${page}
-      <${Heard} words=${standing} />
+      <${Spoken} words=${standing} />
 
       ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
 

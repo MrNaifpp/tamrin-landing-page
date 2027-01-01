@@ -9,7 +9,7 @@ import { useWornCard } from '../card/worn.js'
 import { BandWord, RatingRuler } from '../ruler.js'
 import { RatingOnboarding, shouldShowRatingOnboarding } from './rating.js'
 import { click, success } from '../haptics.js'
-import { useHeard } from '../title.js'
+import { useSpoken } from '../title.js'
 
 /// PlayerDetailsSheet, the member's side. It opens on the player himself, his
 /// card when he has one, and what anyone may act on follows underneath.
@@ -84,7 +84,7 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
   }
 
   const key = draft && attributes[draft.step]?.key
-  useHeard(draft ? attributes[draft.step]?.title ?? 'تقييمك' : held ? null : status.title)
+  useSpoken(draft ? attributes[draft.step]?.title ?? 'تقييمك' : held ? null : status.title)
   const shown = draft ? attributes.slice(0, draft.reached + 1).map((each) => each.key) : null
   const card = {
     name: player.name, position: positionText, sport,

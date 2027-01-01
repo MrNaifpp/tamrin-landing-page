@@ -4,7 +4,7 @@ import { drawable } from './drawable.js'
 import { useDismissible, reduceMotion, EXIT_MS } from './motion.js'
 import { useLayer } from './router.js'
 import { POSITION_TINTS } from './sports.js'
-import { say, useHeard } from './title.js'
+import { say, useSpoken } from './title.js'
 
 /// Preact's own Fragment, which the standalone bundle does not export: a
 /// component that renders exactly its children, so a row can hand back three
@@ -452,7 +452,7 @@ function SheetBox({ title, label = title, subtitle, tone = 'dark', tall = false,
   const dismiss = () => { if (!busy) (onBack ?? close)() }
   const closing = closingProp || closingSelf
   const box = useModal(() => dismiss())
-  useHeard(label)
+  useSpoken(label)
   useLayer(() => { dismiss(); return !onBack && !busy })
 
   // One that comes up over another of about its size takes its place, and they

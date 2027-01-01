@@ -13,7 +13,7 @@ import { WinnerStage } from '../award/stage.js'
 import { walkoutPlace, warmMap } from '../award/map.js'
 import { Cheers } from './award-cheers.js'
 import { ConfirmSheet } from './confirm.js'
-import { useHeard, useTitle } from '../title.js'
+import { useSpoken, useTitle } from '../title.js'
 import { ArtEdges, BarEdges, barsLeave } from '../chrome.js'
 
 /// Man of the match on the date's page, and the page it opens
@@ -148,7 +148,7 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
           : winner ? 'winner'
             : award.status === 'open' || award.status === 'closed' ? 'ballot' : 'none'
   const voted = award?.status === 'open' && !changing && players.find(({ id }) => id === award.myVoteId)
-  useHeard({
+  useSpoken({
     waiting: 'ننتظر المرشحين', naming: 'الترشيح', announcing: 'النتيجة بعد لحظات',
     winner: moment === 'playing' ? 'رجل المباراة' : `رجل المباراة ${winner?.name}`,
     ballot: voted ? `تصويتك لـ ${voted.name}، بانتظار النتائج` : award?.status === 'open' ? 'التصويت مفتوح' : 'انتهى التصويت'

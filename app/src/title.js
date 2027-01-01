@@ -43,7 +43,7 @@ function tell() {
 
 /// What changed on a page that stays: `words` as they are now, nothing while
 /// they are not known. How they stood to begin with is the reader's to find.
-export function useHeard(words) {
+export function useSpoken(words) {
   const last = useRef(words)
   useEffect(() => {
     if (!words || words === last.current) return
@@ -53,8 +53,8 @@ export function useHeard(words) {
 }
 
 /// The same from among a page's pieces, where the words are known only then.
-export function Heard({ words }) {
-  useHeard(words)
+export function Spoken({ words }) {
+  useSpoken(words)
   return null
 }
 
@@ -78,5 +78,5 @@ export function useTitle(text, isOver = false) {
     return () => { pages.splice(pages.indexOf(page.current), 1); name() }
   }, [])
   useLayoutEffect(name, [text])
-  useHeard(isOver && text)
+  useSpoken(isOver && text)
 }

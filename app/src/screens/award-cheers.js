@@ -4,7 +4,7 @@ import { counted, firstName } from '../format.js'
 import { CHEERS, NOTE_MAX, OFFERED } from '../award.js'
 import { EmojiSheet, ReactionButton } from '../emoji.js'
 import { BarVeil } from '../chrome.js'
-import { useHeard } from '../title.js'
+import { useSpoken } from '../title.js'
 
 /// Under the winner's card (MatchAwardCheersView.swift): who has cheered, a
 /// field to write to him in, and an emoji beside it. One cheer for each person:
@@ -53,8 +53,8 @@ export function Cheers({ model, me, onCover }) {
   const keyboard = useKeyboard(writing, field)
   const draft = text.trim().replace(/\s+/g, ' ')
   const left = NOTE_MAX - [...text].length
-  useHeard(sent ? `وصلت تهنئتك: ${sent}` : 'حُذفت تهنئتك')
-  useHeard(award.myCheer?.emoji ? `تفاعلك ${award.myCheer.emoji}` : 'أُلغي تفاعلك')
+  useSpoken(sent ? `وصلت تهنئتك: ${sent}` : 'حُذفت تهنئتك')
+  useSpoken(award.myCheer?.emoji ? `تفاعلك ${award.myCheer.emoji}` : 'أُلغي تفاعلك')
 
   const write = (next) => { setText(next); drafts.set(award.eventId, next) }
   useEffect(() => { onCover(writing || sheet != null) }, [writing, sheet])
