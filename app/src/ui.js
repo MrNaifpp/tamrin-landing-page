@@ -669,7 +669,15 @@ export function Menu({ items, label, class: extra = '', children }) {
     }
     place()
     panel.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
-    const away = (event) => { if (!host.current?.contains(event.target)) setOpen(false) }
+    // The press that puts a menu away does nothing else, as on the phone.
+    const eat = (event) => { event.preventDefault(); event.stopPropagation() }
+    const away = (event) => {
+      if (host.current?.contains(event.target)) return
+      setOpen(false)
+      window.addEventListener('click', eat, { capture: true, once: true })
+      const over = () => setTimeout(() => window.removeEventListener('click', eat, true), 400)
+      for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, over, { once: true })
+    }
     document.addEventListener('pointerdown', away, true)
     document.addEventListener('scroll', place, { capture: true, passive: true })
     window.addEventListener('resize', place)
