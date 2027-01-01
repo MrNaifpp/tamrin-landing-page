@@ -31,9 +31,10 @@ export function askAhead(route, isKnown) {
     if (!isKnown) calls.push(['get_my_workspaces'])
   }
   for (const [name, params] of calls) {
-    const answer = rpc(name, params)
-    answer.catch(() => {})
-    ahead.set(nameOf(name, params), answer)
+    const call = nameOf(name, params), answer = rpc(name, params)
+    ahead.set(call, answer)
+    // One that failed is not worth handing over: whoever needs it asks again.
+    answer.catch(() => { if (ahead.get(call) === answer) ahead.delete(call) })
   }
   setTimeout(() => ahead.clear(), 8000)
 }
@@ -63,6 +64,7 @@ const SERVER_MESSAGES = new Map([
   ['Player is not a workspace member', 'هذا اللاعب مو عضو في التمرين.'],
   ['Invalid invite link', 'رابط الدعوة غير صالح.'],
   ['Event not found', 'ما لقينا الموعد. حدّث الصفحة وحاول مرة أخرى.'],
+  ['Event is not published', 'هذا الموعد لم يُنشر بعد.'],
   ['Exercise not found', 'ما لقينا التمرين. حدّث الصفحة وحاول مرة أخرى.'],
   ['Workspace not found', 'ما لقينا التمرين. حدّث الصفحة وحاول مرة أخرى.'],
   ['Template not found', 'ما لقينا قالب التمرين.'],
@@ -81,7 +83,7 @@ const SERVER_MESSAGES = new Map([
   ['Reason text is too long', 'السبب طويل. اختصره شوي.'],
   ['A valid Saudi mobile number is required', 'أدخل رقم جوال سعودي صحيح.'],
   ['A valid Saudi IBAN is required', 'أدخل آيبان سعودي صحيح.'],
-  ['Account number must contain 6 to 24 digits', 'رقم الحساب لازم يكون من ٦ إلى ٢٤ رقمًا.'],
+  ['Account number must contain 6 to 24 digits', 'رقم الحساب لازم يكون من 6 إلى 24 رقمًا.'],
   ['Mobile wallet methods only accept a mobile number', 'محفظة الجوال تقبل رقم جوال فقط.'],
   ['Bank methods do not accept a mobile number', 'التحويل البنكي ما يقبل رقم جوال.'],
   ['Cash does not accept destination details', 'الدفع في الملعب ما يحتاج تفاصيل تحويل.'],

@@ -167,4 +167,6 @@ const enough = Math.max(2000, performance.now() + 300)
 const letters = () => Promise.all([300, 400, 500, 700].map((weight) => document.fonts.load(`${weight} 16px "Thmanyah Sans"`, 'ت')))
 while ((await letters()).some((found) => !found.length) && performance.now() < enough) await new Promise((done) => setTimeout(done, 20))
 
+// The words that were there for the iPhone's sake (index.html).
+document.querySelector('.unseen')?.remove()
 render(html`<${App} />`, document.getElementById('root'))
