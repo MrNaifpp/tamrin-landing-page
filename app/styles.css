@@ -144,7 +144,12 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
   max-width: var(--shell);
   margin: 0 auto;
   min-height: 100dvh;
+  display: flow-root;
+  /* Cut, and not `hidden`: a box that hides can still be scrolled, and the
+     browser does it to show whatever the Tab key reaches. Nor can a bar stick
+     to the top inside one. */
   overflow: hidden;
+  overflow: clip;
   background: var(--page);
 }
 @media (min-width: 480px) {
@@ -235,6 +240,7 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
   transition: transform 0.14s ease, opacity 0.14s ease;
 }
 .glass-circle {
+  position: relative;
   width: var(--touch);
   height: var(--touch);
   border-radius: 50%;
@@ -662,11 +668,9 @@ button.choice:active { transform: scale(0.98); }
   --fade-start: 240px;
   --fade-end: 390px;
 }
-/* hidden would make the column a scroll container, which stops the sticky
-   top bar from sticking; clip crops the same, and flow-root keeps the block
-   formatting context hidden gave. Transparent, so that below the picture the
-   page colour chrome.js picked from it shows, rather than black. */
-.app.is-event { overflow: clip; display: flow-root; background: transparent; }
+/* Below the picture the page colour chrome.js picked from it shows, and not
+   black. */
+.app.is-event { background: transparent; }
 
 /* The artwork, its frost and its shade sit at the top of the page and scroll
    away with it, as the team details page does. Nothing here is fixed: Safari
@@ -765,7 +769,6 @@ button.choice:active { transform: scale(0.98); }
    people in it scroll beside it. One frosted picture lies under the whole page,
    so the two read as one page rather than a picture beside a form; the sharp
    one dissolves into it sideways under the list and downward under the title. */
-.app.is-event.is-wide { overflow: hidden; }
 .event-pinned {
   --list: clamp(360px, 39vw, 490px);
   --hero: calc(100vw - var(--list));
@@ -1824,7 +1827,6 @@ button.choice:active { transform: scale(0.98); }
 
 .team { position: relative; min-height: 100dvh; background: #161616; }
 .team:has(> .team-ground), .app:has(> .team > .team-ground) { background: none; }
-.app.is-team { overflow: clip; }
 /* The date's own picture, far behind: in the app this page lies over it. */
 .team-ground { position: sticky; top: 0; height: 100lvh; margin-bottom: -100lvh; overflow: hidden; pointer-events: none; }
 .team-ground img { width: 100%; height: 100%; object-fit: cover; filter: blur(46px) saturate(1.1); transform: scale(1.2); }
@@ -1879,7 +1881,6 @@ button.choice:active { transform: scale(0.98); }
 .decide:active { transform: scale(0.92); }
 /* Something behind this control waits for an answer. */
 .attention { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; }
-.glass-circle { position: relative; }
 .glass-circle .attention { position: absolute; top: 0; inset-inline-end: 0; width: 13px; height: 13px; }
 
 /* EventActionTile: the app's square-ish secondary action. */
@@ -3085,7 +3086,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 @media (hover: hover) { .award-entry:hover .award-entry-action { background: rgba(255, 255, 255, 0.19); } }
 
 /* The page over it. */
-.award { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; outline: none; background: #101010; color: #fff; }
+.award { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; overflow: clip; outline: none; background: #101010; color: #fff; }
 .award-art { position: absolute; inset: 0; overflow: hidden; background: #000; }
 .award-art img { width: 100%; height: 100%; object-fit: cover; filter: blur(26px) brightness(0.54); transform: scale(1.12); }
 /* The winner comes out over the date's own page, out of focus under him. */
@@ -3307,10 +3308,10 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 
 /* What a nominee is asked for before his vote goes out. The page he was on
    stays under it, blurred and dark, and the steps change on that one ground. */
-.flow { position: fixed; inset: 0; z-index: 50; overflow: hidden; outline: none; color: #fff; }
+.flow { position: fixed; inset: 0; z-index: 50; overflow: hidden; overflow: clip; outline: none; color: #fff; }
 .flow-ground { position: absolute; inset: 0; background: linear-gradient(rgba(12, 12, 12, 0.52), rgba(12, 12, 12, 0.6) 50%, rgba(12, 12, 12, 0.76)); -webkit-backdrop-filter: blur(36px) saturate(0.9); backdrop-filter: blur(36px) saturate(0.9); }
 .flow .card-page { position: absolute; inset: 0; height: auto; background: none; }
-.flow-page { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.flow-page { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; overflow: clip; }
 
 .card-bar.is-step { grid-template-columns: minmax(var(--touch), 1fr) auto minmax(var(--touch), 1fr); min-height: 66px; }
 .card-bar.is-step > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 44px; }
