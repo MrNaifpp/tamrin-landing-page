@@ -5,10 +5,23 @@
 // the archive, register, add and remove a guest, pay by card or by transfer,
 // an older workout that blocks registering until it is paid, decline, the
 // waiting list, a published lineup, rating a player, a registration that
-// opens later, guests switched off, and asking an organizer who approves by
-// hand — can be exercised on a
+// opens later, guests switched off, asking an organizer who approves by
+// hand, and man of the match from either side — can be exercised on a
 // laptop with no Supabase project, no email code, no card, and no risk of
-// writing to a real group. The flag is sticky for the tab so navigation keeps it.
+// writing to a real group. The flag is sticky for the tab so navigation keeps
+// it. `?demo=new` is the same walk by someone signing in for the first time,
+// and `?demo=nominee` by someone the organizer has just named, who has neither
+// a card nor a place; `nominee-card` and `nominee-place` miss only that one.
+// `?demo=card` is by someone who made his card before and has two portraits to
+// choose from, and `?demo=login` starts before signing in: any address and any
+// six digits but 000000 get in, and signing out leads back there. Invite links
+// to try at `/join/<code>`: DEMOOPENJOIN lets him in, DEMOAPPROVAL asks its
+// admin, DEMODECLINED was told no, and DEMO-VOLL is a group he is already in.
+
+import { t } from './words.js'
+import { RATING_SPORTS, overallFor } from './sports.js'
+import { talkRpc } from './demo/talk.js'
+import { awardBonus, awardOptions, awardRpc, seedAwards } from './demo/award.js'
 
 const FLAG_KEY = 'tamrin.demo'
 
@@ -31,6 +44,8 @@ const PAID_WS = '99999999-9999-4999-8999-999999999999'
 const OWED_WS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const VOLLEY_WS = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const SETTINGS_WS = 'c4c4c4c4-c4c4-4c4c-8c4c-c4c4c4c4c4c4'
+/// The one group here that is mine.
+const MINE_WS = '12121212-1212-4212-8212-121212121212'
 
 const PAID_EVENT = '44444444-4444-4444-8444-444444444444'
 const FREE_EVENT = '55555555-5555-4555-8555-555555555555'
@@ -45,13 +60,24 @@ const DECLINED_EVENT = 'f7f7f7f7-f7f7-4f7f-8f7f-f7f7f7f7f7f7'
 const PAST_A = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1'
 const PAST_B = 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2'
 const PAST_C = 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3'
+const VOTE_EVENT = 'a7a7a7a7-a7a7-4a7a-8a7a-a7a7a7a7a7a7'
+const MINE_EVENT = 'a8a8a8a8-a8a8-4a8a-8a8a-a8a8a8a8a8a8'
+const MINE_NEXT = 'a9a9a9a9-a9a9-4a9a-8a9a-a9a9a9a9a9a9'
 
 const STC_METHOD = '77777777-7777-4777-8777-777777777777'
 const CASH_METHOD = '88888888-8888-4888-8888-888888888888'
 
 const hoursFromNow = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString()
 
-let profile = { user_id: ME, name: 'فارس', postion: 'وسط', avatar_url: null, stc_pay_number: null }
+const WALK = new URLSearchParams(location.search).get('demo')
+const named = WALK?.startsWith('nominee')
+let profile = WALK === 'new' ? null : {
+  user_id: ME, name: 'فارس', postion: 'وسط', avatar_url: null, stc_pay_number: null,
+  player_card_url: null, player_card_generated_at: null,
+  hometown_name: null, hometown_lat: null, hometown_lng: null, hometown_region_id: null, hometown_boundary: null,
+  ...(['nominee-place', 'card'].includes(WALK) && { player_card_url: new URL('../assets/demo/me-card.webp', import.meta.url).href, player_card_generated_at: new Date().toISOString() }),
+  ...(WALK === 'nominee-card' && { hometown_name: 'حائل', hometown_lat: 27.5219, hometown_lng: 41.6907, hometown_region_id: 'SA-06' })
+}
 
 const workspace = (fields) => ({
   owner_id: OWNER,
@@ -69,7 +95,8 @@ const workspaces = [
   workspace({ id: PAID_WS, name: 'عضو: القطة والضيوف', invite_code: 'DEMO-PAID', sport: 'soccer', symbol: 'figure.soccer', color: 'orange', member_count: 16 }),
   workspace({ id: OWED_WS, name: 'عضو: قطة سابقة', invite_code: 'DEMO-OWED', sport: 'basketball', symbol: 'figure.basketball', color: 'red', member_count: 10 }),
   workspace({ id: VOLLEY_WS, name: 'طائرة الشاطئ', invite_code: 'DEMO-VOLL', sport: 'volleyball', symbol: 'figure.volleyball', color: 'blue', member_count: 12 }),
-  workspace({ id: SETTINGS_WS, name: 'عضو: إعدادات التسجيل', invite_code: 'DEMO-RULE', sport: 'soccer', symbol: 'figure.soccer', color: 'purple', member_count: 20 })
+  workspace({ id: SETTINGS_WS, name: 'عضو: إعدادات التسجيل', invite_code: 'DEMO-RULE', sport: 'soccer', symbol: 'figure.soccer', color: 'purple', member_count: 20 }),
+  workspace({ id: MINE_WS, name: 'مشرف: رجل المباراة', invite_code: 'DEMO-MINE', sport: 'soccer', symbol: 'figure.soccer', color: 'green', member_count: 11, owner_id: ME, join_policy: 'approval' })
 ]
 
 const event = (fields) => ({
@@ -157,6 +184,11 @@ const events = [
     id: DECLINED_EVENT, workspace_id: SETTINGS_WS, name: 'طلب ما انقبل',
     location: 'ملعب الياسمين', start_date: hoursFromNow(118), end_date: hoursFromNow(119.5),
     max_participants: 14, approval_mode: 'manual'
+  }),
+  // A group of mine, with people waiting to be let in.
+  event({
+    id: MINE_NEXT, workspace_id: MINE_WS, name: 'مشرف: طلبات الانضمام', creator_id: ME,
+    location: 'ملعب الرواد', start_date: hoursFromNow(100), end_date: hoursFromNow(101.5), max_participants: 14
   })
 ]
 
@@ -167,8 +199,35 @@ const pastEvents = [
           start_date: hoursFromNow(-240), end_date: hoursFromNow(-238.5), max_participants: 18 }),
   event({ id: PAST_C, workspace_id: PAID_WS, name: 'مدفوع: الجولة الأولى', location: 'ملعب الندى',
           start_date: hoursFromNow(-960), end_date: hoursFromNow(-958.5), max_participants: 16,
-          cancelled_at: hoursFromNow(-970), is_cancelled: true })
+          cancelled_at: hoursFromNow(-970), is_cancelled: true }),
+  // A season behind them, so the archive has months to turn.
+  ...Array.from({ length: 26 }, (_, i) => {
+    const [workspaceId, title, location, seats] = [
+      [FREE_WS, 'كورة الخميس', 'ملعب النخيل', 18], [VOLLEY_WS, 'طائرة الشاطئ', 'شاطئ نصف القمر', 12],
+      [PAID_WS, 'كورة الأحد', 'ملعب الندى', 16], [OWED_WS, 'سلة نص الأسبوع', 'صالة الملقا', 10]
+    ][i % 4]
+    const start = -24 * (13 + i * 5) + (i % 3)
+    return event({
+      id: `0d0d0d0d-0d0d-4d0d-8d0d-${String(i + 1).padStart(12, '0')}`, workspace_id: workspaceId, name: title, location,
+      start_date: hoursFromNow(start), end_date: hoursFromNow(start + 1.5), max_participants: seats
+    })
+  }),
+  // Just over: one whose vote is out, and one of mine that waits for its three.
+  event({ id: VOTE_EVENT, workspace_id: FREE_WS, name: 'خلص: صوّت لرجل المباراة', location: 'ملعب النخيل',
+          start_date: hoursFromNow(-1.9), end_date: hoursFromNow(-0.4), max_participants: 14 }),
+  event({ id: MINE_EVENT, workspace_id: MINE_WS, name: 'خلص: رشّح رجل المباراة', location: 'ملعب الرواد', creator_id: ME,
+          start_date: hoursFromNow(-2.1), end_date: hoursFromNow(-0.17), max_participants: 14 })
 ]
+
+/// Drawn people, so a walk with no server still has teammates with cards. The
+/// rest of the cast has neither a picture nor a card, as some always will.
+const FACES = { p0: 'p0', p1: 'p1', p2: 'p2', p3: 'p3', p6: 'p6', [OWNER]: 'owner' }
+const faceOf = (userId, kind) => (FACES[userId] ? new URL(`../assets/demo/${FACES[userId]}-${kind}.webp`, import.meta.url).href : null)
+const facesOf = (userId) => ({
+  avatar_url: userId === ME ? profile?.avatar_url ?? null : faceOf(userId, 'avatar'),
+  player_card_url: userId === ME ? profile?.player_card_url ?? null : faceOf(userId, 'card')
+})
+const withFaces = (rows) => rows.map((row) => (row.user_id && !row.guest_name ? { ...row, ...facesOf(row.user_id) } : row))
 
 let seq = 0
 const seat = (fields) => ({
@@ -201,6 +260,7 @@ const CAST = [
   ['خالد الحربي', 'وسط'], ['نواف المطيري', 'دفاع'], ['ريان الزهراني', 'هجوم'], ['حمزة الغامدي', 'وسط'],
   ['ياسر العنزي', 'دفاع'], ['زياد السبيعي', 'هجوم']
 ]
+const VOLLEY_CAST = ['معدّ', 'ضارب يسار', 'صادّ', 'ليبرو', 'مستقبل', 'ضارب يمين', 'ضارب يسار', 'صادّ', 'مستقبل', 'ضارب يمين']
 const castSeat = ([name, position], i, extra = {}) =>
   seat({ user_id: `p${i}`, display_name: name, player_position: position, ...extra })
 
@@ -233,10 +293,31 @@ const rosters = {
     ...CAST.slice(0, 6).map((person, i) => castSeat(person, i))
   ],
   [NEXT_OWED_EVENT]: CAST.slice(0, 5).map((person, i) => castSeat(person, i, { payment_status: 'pending', payment_declared_at: null })),
-  [VOLLEY_EVENT]: CAST.slice(0, 7).map((person, i) => castSeat(person, i)),
+  [VOLLEY_EVENT]: CAST.slice(0, 7).map(([name], i) => castSeat([name, VOLLEY_CAST[i]], i)),
   [APPROVAL_EVENT]: CAST.slice(0, 6).map((person, i) => castSeat(person, i)),
-  [DECLINED_EVENT]: CAST.slice(0, 9).map((person, i) => castSeat(person, i))
+  [DECLINED_EVENT]: CAST.slice(0, 9).map((person, i) => castSeat(person, i)),
+  [MINE_NEXT]: CAST.slice(2, 8).map((person, i) => castSeat(person, i + 2))
 }
+
+pastEvents.forEach(({ id, workspace_id: group, max_participants: most }, i) => {
+  rosters[id] = [
+    seat({ user_id: OWNER, display_name: 'نايف', player_position: group === VOLLEY_WS ? 'صادّ' : 'هجوم' }),
+    ...(i % 3 === 1 ? [] : [seat({ user_id: ME, display_name: 'فارس', player_position: 'وسط' })]),
+    ...CAST.slice(0, Math.min(most - 2, 5 + (i * 3) % 6)).map(([name, position], at) =>
+      castSeat([name, group === VOLLEY_WS ? VOLLEY_CAST[at] : position], at))
+  ]
+})
+
+rosters[VOTE_EVENT] = [
+  seat({ user_id: OWNER, display_name: 'نايف', player_position: 'هجوم' }),
+  seat({ user_id: ME, display_name: 'فارس', player_position: 'وسط' }),
+  ...CAST.map((person, i) => castSeat(person, i))
+]
+rosters[MINE_EVENT] = [
+  seat({ user_id: ME, display_name: 'فارس', player_position: 'وسط' }),
+  ...CAST.map((person, i) => castSeat(person, i)),
+  seat({ guest_name: 'ضيف سلمان', added_by: 'p0' })
+]
 
 /// event_registration_requests, the member's own: pending | declined.
 const requests = { [DECLINED_EVENT]: 'declined' }
@@ -259,12 +340,41 @@ const methods = {
   [CASH_METHOD]: { payment_method_id: CASH_METHOD, provider: 'cash', mobile_number: null, iban: null, account_number: null }
 }
 
-/// Ratings the member can reveal by giving their own.
+/// Ratings the member can reveal by giving their own, and what the group gave
+/// before that. Each person's six are spread around one level of their own,
+/// so no two cards read the same.
 const ratings = {}
-const ATTRS = ['pace', 'passing', 'shooting', 'stamina', 'defending', 'awareness']
-const seedAverage = (userId) => {
-  const base = 55 + (String(userId).charCodeAt(1) % 30)
-  return Object.fromEntries(ATTRS.map((key, i) => [key, Math.min(99, base + ((i * 7) % 13) - 4)]))
+const seedAverage = (userId, sport) => {
+  const base = userId === ME ? 74 : 55 + (String(userId).charCodeAt(1) % 30)
+  return Object.fromEntries(RATING_SPORTS[sport].attributes.map(({ key }, i) => [key, Math.min(99, base + ((i * 7) % 13) - 4)]))
+}
+
+/// The sports on my profile beyond football: [{ sport, position }].
+let mySports = []
+
+const castIndex = (userId) => Number(/^p(\d+)$/.exec(userId)?.[1] ?? -1)
+const positionOf = (sport, userId) => (userId === ME
+  ? (sport === 'soccer' ? profile.postion : mySports.find((row) => row.sport === sport)?.position) ?? ''
+  : (sport === 'soccer' ? CAST[castIndex(userId)]?.[1] : VOLLEY_CAST[castIndex(userId)]) ?? RATING_SPORTS[sport].fallback)
+
+function ratingFor(sport, userId, workspaceId) {
+  const record = ratings[`${sport}:${workspaceId}:${userId}`]
+  const index = castIndex(userId), position = positionOf(sport, userId)
+  // Man of the match puts the same few points on each of the six.
+  const award = sport === 'soccer' ? awardBonus(userId) : 0
+  const average = Object.fromEntries(Object.entries(seedAverage(userId, sport)).map(([key, value]) => [key, Math.max(value, Math.min(99, value + award))]))
+  const overall = overallFor(average, position, sport)
+  return {
+    position,
+    has_rated: Boolean(record),
+    // Nobody has rated the last of them yet.
+    ratings_count: (index === 9 ? 0 : 4) + (record ? 1 : 0),
+    mine: record ? { ...record, overall: overallFor(record, position, sport), updated_at: hoursFromNow(0) } : null,
+    average: { ...average, overall },
+    trend: userId === ME || index % 3 === 0
+      ? { previous_overall: overall - (index % 2 ? 2 : -3), current_overall: overall, changed_at: hoursFromNow(-30) }
+      : null
+  }
 }
 
 const eventById = (id) => events.find((e) => e.id === id) ?? pastEvents.find((e) => e.id === id)
@@ -281,7 +391,7 @@ function guardDebt(eventId) {
   const owed = events.find((e) => e.workspace_id === target.workspace_id && e.id !== eventId &&
     !e.cancelled_at && isOver(e) && myPending(e.id).length)
   if (!owed) return
-  const error = new Error('عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.')
+  const error = new Error(t('عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.'))
   error.paymentOwedEventId = owed.id
   throw error
 }
@@ -291,9 +401,9 @@ const opensLater = (e) => Boolean(e.registration_opens_at) && new Date(e.registr
 /// guard_registration_settings: the seat guard's refusals on guests and the
 /// waiting list, raised and translated the way api.js translates the server's.
 const GUARD_MESSAGES = {
-  registration_not_open: 'التسجيل في هذا الموعد لم يفتح بعد.',
-  guests_not_allowed: 'تسجيل الضيوف موقف في هذا التمرين.',
-  approval_required: 'التسجيل في هذا التمرين بموافقة المشرف.'
+  registration_not_open: t('التسجيل في هذا الموعد لم يفتح بعد.'),
+  guests_not_allowed: t('تسجيل الضيوف موقف في هذا التمرين.'),
+  approval_required: t('التسجيل في هذا التمرين بموافقة المشرف.')
 }
 function guardSettings(e, { guests = false } = {}) {
   const code = opensLater(e) ? 'registration_not_open'
@@ -315,13 +425,67 @@ function settle(eventId) {
 
 const payments = {}
 
-export const demoAuth = {
-  session: () => ({ user: { id: ME, email: 'demo@tamrien.app', user_metadata: {} } }),
-  profile: () => profile,
-  saveProfile: (fields) => {
-    profile = { ...profile, name: fields.name, postion: fields.position, avatar_url: fields.avatarUrl ?? null }
-  }
+const OUT_KEY = 'tamrin.demo.out'
+if (DEMO && WALK) {
+  WALK === 'login' ? sessionStorage.setItem(OUT_KEY, '1') : sessionStorage.removeItem(OUT_KEY)
+  // A walk starts at its beginning; only a reload goes on from where it was.
+  if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') sessionStorage.removeItem('tamrin.code')
 }
+const SESSION = { user: { id: ME, email: 'demo@tamrien.app', user_metadata: {} } }
+const pause = (ms) => new Promise((done) => setTimeout(done, ms))
+let tell = null
+
+export const demoAuth = {
+  session: () => (sessionStorage.getItem(OUT_KEY) ? null : SESSION),
+  onChange(handler) { tell = handler; return () => { tell = null } },
+  async sendCode() { await pause(600); refuse('send_code') },
+  async signIn(token) {
+    await pause(700)
+    refuse('sign_in')
+    if (token === '000000') throw new Error(t('الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزًا جديدًا.'))
+    sessionStorage.removeItem(OUT_KEY)
+    tell?.(SESSION)
+    return SESSION
+  },
+  async signOut() { sessionStorage.setItem(OUT_KEY, '1'); tell?.(null) },
+  profile: () => profile,
+  /// Columns of `users`, exactly as they would be written.
+  update: async (columns) => { refuse('users'); profile = { ...profile, ...columns } }
+}
+
+/// Names of calls, or `users` for the profile, kept in this tab's storage under
+/// `tamrin.demo.fail`: those come back as a lost connection, so what a page
+/// says then can be tried too.
+function refuse(name) {
+  if ((sessionStorage.getItem('tamrin.demo.fail') ?? '').split(',').includes(name)) throw new Error(t('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'))
+}
+
+// ── Being let into a group ────────────────────────────────────────────────
+
+/// The three groups an invite can lead to that he is not in, by the app's own
+/// trial codes.
+const DOORS = {
+  DEMOOPENJOIN: { group: workspace({ id: 'd3b00000-0000-4000-8000-00000a990002', name: 'كورة الأحد مع الربع', invite_code: 'DEMOOPENJOIN', sport: 'soccer', symbol: 'figure.soccer', member_count: 12 }) },
+  DEMOAPPROVAL: { policy: 'approval', group: workspace({ id: 'd3b00000-0000-4000-8000-00000a990001', name: 'مجموعة بموافقة المشرف', invite_code: 'DEMOAPPROVAL', sport: 'soccer', symbol: 'figure.soccer', member_count: 14 }) },
+  DEMODECLINED: { policy: 'approval', group: workspace({ id: 'd3b00000-0000-4000-8000-00000a990003', name: 'مجموعة ردّت طلبك', invite_code: 'DEMODECLINED', sport: 'soccer', symbol: 'figure.soccer', member_count: 9 }) }
+}
+function invited(code) {
+  const group = workspaces.find(({ invite_code: own }) => own === code)
+  const door = DOORS[code] ?? (group && { group })
+  if (!door) throw Object.assign(new Error(t('رابط الدعوة غير صالح.')), { cause: { message: 'Invalid invite link' } })
+  return door
+}
+/// workspace_join_requests, the member's own: pending | declined.
+const asked = { [DOORS.DEMODECLINED.group.id]: 'declined' }
+
+/// Who waits at the door of my own group, and who I let in.
+const joiners = {
+  [MINE_WS]: [['فهد السالم', 'هجوم'], ['عمر الحازمي', 'وسط'], ['بندر العمري', 'دفاع']].map(([name, position], i) => ({
+    id: `a9900000-0000-4000-8000-00000000000${i}`, user_id: `j${i}`, display_name: name, avatar_url: null, player_position: position, created_at: hoursFromNow(-9 + i * 3)
+  }))
+}
+const admitted = {}
+const groupsNow = () => workspaces.map((group) => ({ join_policy: 'open', ...group, pending_join_requests: joiners[group.id]?.length ?? 0 }))
 
 function feedEvents() {
   return events.filter((e) => !isOver(e) || (!e.cancelled_at && myPending(e.id).length))
@@ -330,32 +494,38 @@ function feedEvents() {
 
 /// Answers an RPC out of the fixture. Unknown names throw, so a call this
 /// walkthrough has not thought about is loud rather than silently empty.
-export function demoRpc(name, params = {}) {
+export async function demoRpc(name, params = {}) {
+  refuse(name)
   switch (name) {
     case 'get_my_workspaces':
-      return workspaces
+      return groupsNow()
     case 'get_my_feed': {
       const list = feedEvents()
       return {
-        workspaces,
+        workspaces: groupsNow(),
         events: list,
-        participants: list.flatMap((e) => rosterOf(e.id).map((row) => ({ ...row, event_id: e.id }))),
+        participants: list.flatMap((e) => withFaces(rosterOf(e.id)).map((row) => ({ ...row, event_id: e.id }))),
         responses: []
       }
     }
     case 'get_workspace_past_events':
-      return pastEvents.filter((e) => e.workspace_id === params.p_workspace_id)
+      return pastEvents.filter((e) => e.workspace_id === params.p_workspace_id && new Date(e.start_date) < new Date(params.p_before ?? Date.now()))
+        .sort((a, b) => b.start_date.localeCompare(a.start_date))
+        .slice(params.p_offset ?? 0, (params.p_offset ?? 0) + (params.p_limit ?? 60))
+    case 'get_event_map_link':
+      return params.p_event_id === LINEUP_EVENT ? 'https://l.hudhud.sa/p/demo' : null
     case 'get_workspace': {
       const found = workspaces.find((w) => w.id === params.p_workspace_id) ?? workspaces[0]
       return {
         workspace: found,
-        members: [
-          { user_id: OWNER, display_name: 'نايف', avatar_url: null, postion: 'هجوم', is_owner: true },
-          { user_id: ME, display_name: profile.name, avatar_url: null, postion: profile.postion, is_owner: false },
+        members: withFaces([
+          ...(found.owner_id === ME ? [] : [{ user_id: OWNER, display_name: 'نايف', postion: found.sport === 'volleyball' ? 'صادّ' : 'هجوم', is_owner: true }]),
+          { user_id: ME, display_name: profile.name, postion: found.sport === 'volleyball' ? positionOf('volleyball', ME) : profile.postion, is_owner: found.owner_id === ME },
           ...CAST.map(([memberName, position], i) => ({
-            user_id: `p${i}`, display_name: memberName, avatar_url: null, postion: position, is_owner: false
-          }))
-        ]
+            user_id: `p${i}`, display_name: memberName, postion: found.sport === 'volleyball' ? VOLLEY_CAST[i] : position, is_owner: false
+          })),
+          ...(admitted[found.id] ?? [])
+        ])
       }
     }
     case 'get_workspace_events':
@@ -363,7 +533,7 @@ export function demoRpc(name, params = {}) {
     case 'get_event_by_id':
       return eventById(params.p_event_id)
     case 'get_event_participants':
-      return rosterOf(params.p_event_id)
+      return withFaces(rosterOf(params.p_event_id))
     case 'get_event_lineup':
       return mySeat(params.p_event_id) ? lineups[params.p_event_id] ?? null : null
     case 'get_event_payment_destination': {
@@ -484,29 +654,32 @@ export function demoRpc(name, params = {}) {
     case 'leave_waitlist':
       rosters[params.p_event_id] = rosterOf(params.p_event_id).filter((row) => !(row.user_id === ME && row.is_waitlisted))
       return { status: 'left' }
-    case 'get_player_rating': {
-      const key = `${params.p_workspace_id}:${params.p_user_id}`
-      const record = ratings[key]
-      const person = CAST.find((_, i) => `p${i}` === params.p_user_id)
-      const position = params.p_user_id === ME ? profile.postion : person?.[1] ?? 'هجوم'
-      const average = seedAverage(params.p_user_id)
-      const overallOf = (values) => Math.round(ATTRS.reduce((sum, k) => sum + values[k], 0) / ATTRS.length)
-      return {
-        position,
-        has_rated: Boolean(record),
-        ratings_count: 4 + (record ? 1 : 0),
-        mine: record ? { ...record, overall: overallOf(record), updated_at: hoursFromNow(0) } : null,
-        average: { ...average, overall: overallOf(average) }
-      }
-    }
-    case 'submit_player_rating': {
+    case 'get_player_rating':
+      return ratingFor('soccer', params.p_user_id, params.p_workspace_id)
+    case 'get_volleyball_rating':
+      return ratingFor('volleyball', params.p_user_id, params.p_workspace_id)
+    case 'submit_player_rating':
+    case 'submit_volleyball_rating': {
       if (params.p_user_id === ME) return { status: 'is_self' }
-      ratings[`${params.p_workspace_id}:${params.p_user_id}`] = {
-        pace: params.p_pace, passing: params.p_passing, shooting: params.p_shooting,
-        stamina: params.p_stamina, defending: params.p_defending, awareness: params.p_awareness
-      }
-      return { status: 'saved', rating: demoRpc('get_player_rating', params) }
+      const sport = name === 'submit_player_rating' ? 'soccer' : 'volleyball'
+      ratings[`${sport}:${params.p_workspace_id}:${params.p_user_id}`] =
+        Object.fromEntries(RATING_SPORTS[sport].attributes.map(({ key }) => [key, params[`p_${key}`]]))
+      return { status: 'saved', rating: ratingFor(sport, params.p_user_id, params.p_workspace_id) }
     }
+    case 'get_my_sports':
+      return mySports
+    case 'set_my_sport_position': {
+      const kept = mySports.find((row) => row.sport === params.p_sport)
+      mySports = kept
+        ? mySports.map((row) => (row === kept ? { ...row, position: params.p_position ?? row.position } : row))
+        : [...mySports, { sport: params.p_sport, position: params.p_position }]
+      return mySports
+    }
+    case 'remove_my_sport':
+      mySports = mySports.filter((row) => row.sport !== params.p_sport)
+      return mySports
+    case 'delete_account':
+      return null
     // Edge functions, answered the same way.
     case 'fn:create-payment': {
       const e = eventById(params.event_id)
@@ -530,11 +703,84 @@ export function demoRpc(name, params = {}) {
       settle(eventId)
       return { status: 'paid' }
     }
-    case 'get_workspace_by_invite':
-      return { id: FREE_WS, name: workspaces[0].name, owner_name: 'نايف', member_count: 14, is_member: true }
-    case 'join_workspace':
-      return { workspace_id: FREE_WS }
-    default:
+    case 'get_workspace_by_invite': {
+      const { group, policy = 'open' } = invited(params.p_code)
+      const isMember = workspaces.some(({ id }) => id === group.id)
+      return {
+        id: group.id, name: group.name, owner_name: group.owner_id === ME ? profile?.name : 'نايف', member_count: group.member_count,
+        is_member: !demoAuth.session() ? false : isMember, join_policy: policy, my_request_status: isMember ? null : asked[group.id] ?? null
+      }
+    }
+    case 'join_workspace': {
+      const { group, policy } = invited(params.p_code)
+      if (policy === 'approval') {
+        asked[group.id] ??= 'pending'
+        return { status: asked[group.id] === 'declined' ? 'declined' : 'requested', name: group.name }
+      }
+      if (!workspaces.some(({ id }) => id === group.id)) {
+        workspaces.push(group)
+        events.push(event({
+          id: 'ab0ab0ab-ab0a-4ab0-8ab0-ab0ab0ab0ab0', workspace_id: group.id, name: 'كورة الأحد مع الربع', location: 'ملعب الواحة',
+          start_date: hoursFromNow(20), end_date: hoursFromNow(21.5), max_participants: 14
+        }))
+        rosters['ab0ab0ab-ab0a-4ab0-8ab0-ab0ab0ab0ab0'] = CAST.slice(0, 7).map((person, i) => castSeat(person, i))
+      }
+      return { status: 'joined', workspace_id: group.id, name: group.name }
+    }
+    case 'withdraw_workspace_join_request': {
+      const waits = asked[params.p_workspace_id] === 'pending'
+      if (waits) delete asked[params.p_workspace_id]
+      return { status: waits ? 'withdrawn' : 'not_found' }
+    }
+    case 'leave_workspace': {
+      const at = workspaces.findIndex(({ id }) => id === params.p_workspace_id)
+      if (at >= 0) workspaces.splice(at, 1)
+      for (const list of [events, pastEvents]) {
+        for (let i = list.length - 1; i >= 0; i--) if (list[i].workspace_id === params.p_workspace_id) list.splice(i, 1)
+      }
+      return null
+    }
+    case 'get_workspace_join_requests':
+      return joiners[params.p_workspace_id] ?? []
+    case 'respond_workspace_join_request': {
+      const [groupId, list] = Object.entries(joiners).find(([, rows]) => rows.some(({ id }) => id === params.p_request_id)) ?? []
+      if (!list) return { status: 'not_found' }
+      const [person] = list.splice(list.findIndex(({ id }) => id === params.p_request_id), 1)
+      if (params.p_accept) (admitted[groupId] ??= []).push({ user_id: person.user_id, display_name: person.display_name, postion: person.player_position, is_owner: false })
+      return { status: params.p_accept ? 'accepted' : 'declined', workspace_id: groupId, user_id: person.user_id }
+    }
+    default: {
+      for (const part of [talkRpc, awardRpc]) {
+        const answer = part(name, params, world)
+        if (answer !== undefined) return answer
+      }
       throw new Error(`نداء غير مغطى في وضع التجربة: ${name}`)
+    }
   }
 }
+
+/// What the parts of the demo kept in their own files ask of this one.
+const world = {
+  me: ME,
+  name: () => profile?.name,
+  profile: () => profile ?? {},
+  seats: liveSeats,
+  event: eventById,
+  isOwner: (groupId) => workspaces.find(({ id }) => id === groupId)?.owner_id === ME,
+  /// Dates of mine that are over, whose three are still to be named.
+  toName: () => [MINE_EVENT],
+  nameOf: (userId) => (userId === ME ? profile?.name : CAST[castIndex(userId)]?.[0] ?? 'نايف'),
+  faces: (userId) => (userId ? facesOf(userId) : { avatar_url: null, player_card_url: null }),
+  /// His Overall in football, or null when nobody has rated him.
+  overall(userId) {
+    const rating = userId && ratingFor('soccer', userId)
+    return rating?.ratings_count ? rating.average.overall : null
+  },
+  hasLineup: (id) => lineups[id]?.status === 'published' && Boolean(mySeat(id))
+}
+
+if (DEMO) seedAwards(world, { open: VOTE_EVENT, old: PAST_B, named })
+// Someone signing in for the first time is in no group yet.
+if (WALK === 'new') for (const list of [workspaces, events, pastEvents]) list.length = 0
+/// «خيارات التجربة» on the award's page: the hour of a vote in one tap.
+export const demoAwardOptions = (eventId, award) => (DEMO ? awardOptions(world, eventId, award) : [])

@@ -1,7 +1,11 @@
-import { html, useState } from '../../vendor/preact.js'
-import { verifyCardPayment } from '../api.js'
+import { useEffect, useRef, useState } from '../../vendor/preact.js'
+import { DIRECTION, html, t } from '../words.js'
+import { createCardPayment, verifyCardPayment } from '../api.js'
 import { DEMO } from '../fixture.js'
 import { Sheet, Icon } from '../ui.js'
+import { useDismissible } from '../motion.js'
+import { success } from '../haptics.js'
+import { SheetTrouble } from './register.js'
 import { href } from '../router.js'
 import { cleanAmount, asciiDigits, counted, NOUNS } from '../format.js'
 
@@ -21,9 +25,9 @@ const PENDING_KEY = 'tamrin.card-payment'
 /// What verify-payment's answer means to the person paying.
 export function verifyMessage(answer) {
   if (answer?.status === 'paid') return null
-  if (answer?.status === 'processing') return 'تأخر التحقق من الدفع. سيتأكد مقعدك تلقائيًا عند وصول التأكيد.'
-  if (answer?.reason === 'amount' || answer?.reason === 'recipient') return 'تعذر التحقق من الدفع. لم يُخصم أي مبلغ.'
-  return 'لم تنجح عملية الدفع.'
+  if (answer?.status === 'processing') return t('تأخر التحقق من الدفع. سيتأكد مقعدك تلقائيًا عند وصول التأكيد.')
+  if (answer?.reason === 'amount' || answer?.reason === 'recipient') return t('تعذر التحقق من الدفع. لم يُخصم أي مبلغ.')
+  return t('لم تنجح عملية الدفع.')
 }
 
 /// verifyUntilSettled: Moyasar can still say `initiated` for a moment after
@@ -49,7 +53,7 @@ export async function resumeCardPayment(eventId) {
 
   sessionStorage.removeItem(PENDING_KEY)
   // Leave a clean address behind: a reload must not verify twice.
-  history.replaceState(null, '', location.pathname + location.hash)
+  history.replaceState(history.state, '', location.pathname + location.hash)
 
   if (params.get('status') === 'failed') {
     return { status: 'failed', reason: 'status', message: params.get('message') }
@@ -57,13 +61,26 @@ export async function resumeCardPayment(eventId) {
   return verifyUntilSettled(pending.paymentId, moyasarId)
 }
 
-export function CardPaymentSheet({ event, quote, onClose, onPaid }) {
+/// The browser's own side of it fills the card in, so the fields say which is
+/// which, and Enter in any of them pays once the card is whole.
+export function CardPaymentSheet({ event, quote: first, onChanged, onClose, onPaid }) {
+  const { closing, dismiss } = useDismissible(null)
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
   const [expiry, setExpiry] = useState('')
   const [cvc, setCvc] = useState('')
-  const [state, setState] = useState('form') // form | processing | paid | failed
+  const [state, setState] = useState('form') // form | processing | paid | late | failed
   const [error, setError] = useState(null)
+  const [quote, setQuote] = useState(first)
+  const used = useRef(false)
+
+  // Back from the bank's page by the browser's own button, this one is as it
+  // was left, and nothing is being checked any more.
+  useEffect(() => {
+    const back = (event) => { if (event.persisted) setState((now) => (now === 'processing' ? 'form' : now)) }
+    window.addEventListener('pageshow', back)
+    return () => window.removeEventListener('pageshow', back)
+  }, [])
 
   const digits = asciiDigits(number)
   const [month, year] = asciiDigits(expiry).match(/^(\d{2})(\d{2})$/)?.slice(1) ?? []
@@ -77,9 +94,26 @@ export function CardPaymentSheet({ event, quote, onClose, onPaid }) {
     if (!valid || state === 'processing') return
     setState('processing')
     setError(null)
+    const paid = () => {
+      success()
+      setState('paid')
+      onChanged()
+      setTimeout(() => dismiss(onPaid), 1100)
+    }
     try {
-      const moyasar = DEMO ? demoAuthorize(quote) : await authorize({
-        quote,
+      // Every try is a payment of its own: Moyasar knows one by its number, so
+      // after the first the server is asked for another. It may also answer
+      // that the last one went through after all.
+      let now = quote
+      if (used.current) {
+        now = await createCardPayment(event.id)
+        if (['already_paid', 'nothing_due'].includes(now?.status)) { paid(); return }
+        if (now?.status !== 'ready') throw new Error(now?.status === 'event_closed' ? t('أُغلق التسجيل لهذا الموعد.') : t('الدفع بالبطاقة غير متاح لهذه المجموعة بعد.'))
+        setQuote(now)
+      }
+      used.current = true
+      const moyasar = DEMO ? demoAuthorize(now) : await authorize({
+        quote: now,
         eventId: event.id,
         card: { name: name.trim(), number: digits, month, year: `20${year}`, cvc: asciiDigits(cvc) }
       })
@@ -88,66 +122,67 @@ export function CardPaymentSheet({ event, quote, onClose, onPaid }) {
       // back through resumeCardPayment.
       const transactionUrl = moyasar?.source?.transaction_url
       if (moyasar?.status === 'initiated' && transactionUrl) {
-        sessionStorage.setItem(PENDING_KEY, JSON.stringify({ paymentId: quote.payment_id, eventId: event.id }))
+        sessionStorage.setItem(PENDING_KEY, JSON.stringify({ paymentId: now.payment_id, eventId: event.id }))
         location.assign(transactionUrl)
         return
       }
       if (moyasar?.status === 'failed') {
         setState('failed')
-        setError(moyasar?.source?.message ? 'لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.' : 'لم تنجح عملية الدفع.')
+        setError(moyasar?.source?.message ? t('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.') : t('لم تنجح عملية الدفع.'))
         return
       }
 
-      const answer = await verifyUntilSettled(quote.payment_id, moyasar.id)
+      const answer = await verifyUntilSettled(now.payment_id, moyasar.id)
       const message = verifyMessage(answer)
-      if (message) {
-        setState('failed')
-        setError(message)
-        return
-      }
-      setState('paid')
-      setTimeout(() => onPaid(), 900)
+      if (!message) { paid(); return }
+      // The money may be on its way, so it is not asked for again.
+      setState(answer?.status === 'processing' ? 'late' : 'failed')
+      setError(message)
     } catch (failure) {
       setState('failed')
-      setError(failure.message || 'لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.')
+      setError(failure.message || t('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.'))
     }
   }
 
   const amount = (quote.amount ?? 0) / 100
   const busy = state === 'processing'
 
-  return html`
-    <${Sheet} title="" onClose=${busy ? () => {} : onClose}>
-      <div class="vstack card-pay" style="gap:14px">
-        <div class="card-amount">
-          <strong>الدفع بالبطاقة</strong>
-          <span class="card-event">${event.name}</span>
-          <span class="card-total">${cleanAmount(amount)} ريال</span>
-          ${quote.seat_count > 1 && html`<span class="card-seats">لعدد ${counted(quote.seat_count, NOUNS.player)}</span>`}
-        </div>
+  const field = (label, value, onInput, more) => html`
+    <input class="sheet-field" dir="ltr" aria-label=${label} placeholder=${label} value=${value}
+           onInput=${(event) => { onInput(event.target.value); setError(null) }} ...${more} />`
 
-        ${state === 'paid'
-          ? html`<div class="card-state card-paid change" key="paid"><span class="dot-check dot-green"><${Icon.seal} /></span>دُفعت القطة وتأكد مقعدك</div>`
+  return html`
+    <${Sheet} title="" label=${state === 'paid' ? t('دُفعت القطة وتأكد مقعدك') : busy ? t('نتحقق من الدفع…') : state === 'late' ? t('تأخر التحقق من الدفع') : t('الدفع بالبطاقة')} busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
+      ${state === 'paid'
+        ? html`<div class="pay-checks change" key="paid"><span class="pay-seal is-paid"><${Icon.check} /></span>دُفعت القطة وتأكد مقعدك</div>`
+        : state === 'late'
+          ? html`
+              <div class="pay-done change" key="late">
+                <span class="pay-seal is-waiting"><${Icon.hourglass} /></span>
+                <h3>تأخر التحقق من الدفع</h3>
+                <p>سيتأكد مقعدك تلقائيًا عند وصول التأكيد</p>
+                <button class="action action-prominent" onClick=${() => dismiss(() => { onChanged(); onClose() })}>تم</button>
+              </div>`
+        : busy
+          ? html`<div class="pay-checks change" key="busy"><span class="spinner"></span>نتحقق من الدفع…</div>`
           : html`
-              <form class="vstack" style="gap:10px" onSubmit=${pay}>
-                <input class="guest-field" autocomplete="cc-name" placeholder="الاسم على البطاقة" dir="ltr"
-                       value=${name} onInput=${(e) => setName(e.target.value)} disabled=${busy} />
-                <input class="guest-field" autocomplete="cc-number" inputmode="numeric" placeholder="رقم البطاقة" dir="ltr"
-                       value=${number} onInput=${(e) => setNumber(groupDigits(e.target.value))} disabled=${busy} />
-                <div class="hstack" style="gap:10px">
-                  <input class="guest-field grow" autocomplete="cc-exp" inputmode="numeric" placeholder="MM / YY" dir="ltr"
-                         value=${expiry} onInput=${(e) => setExpiry(formatExpiry(e.target.value))} disabled=${busy} />
-                  <input class="guest-field grow" autocomplete="cc-csc" inputmode="numeric" placeholder="CVC" dir="ltr"
-                         maxlength="4" value=${cvc} onInput=${(e) => setCvc(asciiDigits(e.target.value))} disabled=${busy} />
+              <form class="pay-step is-account change" key="form" onSubmit=${pay}>
+                <h3>الدفع بالبطاقة</h3>
+                <p class="pay-event">${event.name}</p>
+                <strong class="pay-amount">${cleanAmount(amount)} ر.س</strong>
+                ${quote.seat_count > 1 && html`<small>لعدد ${counted(quote.seat_count, NOUNS.player)}</small>`}
+                <div class="pay-card">
+                  ${field(t('الاسم على البطاقة'), name, setName, { autocomplete: 'cc-name', dir: name ? 'auto' : DIRECTION })}
+                  ${field(t('رقم البطاقة'), number, (text) => setNumber(groupDigits(text)), { autocomplete: 'cc-number', inputmode: 'numeric', dir: number ? 'ltr' : DIRECTION })}
+                  <div class="pay-pair">
+                    ${field('MM / YY', expiry, (text) => setExpiry(formatExpiry(text)), { autocomplete: 'cc-exp', inputmode: 'numeric', 'aria-label': t('تاريخ الانتهاء') })}
+                    ${field('CVC', cvc, (text) => setCvc(asciiDigits(text).slice(0, 4)), { autocomplete: 'cc-csc', inputmode: 'numeric', 'aria-label': t('رمز الأمان') })}
+                  </div>
+                  <small>مدى · Visa · Mastercard</small>
                 </div>
-                <div class="card-networks">مدى · Visa · Mastercard</div>
-                ${error && html`<div class="notice notice-error">${error}</div>`}
-                <button class="action action-money" type="submit" disabled=${!valid || busy}>
-                  ${busy ? 'نتحقق من الدفع…' : state === 'failed' ? 'حاول مرة أخرى' : `ادفع ${cleanAmount(amount)} ريال`}
-                </button>
-              </form>
-            `}
-      </div>
+                <${SheetTrouble}>${error}<//>
+                <button class="action action-money" type="submit" disabled=${!valid}>${state === 'failed' ? t('حاول مرة أخرى') : t`ادفع ${cleanAmount(amount)} ر.س`}</button>
+              </form>`}
     <//>
   `
 }
@@ -186,10 +221,10 @@ async function authorize({ quote, eventId, card }) {
       body: JSON.stringify(body)
     })
   } catch {
-    throw new Error('تعذر الاتصال بالخادم. حاول مرة أخرى.')
+    throw new Error(t('تعذر الاتصال بالخادم. حاول مرة أخرى.'))
   }
   const payload = await response.json().catch(() => null)
-  if (!response.ok) throw new Error('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.')
+  if (!response.ok) throw new Error(t('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.'))
   return payload
 }
 

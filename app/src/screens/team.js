@@ -1,169 +1,165 @@
-import { html, useState, useEffect, useCallback } from '../../vendor/preact.js'
-import { getWorkspace, getWorkspaceEvents, getEventById } from '../api.js'
-import { goBack } from '../router.js'
-import { Spinner, Icon, MemberAvatar, sportOf, usesFootballFeatures } from '../ui.js'
-import { useBarColor } from '../chrome.js'
-import { parseDate, arabicDay, arabicTime, cleanAmount, counted, NOUNS } from '../format.js'
-import { directionsUrl } from './event.js'
-import { PlayerSheet } from './rating.js'
+import { useCallback, useEffect, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
+import { getWorkspace, getWorkspaceEvents, getEventById, leaveWorkspace } from '../api.js'
+import { goBack, goHome } from '../router.js'
+import { done, FitLine, Icon, Menu, RowCard, Toast, sportOf, useWide } from '../ui.js'
+import { ArtEdges, useBarColor } from '../chrome.js'
+import { parseDate, arabicDay, arabicTime, cleanAmount, counted, isPast, NOUNS } from '../format.js'
+import { DirectionsMenu, hasDirections } from '../directions.js'
+import { artOf, smallArt } from '../session-art.js'
+import { forgetFeed, knownEvent, place } from '../feed.js'
+import { success } from '../haptics.js'
+import { useTitle } from '../title.js'
+import { ConfirmSheet } from './confirm.js'
+import { JoinRequests } from './join-requests.js'
+import { PlayerSheet } from './player.js'
 
-/// ExerciseDetailsOverlayPage — «تفاصيل التمرين», opened from the exercise
-/// page. Three questions in this order: the standing plan, who is in the
-/// group, and how paying works. The organizer's menu (edit, skip, delete)
-/// is the app's; a member has no menu there either.
+/// ExerciseDetailsOverlayPage — «تفاصيل التمرين», opened from a date's page.
+/// Three questions in this order: the standing plan, who is in the group, and
+/// how paying works. The organizer's own menu (edit, skip, delete) is the
+/// app's; a member's has the way out of the group.
 ///
-/// There is no template to read, so the plan is synthesized from the
-/// exercise the page was opened from, exactly as HomeStore.synthesizePlan
-/// does on the phone.
+/// There is no template to read, so the plan is synthesized from the date the
+/// page was opened from, exactly as HomeStore.synthesizePlan does on the
+/// phone. What Home already knows of it is on the page at once.
 export function TeamScreen({ workspaceId, eventId, session }) {
-  useBarColor('.team')
   const userId = session.user.id
+  const wide = useWide()
+  const [known] = useState(() => (eventId ? knownEvent(eventId) : null))
   const [detail, setDetail] = useState(null)
-  const [plan, setPlan] = useState(undefined)
+  const [plan, setPlan] = useState(known?.event)
   const [error, setError] = useState(null)
   const [player, setPlayer] = useState(null)
+  const [asks, setAsks] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [toast, setToast] = useState(null)
 
-  const load = useCallback(async () => {
-    const [workspaceDetail, record] = await Promise.all([
-      getWorkspace(workspaceId),
-      eventId
-        ? getEventById(eventId).catch(() => null)
-        : getWorkspaceEvents(workspaceId).then((list) => list.find((e) => !e.cancelled_at) ?? list[0] ?? null).catch(() => null)
-    ])
-    setDetail(workspaceDetail)
-    setPlan(record)
-  }, [workspaceId, eventId])
-
+  const readGroup = useCallback(async () => {
+    setError(null)
+    try { setDetail(await getWorkspace(workspaceId)) } catch (failure) { setError(failure.message) }
+  }, [workspaceId])
   useEffect(() => {
-    load().catch((failure) => setError(failure.message))
-  }, [load])
+    readGroup()
+    const record = eventId
+      ? getEventById(eventId)
+      : getWorkspaceEvents(workspaceId).then((list) => list.find((each) => !each.cancelled_at) ?? list[0] ?? null)
+    record.then(setPlan).catch(() => setPlan((now) => now ?? null))
+  }, [readGroup, eventId])
 
-  const bar = html`
-    <div class="team-bar">
-      <button class="glass-circle" onClick=${goBack} aria-label="إغلاق تفاصيل التمرين"><${Icon.close} /></button>
-      <h2 class="truncate">تفاصيل التمرين</h2>
-      <span style="width:44px"></span>
-    </div>
-  `
+  const group = detail?.workspace ?? known?.workspaces.find(({ id }) => id === workspaceId) ?? null
+  useTitle(group?.name ? t`تفاصيل ${group.name}` : t('تفاصيل التمرين'))
+  const isOwner = group?.owner_id === userId
+  const art = plan && group ? artOf(plan, sportOf(group), { over: isPast(plan) }) : null
+  useBarColor(art ? { art, dim: 0.31, end: 'foot' } : '.team')
 
-  if (error) {
-    return html`
-      <div class="app"><div class="team">
-        ${bar}
-        <div class="team-body"><div class="notice notice-error">${error}</div></div>
-      </div></div>
-    `
-  }
-  if (!detail) return html`<div class="app"><div class="team">${bar}<${Spinner} /></div></div>`
-
-  const workspace = detail.workspace
-  const football = usesFootballFeatures(sportOf(workspace))
-  const members = [...(detail.members ?? [])].sort((a, b) => {
+  const members = [...(detail?.members ?? [])].sort((a, b) => {
     if (a.is_owner !== b.is_owner) return a.is_owner ? -1 : 1
     return nameKey(a.display_name).localeCompare(nameKey(b.display_name), 'ar')
   })
-  const memberCount = members.length || workspace.member_count || 0
 
   const startAt = plan ? parseDate(plan.start_date) : null
-  const endAt = plan
-    ? parseDate(plan.end_date) ?? new Date((startAt?.getTime() ?? 0) + 2 * 3_600_000)
-    : null
+  const endAt = plan ? parseDate(plan.end_date) ?? new Date((startAt?.getTime() ?? 0) + 2 * 3_600_000) : null
   const share = Number(plan?.price_per_person ?? plan?.total_price ?? 0)
   const venue = plan?.location?.trim() ?? ''
-  const hasDirections = Boolean(venue) || plan?.latitude != null
+
+  async function leave() {
+    setAsks(false)
+    setLeaving(true)
+    try {
+      await leaveWorkspace(workspaceId)
+    } catch (failure) {
+      setToast(failure.message)
+      setLeaving(false)
+      return
+    }
+    success()
+    forgetFeed()
+    place.toast = done(t`خرجت من ${group.name}`)
+    goHome()
+  }
+
+  const venueRow = html`
+    <span class="info-mark"><${Icon.court} /></span>
+    <span class="info-words"><small>الملعب</small><${FitLine}>${venue || (hasDirections(plan ?? {}) ? t('الموقع على الخريطة') : t('غير محدد'))}<//></span>
+  `
 
   return html`
-    <div class="app">
-      <div class="team">
-        ${bar}
+    <div class="app is-wide is-team">
+      <div class="team ${wide ? 'is-beside' : ''}">
+        ${art && html`<div class="team-ground"><img src=${smallArt(art)} alt="" /><${ArtEdges} art=${art} dim=${[0.31]} /><i class="bar-tail is-foot" style="--edge:var(--bar)" aria-hidden="true"></i></div>`}
+        <header class="team-bar">
+          <button class="glass-circle" onClick=${() => goBack()} aria-label="إغلاق تفاصيل التمرين" title="إغلاق"><${Icon.close} /></button>
+          <h2 class="truncate" aria-level="1">تفاصيل التمرين</h2>
+          ${group && !isOwner && detail
+            ? html`<${Menu} class="glass-circle" label="خيارات التمرين" items=${[
+                { title: t('الخروج من التمرين'), icon: Icon.exit, danger: true, onSelect: () => setAsks(true) }
+              ]}>${leaving ? html`<span class="spinner spinner-small"></span>` : html`<${Icon.more} />`}<//>`
+            : html`<span class="bar-gap"></span>`}
+        </header>
 
-        <div class="team-body">
-          ${plan && html`
-            <section class="team-section enter" style="--i:0">
-              <div class="team-section-head"><h2>قالب التمرين</h2></div>
-              <div class="stat-grid">
-                <${Stat} icon=${html`<${Icon.calendar} />`} value=${arabicDay(startAt)} title="يوم التمرين" />
-                <${Stat} icon=${html`<${Icon.clock} />`}
-                         value=${`${arabicTime(startAt)} – ${arabicTime(endAt)}`} title="وقت التمرين" />
-                <${Stat} icon=${html`<${Icon.person} />`}
-                         value=${share === 0 ? 'مجاني' : `${cleanAmount(share)} ر.س`} title="قطة كل لاعب" />
-                <${Stat} icon=${html`<${Icon.people} />`}
-                         value=${counted(plan.max_participants ?? 0, NOUNS.player)} title="سعة التمرين" />
+        <div class="team-body" role="main">
+          <div class="team-plan">
+            ${plan && html`
+              <section class="team-section enter" style="--i:0">
+                <div class="team-section-head"><h2>قالب التمرين</h2></div>
+                <div class="stat-grid">
+                  <${Stat} icon=${Icon.calendar} title="يوم التمرين" value=${arabicDay(startAt)} />
+                  <${Stat} icon=${Icon.clock} title="وقت التمرين" value=${`${arabicTime(startAt)} – ${arabicTime(endAt)}`} />
+                  <${Stat} icon=${Icon.person} title="قطة كل لاعب" value=${share === 0 ? t('مجاني') : t`${cleanAmount(share)} ر.س`} />
+                  <${Stat} icon=${Icon.people} title="سعة التمرين" value=${counted(plan.max_participants ?? 0, NOUNS.player)} />
+                </div>
+                ${hasDirections(plan)
+                  ? html`<${DirectionsMenu} event=${plan} class="info-row">${venueRow}<span class="chev"><${Icon.chevronStart} /></span><//>`
+                  : html`<div class="info-row">${venueRow}</div>`}
+              </section>`}
+            ${plan === null && html`<p class="team-empty">لا يوجد موعد</p>`}
+          </div>
+
+          <div class="team-people">
+            ${isOwner && html`<${JoinRequests} workspaceId=${workspaceId} onAdmitted=${readGroup} />`}
+            <section class="team-section enter" style="--i:1">
+              <div class="team-section-head">
+                <h2>الأعضاء</h2>
+                ${members.length > 0 && html`<span class="caption">${counted(members.length, NOUNS.member)}</span>`}
               </div>
-              ${hasDirections
+              ${members.length
                 ? html`
-                    <a class="info-row" href=${directionsUrl(plan)} target="_blank" rel="noopener"
-                       aria-label=${venue ? `الاتجاهات إلى ${venue}` : 'الاتجاهات'}>
-                      <span class="info-mark"><${Icon.court} /></span>
-                      <span class="label">الملعب</span>
-                      <span class="value truncate">${venue || 'غير محدد'}</span>
-                      <span class="chev"><${Icon.chevronStart} /></span>
-                    </a>
-                  `
-                : html`
-                    <div class="info-row">
-                      <span class="info-mark"><${Icon.court} /></span>
-                      <span class="label">الملعب</span>
-                      <span class="value">غير محدد</span>
-                    </div>
-                  `}
+                    <div class="member-grid">
+                      ${members.map((member, at) => html`
+                        <${RowCard} key=${member.user_id} index=${Math.min(2 + at, 10)} name=${member.display_name ?? t('عضو')} avatarUrl=${member.avatar_url}
+                          subtitle=${member.is_owner ? t('مشرف التمرين') : t('عضو')}
+                          accessory=${member.is_owner ? html`<span class="crown"><${Icon.crown} /></span>` : null}
+                          onClick=${() => setPlayer({
+                            userId: member.user_id,
+                            name: member.display_name ?? t('عضو'),
+                            avatarUrl: member.avatar_url,
+                            cardUrl: member.player_card_url,
+                            position: member.postion
+                          })} />`)}
+                    </div>`
+                : error
+                  ? html`<div class="team-again"><p class="team-empty">تعذر تحميل قائمة الأعضاء الآن.</p><button class="glass-pill" onClick=${readGroup}>إعادة المحاولة</button></div>`
+                  : detail
+                    ? html`<p class="team-empty">ما انضم أحد إلى التمرين بعد.</p>`
+                    : html`<p class="team-empty is-loading"><span class="spinner spinner-small"></span> يجهّز قائمة الأعضاء…</p>`}
             </section>
-          `}
+          </div>
 
-          <section class="team-section enter" style="--i:1">
-            <div class="team-section-head">
-              <h2>الأعضاء</h2>
-              ${members.length > 0 && html`<span class="caption">${counted(members.length, NOUNS.member)}</span>`}
-            </div>
-
-            ${members.length
-              ? html`
-                  <div class="row-stack">
-                    ${members.map(
-                      (member, position) => html`
-                        <button class="row-card enter" key=${member.user_id} style=${`--i:${2 + position}`}
-                                title="يفتح تفاصيل اللاعب وتقييمه"
-                                onClick=${() => setPlayer({
-                                  userId: member.user_id,
-                                  name: member.display_name ?? 'عضو',
-                                  avatarUrl: member.avatar_url,
-                                  position: member.postion
-                                })}>
-                          <${MemberAvatar} name=${member.display_name} url=${member.avatar_url} />
-                          <span class="grow">
-                            <span class="title truncate" style="display:block">${member.display_name ?? 'عضو'}</span>
-                            <span class="sub">${member.is_owner ? 'مشرف التمرين' : 'عضو'}</span>
-                          </span>
-                          ${member.is_owner ? html`<span class="crown"><${Icon.crown} /></span>` : null}
-                        </button>
-                      `
-                    )}
-                  </div>
-                `
-              : html`<p class="team-empty">${memberCount > 0
-                  ? 'تعذر تحميل قائمة الأعضاء الآن. حدّث الصفحة وحاول مرة أخرى.'
-                  : 'ما انضم أحد إلى التمرين بعد.'}</p>`}
-          </section>
-
-          ${share > 0 && html`
-            <section class="team-section enter" style="--i:2">
+          ${share > 0 && !isOwner && html`
+            <section class="team-section team-pay enter" style="--i:2">
               <div class="team-section-head"><h2>الدفع</h2></div>
-              <div class="hstack pay-note">
-                <span class="pay-note-mark"><${Icon.card} /></span>
-                <span>تظهر لك تفاصيل الدفع ضمن خطوات التسجيل في هذا الموعد.</span>
-              </div>
-            </section>
-          `}
+              <div class="pay-note"><span class="pay-note-mark"><${Icon.card} /></span>تظهر لك تفاصيل الدفع ضمن خطوات التسجيل في هذا الموعد.</div>
+            </section>`}
         </div>
       </div>
 
-      ${player && html`<${PlayerSheet}
-        player=${player}
-        workspaceId=${workspaceId}
-        football=${football}
-        meId=${userId}
-        onClose=${() => setPlayer(null)}
-      />`}
+      ${asks && html`<${ConfirmSheet} title=${t`الخروج من «${group.name}»؟`}
+        message=${group.join_policy === 'approval'
+          ? t('ستغادر المجموعة بالكامل، وتختفي تمارينها من عندك. الرجوع لها يحتاج موافقة المشرف.')
+          : t('ستغادر المجموعة بالكامل، وتختفي تمارينها من عندك. تقدر ترجع للمجموعة برمز الدعوة.')}
+        confirm="الخروج من التمرين" onConfirm=${leave} onClose=${() => setAsks(false)} />`}
+      ${player && html`<${PlayerSheet} player=${player} workspaceId=${workspaceId} sport=${sportOf(group)} meId=${userId} onClose=${() => setPlayer(null)} />`}
+      ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
     </div>
   `
 }
@@ -175,12 +171,10 @@ function nameKey(name) {
   return (/^\p{Script=Arabic}/u.test(trimmed) ? '0' : '1') + trimmed
 }
 
-function Stat({ icon, value, title }) {
-  return html`
-    <div class="stat">
-      <span class="stat-icon">${icon}</span>
-      <span class="stat-title truncate">${title}</span>
-      <span class="stat-value truncate">${value}</span>
-    </div>
-  `
-}
+const Stat = ({ icon, title, value }) => html`
+  <div class="stat">
+    <span class="stat-icon"><${icon} /></span>
+    <small>${title}</small>
+    <${FitLine} least=${0.58}>${value}<//>
+  </div>
+`

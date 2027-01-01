@@ -1,7 +1,7 @@
 /// The decisions behind notifications, kept free of browser APIs so
 /// tests/push-offer.test.html can check them directly.
 
-/// «لاحقاً» on the prompt holds it back this long.
+/// «لاحقًا» on the prompt holds it back this long.
 export const LATER_DAYS = 14
 
 /// Whether to show «تبي ننبهك؟» after a registration. Only an undecided

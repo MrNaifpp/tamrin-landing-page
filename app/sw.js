@@ -15,7 +15,9 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       dir: 'rtl',
       lang: 'ar',
-      icon: '/assets/favicon.png',
+      icon: '/app/assets/icon/icon-192.png',
+      // The sign alone, for Android's status bar: without one it puts its own.
+      badge: '/app/assets/icon/badge-96.png',
       data: { eventId: data.event_id || null }
     })
   )
