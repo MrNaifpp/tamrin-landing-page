@@ -5,14 +5,16 @@
 // the archive, register, add and remove a guest, pay by card or by transfer,
 // an older workout that blocks registering until it is paid, decline, the
 // waiting list, a published lineup, rating a player, a registration that
-// opens later, guests switched off, and asking an organizer who approves by
-// hand — can be exercised on a
+// opens later, guests switched off, asking an organizer who approves by
+// hand, and man of the match from either side — can be exercised on a
 // laptop with no Supabase project, no email code, no card, and no risk of
 // writing to a real group. The flag is sticky for the tab so navigation keeps
-// it. `?demo=new` is the same walk by someone signing in for the first time.
+// it. `?demo=new` is the same walk by someone signing in for the first time,
+// and `?demo=nominee` by someone the organizer has just named.
 
 import { RATING_SPORTS, overallFor } from './sports.js'
 import { talkRpc } from './demo/talk.js'
+import { awardBonus, awardOptions, awardRpc, seedAwards } from './demo/award.js'
 
 const FLAG_KEY = 'tamrin.demo'
 
@@ -35,6 +37,8 @@ const PAID_WS = '99999999-9999-4999-8999-999999999999'
 const OWED_WS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const VOLLEY_WS = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const SETTINGS_WS = 'c4c4c4c4-c4c4-4c4c-8c4c-c4c4c4c4c4c4'
+/// The one group here that is mine.
+const MINE_WS = '12121212-1212-4212-8212-121212121212'
 
 const PAID_EVENT = '44444444-4444-4444-8444-444444444444'
 const FREE_EVENT = '55555555-5555-4555-8555-555555555555'
@@ -49,6 +53,8 @@ const DECLINED_EVENT = 'f7f7f7f7-f7f7-4f7f-8f7f-f7f7f7f7f7f7'
 const PAST_A = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1'
 const PAST_B = 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2'
 const PAST_C = 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3'
+const VOTE_EVENT = 'a7a7a7a7-a7a7-4a7a-8a7a-a7a7a7a7a7a7'
+const MINE_EVENT = 'a8a8a8a8-a8a8-4a8a-8a8a-a8a8a8a8a8a8'
 
 const STC_METHOD = '77777777-7777-4777-8777-777777777777'
 const CASH_METHOD = '88888888-8888-4888-8888-888888888888'
@@ -77,7 +83,8 @@ const workspaces = [
   workspace({ id: PAID_WS, name: 'عضو: القطة والضيوف', invite_code: 'DEMO-PAID', sport: 'soccer', symbol: 'figure.soccer', color: 'orange', member_count: 16 }),
   workspace({ id: OWED_WS, name: 'عضو: قطة سابقة', invite_code: 'DEMO-OWED', sport: 'basketball', symbol: 'figure.basketball', color: 'red', member_count: 10 }),
   workspace({ id: VOLLEY_WS, name: 'طائرة الشاطئ', invite_code: 'DEMO-VOLL', sport: 'volleyball', symbol: 'figure.volleyball', color: 'blue', member_count: 12 }),
-  workspace({ id: SETTINGS_WS, name: 'عضو: إعدادات التسجيل', invite_code: 'DEMO-RULE', sport: 'soccer', symbol: 'figure.soccer', color: 'purple', member_count: 20 })
+  workspace({ id: SETTINGS_WS, name: 'عضو: إعدادات التسجيل', invite_code: 'DEMO-RULE', sport: 'soccer', symbol: 'figure.soccer', color: 'purple', member_count: 20 }),
+  workspace({ id: MINE_WS, name: 'مشرف: رجل المباراة', invite_code: 'DEMO-MINE', sport: 'soccer', symbol: 'figure.soccer', color: 'green', member_count: 11, owner_id: ME })
 ]
 
 const event = (fields) => ({
@@ -187,7 +194,12 @@ const pastEvents = [
       id: `0d0d0d0d-0d0d-4d0d-8d0d-${String(i + 1).padStart(12, '0')}`, workspace_id: workspaceId, name: title, location,
       start_date: hoursFromNow(start), end_date: hoursFromNow(start + 1.5), max_participants: seats
     })
-  })
+  }),
+  // Just over: one whose vote is out, and one of mine that waits for its three.
+  event({ id: VOTE_EVENT, workspace_id: FREE_WS, name: 'خلص: صوّت لرجل المباراة', location: 'ملعب النخيل',
+          start_date: hoursFromNow(-1.9), end_date: hoursFromNow(-0.4), max_participants: 14 }),
+  event({ id: MINE_EVENT, workspace_id: MINE_WS, name: 'خلص: رشّح رجل المباراة', location: 'ملعب الرواد', creator_id: ME,
+          start_date: hoursFromNow(-2.1), end_date: hoursFromNow(-0.17), max_participants: 14 })
 ]
 
 /// Drawn people, so a walk with no server still has teammates with cards. The
@@ -278,6 +290,17 @@ pastEvents.forEach(({ id, workspace_id: group, max_participants: most }, i) => {
   ]
 })
 
+rosters[VOTE_EVENT] = [
+  seat({ user_id: OWNER, display_name: 'نايف', player_position: 'هجوم' }),
+  seat({ user_id: ME, display_name: 'فارس', player_position: 'وسط' }),
+  ...CAST.map((person, i) => castSeat(person, i))
+]
+rosters[MINE_EVENT] = [
+  seat({ user_id: ME, display_name: 'فارس', player_position: 'وسط' }),
+  ...CAST.map((person, i) => castSeat(person, i)),
+  seat({ guest_name: 'ضيف سلمان', added_by: 'p0' })
+]
+
 /// event_registration_requests, the member's own: pending | declined.
 const requests = { [DECLINED_EVENT]: 'declined' }
 
@@ -319,7 +342,9 @@ const positionOf = (sport, userId) => (userId === ME
 function ratingFor(sport, userId, workspaceId) {
   const record = ratings[`${sport}:${workspaceId}:${userId}`]
   const index = castIndex(userId), position = positionOf(sport, userId)
-  const average = seedAverage(userId, sport)
+  // Man of the match puts the same few points on each of the six.
+  const award = sport === 'soccer' ? awardBonus(userId) : 0
+  const average = Object.fromEntries(Object.entries(seedAverage(userId, sport)).map(([key, value]) => [key, Math.max(value, Math.min(99, value + award))]))
   const overall = overallFor(average, position, sport)
   return {
     position,
@@ -420,8 +445,8 @@ export function demoRpc(name, params = {}) {
       return {
         workspace: found,
         members: withFaces([
-          { user_id: OWNER, display_name: 'نايف', postion: found.sport === 'volleyball' ? 'صادّ' : 'هجوم', is_owner: true },
-          { user_id: ME, display_name: profile.name, postion: found.sport === 'volleyball' ? positionOf('volleyball', ME) : profile.postion, is_owner: false },
+          ...(found.owner_id === ME ? [] : [{ user_id: OWNER, display_name: 'نايف', postion: found.sport === 'volleyball' ? 'صادّ' : 'هجوم', is_owner: true }]),
+          { user_id: ME, display_name: profile.name, postion: found.sport === 'volleyball' ? positionOf('volleyball', ME) : profile.postion, is_owner: found.owner_id === ME },
           ...CAST.map(([memberName, position], i) => ({
             user_id: `p${i}`, display_name: memberName, postion: found.sport === 'volleyball' ? VOLLEY_CAST[i] : position, is_owner: false
           }))
@@ -608,8 +633,10 @@ export function demoRpc(name, params = {}) {
     case 'join_workspace':
       return { workspace_id: FREE_WS }
     default: {
-      const answer = talkRpc(name, params, world)
-      if (answer !== undefined) return answer
+      for (const part of [talkRpc, awardRpc]) {
+        const answer = part(name, params, world)
+        if (answer !== undefined) return answer
+      }
       throw new Error(`نداء غير مغطى في وضع التجربة: ${name}`)
     }
   }
@@ -619,6 +646,20 @@ export function demoRpc(name, params = {}) {
 const world = {
   me: ME,
   name: () => profile.name,
+  profile: () => profile ?? {},
   seats: liveSeats,
+  event: eventById,
+  isOwner: (groupId) => workspaces.find(({ id }) => id === groupId)?.owner_id === ME,
+  nameOf: (userId) => (userId === ME ? profile.name : CAST[castIndex(userId)]?.[0] ?? 'نايف'),
+  faces: (userId) => (userId ? facesOf(userId) : { avatar_url: null, player_card_url: null }),
+  /// His Overall in football, or null when nobody has rated him.
+  overall(userId) {
+    const rating = userId && ratingFor('soccer', userId)
+    return rating?.ratings_count ? rating.average.overall : null
+  },
   hasLineup: (id) => lineups[id]?.status === 'published' && Boolean(mySeat(id))
 }
+
+if (DEMO) seedAwards(world, { open: VOTE_EVENT, old: PAST_B, named: new URLSearchParams(location.search).get('demo') === 'nominee' })
+/// «خيارات التجربة» on the award's page: the hour of a vote in one tap.
+export const demoAwardOptions = (eventId, award) => (DEMO ? awardOptions(world, eventId, award) : [])

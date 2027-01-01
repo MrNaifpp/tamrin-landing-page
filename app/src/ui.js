@@ -233,6 +233,16 @@ export const Icon = {
       stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12c0-3.8 1.6-6.7 4.3-8M12 12c3.3 1.9 5 4.7 4.7 7.6M12 12c-3.3 1.9-6.6 2-9 .5M8.6 3.7c-1.2 2.6-1.1 5.6.3 9.1M20.9 11c-2.8-.3-5.5.9-7.8 3.7M6.9 19.4c1.7 2.2 4.7-.1 6.6-3.7"/></svg>`,
   eye: () => html`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linejoin="round"><path d="M2.2 12C3 9.6 7 5 12 5s9 4.6 9.8 7c-.8 2.4-4.8 7-9.8 7s-9-4.6-9.8-7z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  more: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5.4" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.6" cy="12" r="1.9"/></svg>`,
+  check: () => html`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+      stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6 10 17.4l9-10.4"/></svg>`,
+  refresh: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18.9 8.4A7.9 7.9 0 1 0 19.9 12"/><path d="M19.5 3.9v4.7h-4.7"/></svg>`,
+  replay: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 8.4A7.9 7.9 0 1 1 4.1 12"/><path d="M4.5 3.9v4.7h4.7"/></svg>`,
+  /// A smiling face with a plus at its corner: there to add one.
+  smile: () => html`<svg viewBox="0 0 27 27" width="27" height="27" fill="none" stroke="currentColor"
+      stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22.55 13.2A10.53 10.53 0 1 1 13.8 4.45"/><path d="M19.7 3.65h7.3M23.35 0v7.3" transform="translate(-.4 .6)"/><path d="M7.52 17.38q4.63 5.48 9.26 0"/><g fill="currentColor" stroke="none"><ellipse cx="8.57" cy="12.53" rx="1.26" ry="1.69"/><ellipse cx="15.73" cy="12.53" rx="1.26" ry="1.69"/></g></svg>`,
   arrowUp: () => html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
       stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5.4M5.8 11.4 12 5.2l6.2 6.2"/></svg>`,
   eyeSlash: () => html`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"

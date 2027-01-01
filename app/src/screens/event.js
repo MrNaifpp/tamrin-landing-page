@@ -7,7 +7,7 @@ import {
 import { pendingOpening, needsApproval, addsGuestsLater, requestStatus } from '../registration-rules.js'
 import { RegistrationCountdownPanel } from './countdown.js'
 import { goBack, navigate } from '../router.js'
-import { Spinner, Icon, Toast, RowCard, sportOf, fadeInImage, useWide } from '../ui.js'
+import { Spinner, Icon, Over, Toast, RowCard, sportOf, fadeInImage, useWide } from '../ui.js'
 import { parseDate, arabicDay, arabicTime, isPast } from '../format.js'
 import { MemberCTA, OverduePanel, PastPanel, CancellationPanel, OwnerNote } from './event-status.js'
 import { DirectionsMenu, hasDirections } from '../directions.js'
@@ -24,6 +24,9 @@ import { artOf, smallArt } from '../session-art.js'
 import { knownEvent, place } from '../feed.js'
 import { useLineupTalk } from '../talk.js'
 import { rememberGroup } from '../mine.js'
+import { useAward } from '../award.js'
+import { AwardEntry, AwardPage } from './award.js'
+import { pushState } from '../push.js'
 
 /// EventDetailView: artwork at the top, then one panel carrying its own
 /// frost. Everything the member does with an exercise happens here now —
@@ -59,10 +62,16 @@ export function EventScreen({ eventId, entry, session, profile }) {
   // way the team details bar always has one: content fades under it.
   const [scrolled, setScrolled] = useState(false)
 
-  const me = { id: userId, name: profile?.name ?? '' }
+  const me = { id: userId, name: profile?.name ?? '', avatar: profile?.avatar_url ?? null }
   // Thoughts belong to the published split: a draft is the organizer's alone
   // and has nobody to answer him.
   const talk = useLineupTalk(eventId, me, lineupRecord?.status === 'published' && !event?.cancelled_at)
+
+  // Man of the match belongs to a date that is over, and stays with it.
+  const award = useAward(eventId, me, Boolean(event) && isPast(event) && !event.cancelled_at)
+  const [awardOpen, setAwardOpen] = useState(entry === 'award')
+  const [hears, setHears] = useState(false)
+  useEffect(() => { pushState().then((state) => setHears(state === 'on')).catch(() => {}) }, [])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 232)
@@ -338,6 +347,10 @@ export function EventScreen({ eventId, entry, session, profile }) {
     </div>
   `
 
+  const trophy = past && !cancelled && html`
+    <${AwardEntry} award=${award.award} endedAt=${parseDate(event.end_date) ?? startAt} me=${me} hears=${hears} onOpen=${() => setAwardOpen(true)} />
+  `
+
   const directions = hasDirections(event) && html`
     <div class="enter" style="--i:2">
       <${DirectionsMenu} event=${event} class="link-row">
@@ -438,7 +451,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
             <div class="event-hero-foot">${title}${status}</div>
           </section>
           <section class="event-side">
-            ${directions}${progress}${split}${countdown}${list}
+            ${trophy}${directions}${progress}${split}${countdown}${list}
           </section>
         </div>
       `
@@ -453,7 +466,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
             ${bar}
             <div class="event-window"></div>
             <div class="event-panel">
-              ${title}${status}${directions}${progress}${split}${countdown}${list}
+              ${title}${trophy}${status}${directions}${progress}${split}${countdown}${list}
             </div>
           </div>
         </div>
@@ -464,6 +477,10 @@ export function EventScreen({ eventId, entry, session, profile }) {
       ${page}
 
       ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
+
+      ${awardOpen && past && !cancelled && html`
+        <${Over}><${AwardPage} model=${award} event=${event} sport=${sport} roster=${roster} art=${smallArt(art)} me=${me}
+          onTodo=${() => {}} onClose=${() => setAwardOpen(false)} /><//>`}
 
       ${(sheet === 'register' || sheet === 'guests' || sheet === 'pay') &&
       html`<${RegistrationSheet}

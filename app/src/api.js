@@ -300,6 +300,37 @@ export const replyToLineupThought = (eventId, authorId, body) =>
 export const deleteLineupReply = (replyId) => rpc('delete_lineup_thought_reply', { p_reply_id: replyId })
 export const setLineupVerdict = (eventId, verdict) => rpc('set_lineup_verdict', { p_event_id: eventId, p_verdict: verdict })
 
+// ── Man of the match ──────────────────────────────────────────────────────
+
+/// Every one of these answers with the whole award as this person may see it.
+export const getMatchAward = (eventId) => rpc('get_match_award', { p_event_id: eventId })
+export const voteMatchAward = (eventId, playerId) =>
+  rpc('vote_match_award', { p_event_id: eventId, p_participant_id: playerId })
+/// No emoji and no note takes the cheer down.
+export const cheerMatchAward = (eventId, emoji, note) =>
+  rpc('cheer_match_award', { p_event_id: eventId, p_emoji: emoji ?? null, p_note: note ?? null })
+
+const isMissing = (failure) => failure.cause?.code === 'PGRST202'
+
+/// `p_wait` holds the vote until the three have a card and a place. A server
+/// that does not know the word yet opens it at once, as it always did.
+export async function nominateMatchAward(eventId, playerIds) {
+  const params = { p_event_id: eventId, p_participant_ids: playerIds }
+  try {
+    return await rpc('nominate_match_award', { ...params, p_wait: true })
+  } catch (failure) {
+    if (!isMissing(failure)) throw failure
+    return rpc('nominate_match_award', params)
+  }
+}
+
+/// The vote that waits for me: I am one of its three and my card or my place
+/// is missing. Null when none does, and on a server that holds none back.
+export const getMatchAwardTodo = () => rpc('my_match_award_todo').catch((failure) => {
+  if (isMissing(failure)) return null
+  throw failure
+})
+
 /// The map link the organizer pasted for this date's venue, or null.
 export const getEventMapLink = (eventId) => rpc('get_event_map_link', { p_event_id: eventId })
 

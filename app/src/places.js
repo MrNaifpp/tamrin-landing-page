@@ -41,7 +41,7 @@ export function inRings(rings, lon, lat) {
 }
 
 /// The region a point is in, or null outside the kingdom.
-async function regionAt(lat, lon) {
+export async function regionAt(lat, lon) {
   const { regions } = await loadRegions()
   return regions.find((region) => inRings(region.rings, lon, lat))?.id ?? null
 }

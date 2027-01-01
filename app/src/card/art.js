@@ -31,7 +31,7 @@ function smoothRect(x, y, w, h, r, bottom = true) {
   return `${d}L${p(x, y + A)}C${p(x, y + B)} ${p(x, y + C)} ${p(x + E, y + D)}C${p(x + G, y + F)} ${p(x + F, y + G)} ${p(x + D, y + E)}C${p(x + C, y)} ${p(x + B, y)} ${p(x + A, y)}Z`
 }
 export const CARD_SHAPE = smoothRect(0, 0, CARD.width, CARD.height, CARD.corner)
-const PANEL_SHAPE = smoothRect(0, CARD.panelTop, CARD.width, CARD.height - CARD.panelTop, CARD.panelCorner, false)
+export const PANEL_SHAPE = smoothRect(0, CARD.panelTop, CARD.width, CARD.height - CARD.panelTop, CARD.panelCorner, false)
 
 const asMask = (shape) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CARD.width} ${CARD.height}" preserveAspectRatio="none"><path d="${shape}"/></svg>`)}")`
@@ -65,7 +65,7 @@ function shade() {
 }
 
 let shadeCanvas = null
-function shadePicture() {
+export function shadePicture() {
   if (shadeCanvas) return shadeCanvas
   shadeCanvas = surface(GW, GH)
   const context = shadeCanvas.getContext('2d')
@@ -233,6 +233,8 @@ function fitted(line) {
 /// every join as a darker seam. `card` is { name, position, sport, scores, overall,
 /// locked, unknown, change } and, while he is being rated, { focus, shown, tones }:
 /// the attribute in hand, the ones reached so far, and the colour of each.
+/// `award` letters the man of the match's green card: white, with its Overall in
+/// the award's pale green.
 export function lettering(card) {
   const sport = RATING_SPORTS[sportOfPosition(card.position) ?? card.sport] ?? RATING_SPORTS.soccer
   const out = []
@@ -243,7 +245,7 @@ export function lettering(card) {
   } else {
     const number = card.unknown || card.overall == null ? '—' : String(Math.round(card.overall))
     const scale = Math.min(1, 84 / (number.length * 69.529 * 0.6))
-    out.push(`<text class="pc-overall" x="112.97" y="${round(12.748 + 52 + 23.29 * scale)}" text-anchor="end" direction="ltr" style="${DIGITS};font-weight:500;font-size:${round(69.529 * scale)}px" fill="#aa9252" fill-opacity=".65" filter="url(#pc-pressed)">${number}</text>`)
+    out.push(`<text class="pc-overall" x="112.97" y="${round(12.748 + 52 + 23.29 * scale)}" text-anchor="end" direction="ltr" style="${DIGITS};font-weight:500;font-size:${round(69.529 * scale)}px" ${card.award ? 'fill="#cef3da"' : 'fill="#aa9252" fill-opacity=".65" filter="url(#pc-pressed)"'}>${number}</text>`)
   }
   if (card.change && !card.locked) out.push(changeMark(card.change))
 
@@ -266,7 +268,7 @@ export function lettering(card) {
       ? `<rect x="${x - 18}" y="${round(y + 42.1)}" width="36" height="14" rx="7" fill-opacity=".09"/></g>`
       : `<text class="pc-stat" x="${x}" y="${round(y + 58.46)}" text-anchor="middle" direction="ltr" style="${DIGITS};font-weight:600;font-size:27.812px" ${tone ? `fill="${tone}"` : 'fill-opacity=".75"'}>${value}</text></g>`)
   }))
-  return out.join('')
+  return card.award ? `<g fill="#fff">${out.join('')}</g>` : out.join('')
 }
 
 /// The middle of an attribute on the card, in the card's own units: what the
@@ -432,7 +434,7 @@ function cardFaces() {
 }
 
 /// Everything written on the card, as a picture `width` across.
-async function letteringPicture(card, width) {
+export async function letteringPicture(card, width) {
   await Promise.all(["700 32px 'Thmanyah Sans'", "500 18px 'Thmanyah Sans'"].map((font) => document.fonts?.load(font, 'بطاقة')))
   const height = width / CARD_RATIO
   const source = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${CARD.width} ${CARD.height}"><style>${await cardFaces()}</style>${DEFS}${lettering(card)}</svg>`
