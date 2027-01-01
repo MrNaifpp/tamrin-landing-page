@@ -1330,11 +1330,15 @@ button.choice:active { transform: scale(0.98); }
 .sheet-dark .text-field { background: rgba(255, 255, 255, 0.1); color: #fff; }
 
 .notice {
+  display: flex;
+  gap: 8px;
   border-radius: 18px;
   padding: 12px 14px;
   font-size: 14px;
   line-height: 1.6;
 }
+/* Beside its first line, however many there are. */
+.notice svg { flex: none; width: 18px; height: 18px; margin-top: calc((1.6em - 18px) / 2); }
 .notice-error { background: rgba(255, 69, 58, 0.14); color: #ff8078; }
 .sheet-light .notice-error { background: rgba(215, 45, 35, 0.1); color: #b3271c; }
 
@@ -2229,6 +2233,21 @@ button.choice:active { transform: scale(0.98); }
 }
 .pitch-lines::before { width: 52%; height: min(18%, 58px); }
 .pitch-lines::after { width: 26%; height: min(7%, 24px); }
+/* One side's half of a volleyball court (VolleyballHalfCourtMarkings): the net
+   along the open edge with its ties, and the attack line a third of the way
+   down. The usual two rows stand one before that line and one behind it. */
+.pitch-volleyball { min-height: 336px; padding-top: 28px; }
+.is-compact .pitch-volleyball { min-height: 324px; padding-top: 24px; }
+.pitch-volleyball .pitch-lines { background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16)) 0 calc(100% / 3) / 100% 1px no-repeat; }
+.pitch-volleyball .pitch-lines::before {
+  inset: 10px max(18px, 5.5%) auto;
+  width: auto;
+  height: 7px;
+  transform: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: repeating-linear-gradient(to right, transparent 0 calc(max(14px, 100% / 18) - 1px), rgba(255, 255, 255, 0.16) 0 max(14px, 100% / 18));
+}
+.pitch-volleyball .pitch-lines::after { content: none; }
 .pitch-rows { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
 .pitch-row { display: flex; justify-content: center; gap: 6px; }
 .pitch-player {
@@ -2276,6 +2295,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
   display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start;
 }
 .is-wide > .lineup-page-body .pitch { min-height: 330px; }
+.is-wide > .lineup-page-body .pitch-volleyball { min-height: 354px; }
 .is-wide > .lineup-page-body .pitch-player { max-width: 116px; }
 .is-wide > .lineup-page-body .pitch-last { font-size: 14px; }
 .is-wide > .lineup-page-body .pitch-first { font-size: 11px; }
@@ -2301,15 +2321,24 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .thought::after { content: ''; position: absolute; top: calc(100% + 1px); inset-inline-start: 12px; width: 5px; height: 5px; border-radius: 50%; background: inherit; }
 .thought-mark { flex: none; font-size: 10px; }
 .thought.is-empty { background: rgba(255, 255, 255, 0.7); color: rgba(0, 0, 0, 0.5); }
-.thought.is-small { max-width: 86px; padding: 2px 7px; border-radius: 10px; font-size: 10px; }
+.thought.is-small { max-width: min(86px, 100%); padding: 2px 7px; border-radius: 10px; font-size: 10px; }
 .thought.is-small::after { inset-inline-start: 9px; width: 4px; height: 4px; }
 .thought.is-small .thought-text { display: block; white-space: nowrap; text-overflow: ellipsis; }
-.pitch-player { position: relative; }
+/* A note is never wider than the one it stands over, so two side by side do
+   not meet. Where that leaves no room for words, what most answered with says it. */
+.pitch-player { position: relative; container-type: inline-size; }
+@container (max-width: 59px) { .thought.is-small .thought-text:not(:only-child) { display: none; } }
 /* Room over every row for a note, so it never sits on the name above it. */
 .pitch.has-thoughts .pitch-rows { gap: 26px; }
 .pitch.has-thoughts { padding-top: 22px; }
+.pitch-volleyball.has-thoughts { padding-top: 46px; }
+.pitch-volleyball[data-rows='2'] { padding-block: 0; }
+.pitch-volleyball[data-rows='2'] .pitch-rows { display: grid; grid-template: minmax(0, 1fr) minmax(0, 2fr) / 100%; gap: 0; }
+.pitch-volleyball[data-rows='2'] .pitch-row:first-child { align-self: end; padding-bottom: 6px; }
+.pitch-volleyball[data-rows='2'] .pitch-row:last-child { align-self: center; padding-top: 18px; }
 .talk-note .thought { flex: none; width: max-content; max-width: 104px; }
-.pitch-thought { position: absolute; bottom: calc(100% - 3px); left: 50%; z-index: 1; display: flex; transform: translateX(-50%); animation: pop-in 0.34s var(--bouncy) both; }
+.pitch-thought { position: absolute; bottom: calc(100% - 3px); inset-inline: 0; z-index: 1; display: flex; justify-content: center; animation: note-in 0.34s var(--bouncy) both; }
+@keyframes note-in { from { opacity: 0; transform: scale(0.7); } }
 @keyframes pop-in { from { opacity: 0; transform: translateX(-50%) scale(0.7); } }
 
 .talk { display: flex; flex-direction: column; gap: 20px; margin-top: 6px; }

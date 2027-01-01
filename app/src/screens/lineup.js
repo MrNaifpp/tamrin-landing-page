@@ -1,5 +1,5 @@
 import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
-import { Icon, Over, PositionTag, RowCard, Toast, useModal, useWide } from '../ui.js'
+import { FitLine, Icon, Over, PositionTag, RowCard, Toast, useModal, useWide } from '../ui.js'
 import { reduceMotion, SETTLE } from '../motion.js'
 import { useLayer } from '../router.js'
 import { counted, NOUNS } from '../format.js'
@@ -115,7 +115,7 @@ function Pitch({ players, sport, tint, thoughts, onThought }) {
 
   const talks = players.some((each) => each.userId && thoughts.has(each.userId))
   return html`
-    <div class="pitch pitch-${style} ${talks ? 'has-thoughts' : ''}">
+    <div class="pitch pitch-${style} ${talks ? 'has-thoughts' : ''}" data-rows=${rows.length}>
       <span class="pitch-lines"></span>
       <div class="pitch-rows">
         ${rows.map((row, i) => html`
@@ -132,7 +132,7 @@ function Pitch({ players, sport, tint, thoughts, onThought }) {
                     : html`<span class="pitch-thought" aria-hidden="true">${note}</span>`)}
                   <span class="pitch-dot" style=${`background:${dot}`}></span>
                   ${words.length > 1 && html`<span class="pitch-first">${words[0]}</span>`}
-                  <span class="pitch-last">${words[words.length - 1]}</span>
+                  <${FitLine} class="pitch-last" least=${0.6}>${words[words.length - 1]}<//>
                 </span>
               `
             })}

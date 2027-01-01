@@ -313,7 +313,7 @@ export function TwoLines({ as = 'span', class: extra = '', children, ...rest }) 
 }
 
 /// One line that gets smaller before it is cut short (minimumScaleFactor).
-export function FitLine({ least = 0.7, children }) {
+export function FitLine({ least = 0.7, class: extra = '', children }) {
   const line = useRef(null)
   useLayoutEffect(() => {
     const node = line.current
@@ -328,7 +328,7 @@ export function FitLine({ least = 0.7, children }) {
     document.fonts?.ready.then(fit)
     return () => watch.disconnect()
   }, [children])
-  return html`<strong class="truncate fit-line" ref=${line}>${children}</strong>`
+  return html`<strong class="truncate fit-line ${extra}" ref=${line}>${children}</strong>`
 }
 
 const TYPED = 'textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=button])'
