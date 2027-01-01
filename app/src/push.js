@@ -82,8 +82,8 @@ export async function disable({ rememberOff = true } = {}) {
   if (rememberOff) write(OFF_KEY, '1')
   const subscription = await existingSubscription()
   if (!subscription) return
-  await supabase.rpc('delete_web_push_subscription', { p_endpoint: subscription.endpoint })
-  await subscription.unsubscribe()
+  // Together: a server that is slow to hear of it does not keep them coming.
+  await Promise.all([supabase.rpc('delete_web_push_subscription', { p_endpoint: subscription.endpoint }), subscription.unsubscribe()])
 }
 
 /// Once signed in: if notifications are allowed but the subscription is gone

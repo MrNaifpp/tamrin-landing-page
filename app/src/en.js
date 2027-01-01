@@ -230,6 +230,7 @@ globalThis.tamrinEnglish = {
   'الاهتزاز': 'Haptics',
   'اهتزاز خفيف عند التسجيل والتأكيد': 'A light tap when you register and confirm',
   'جارٍ الحذف…': 'Deleting…',
+  'جارٍ الخروج…': 'Signing Out…',
   'حذف الحساب': 'Delete Account',
   'تسجيل الخروج؟': 'Sign Out?',
   'بطاقتك وبياناتك محفوظة، وتلقاها لما ترجع.': "Your card and details are saved and will be here when you're back.",

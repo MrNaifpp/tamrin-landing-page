@@ -196,12 +196,25 @@ export async function verifyOtp(email, token) {
   return data.session
 }
 
+/// He asked to leave, and a server that is slow to answer, or has gone, does
+/// not keep him.
+const atMost = (ms, work) => Promise.race([work, new Promise((done) => setTimeout(done, ms))]).catch(() => {})
+
 export async function signOut() {
   if (DEMO) return demoAuth.signOut()
   // While the session still exists, so the delete RPC knows who is asking.
   // Not remembered as «off»: the next account on this browser gets repaired.
-  await disablePush({ rememberOff: false }).catch(() => {})
-  await supabase.auth.signOut()
+  await atMost(4000, disablePush({ rememberOff: false }))
+  // Off this device first and then on the server, as the app does it. Left to
+  // itself the library keeps him signed in when the server cannot be asked, and
+  // when it answers that the session is over already: an account he has just
+  // deleted, or one he left on his phone.
+  const last = lastSession(), key = supabase.auth.storageKey
+  localStorage.removeItem(key)
+  if (last) await atMost(4000, supabase.auth.admin.signOut(last.access_token, 'global'))
+  // With nothing kept this tells the page, and his other tabs, and no more.
+  await atMost(1000, supabase.auth.signOut())
+  localStorage.removeItem(key)
   forgetKept()
 }
 

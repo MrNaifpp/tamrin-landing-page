@@ -26,7 +26,7 @@ export function AppSettingsScreen({ session }) {
   const [pushBusy, setPushBusy] = useState(false)
   const [buzz, setBuzz] = useState(hapticsOn)
   const [asks, setAsks] = useState(null)
-  const [deleting, setDeleting] = useState(false)
+  const [leaving, setLeaving] = useState(null) // which of the two ways out he is on
   const [refused, setRefused] = useState(null)
   const [toast, setToast] = useState(null)
   const install = useInstall()
@@ -51,18 +51,19 @@ export function AppSettingsScreen({ session }) {
 
   const home = () => { location.href = href({ name: 'home' }) }
   async function logOut() {
+    setLeaving('out')
     await forgetPictures(user).catch(() => {})
     await signOut()
     home()
   }
   async function remove() {
-    setDeleting(true)
+    setLeaving('deleted')
     setRefused(null)
     try {
       await deleteAccount()
     } catch (failure) {
       setRefused(failure.message)
-      setDeleting(false)
+      setLeaving(null)
       return
     }
     // The portraits made for his card outlive its saving, so they go with the
@@ -126,9 +127,11 @@ export function AppSettingsScreen({ session }) {
           </section>
 
           <section class="ways-out">
-            <button class="way-out" disabled=${deleting} onClick=${() => setAsks('leave')}><${Icon.exit} /> تسجيل الخروج</button>
-            <button class="way-out is-danger" disabled=${deleting} onClick=${() => setAsks('delete')}>
-              ${deleting ? html`<span class="card-spin"></span> جارٍ الحذف…` : html`<${Icon.trash} /> حذف الحساب`}
+            <button class="way-out" disabled=${leaving} onClick=${() => setAsks('leave')}>
+              ${leaving === 'out' ? html`<span class="card-spin"></span> جارٍ الخروج…` : html`<${Icon.exit} /> تسجيل الخروج`}
+            </button>
+            <button class="way-out is-danger" disabled=${leaving} onClick=${() => setAsks('delete')}>
+              ${leaving === 'deleted' ? html`<span class="card-spin"></span> جارٍ الحذف…` : html`<${Icon.trash} /> حذف الحساب`}
             </button>
             ${refused && html`<div class="notice notice-error" role="alert">${refused}</div>`}
             <p class="rows-note">حذف الحساب نهائي ولا يمكن استرجاع بياناتك بعده.</p>
@@ -137,7 +140,7 @@ export function AppSettingsScreen({ session }) {
       </div>
 
       ${asks === 'leave' && html`<${ConfirmSheet} tone="auto" title="تسجيل الخروج؟" message="بطاقتك وبياناتك محفوظة، وتلقاها لما ترجع."
-                                   confirm="تسجيل الخروج" onConfirm=${logOut} onClose=${() => setAsks(null)} />`}
+                                   confirm="تسجيل الخروج" onConfirm=${() => { setAsks(null); logOut() }} onClose=${() => setAsks(null)} />`}
       ${asks === 'delete' && html`<${ConfirmSheet} tone="auto" title="حذف الحساب نهائيًا؟"
                                    message="سيُحذف حسابك وكل بياناتك: تمارينك، مواعيدك، تسجيلاتك ومدفوعاتك. لا يمكن التراجع عن هذا الإجراء."
                                    confirm="حذف الحساب" onConfirm=${() => { setAsks(null); remove() }} onClose=${() => setAsks(null)} />`}
