@@ -261,14 +261,14 @@ img { display: block; }
     rgba(0, 0, 0, 0.08) calc(var(--header-h) * 0.58),
     rgba(0, 0, 0, 0.34) calc(var(--header-h) * 0.74),
     rgba(0, 0, 0, 0.76) calc(var(--header-h) * 0.88),
-    #000 var(--header-h));
+    #000 var(--header-h), #000 calc(100% - var(--melt, 0px)), transparent calc(100% - var(--melt, 0px) * 0.2));
   mask-image: linear-gradient(to bottom,
     transparent 0,
     transparent calc(var(--header-h) * 0.40),
     rgba(0, 0, 0, 0.08) calc(var(--header-h) * 0.58),
     rgba(0, 0, 0, 0.34) calc(var(--header-h) * 0.74),
     rgba(0, 0, 0, 0.76) calc(var(--header-h) * 0.88),
-    #000 var(--header-h));
+    #000 var(--header-h), #000 calc(100% - var(--melt, 0px)), transparent calc(100% - var(--melt, 0px) * 0.2));
 }
 
 /* ShelfBottomScrim: a very light dissolve under the stack, to the bottom edge. */
@@ -342,6 +342,8 @@ img { display: block; }
 /* A computer's header has the room, and the posters reach the foot. */
 .home.is-side .call { top: 24px; bottom: auto; inset-inline: 210px; }
 .home.is-side .call button { animation-name: call-down; }
+/* Home comes back with it in place. */
+.home .call.is-back button { animation: none; }
 @keyframes call-down { from { opacity: 0; transform: translateY(-22px) scale(0.97); } }
 @keyframes call-in { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
 
@@ -1095,6 +1097,39 @@ button.choice:active { transform: scale(0.98); }
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) { .toast { top: 92px; } }
 @keyframes toast-in { from { transform: translateY(-14px); opacity: 0; } }
 
+/* ── The browser's own bars (chrome.js) ───────────────────────────────── */
+
+.bar-tail { position: absolute; top: 0; inset-inline: 0; height: 72px; background: var(--edge); -webkit-mask-image: linear-gradient(#000 7px, transparent); mask-image: linear-gradient(#000 7px, transparent); transition: background-color 0.6s; pointer-events: none; }
+.bar-tail.is-foot { top: auto; bottom: 0; transform: scaleY(-1); }
+:is(.home-backdrop, .team-ground) .bar-tail { z-index: 1; }
+.bar-tail.is-front { z-index: 2; }
+/* This one scrolls inside itself: what it holds melts into the bars too. */
+.lineup-page > .bar-tail { position: fixed; z-index: 1; max-width: inherit; margin: 0 auto; }
+.lineup-page > .bar-tail.is-foot { height: 48px; }
+/* These paint their own ground, and everything else in them stands on it. */
+.card-page, .invite-page { isolation: isolate; }
+:is(.card-page, .invite-page) > .bar-tail { z-index: -1; }
+@media (min-width: 760px), (display-mode: standalone) { .bar-tail { display: none; } }
+
+/* What only Safari on a phone reads, so only it is given any. */
+.bar-edge, .bar-tail.is-foot { display: none; }
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 759px) and (not (display-mode: standalone)) {
+    .bar-edge { display: block; position: fixed; inset-inline: 0; z-index: 49; height: 7px; background: var(--edge); pointer-events: none; }
+    .bar-edge.is-top { top: 0; }
+    .bar-edge.is-foot { bottom: 0; }
+    .bar-edge.is-over, .bar-edge.is-veil { z-index: 50; }
+    /* Over the sheet that gives its colour: one as tall as the screen is not seen. */
+    .bar-edge.is-veil.is-foot { z-index: 52; }
+    .bar-edge.is-high.is-high { z-index: 60; }
+    .bar-tail.is-foot { display: block; }
+    /* A card on its way under the toolbar melts into it. */
+    .shelf-mask { --melt: 42px; }
+  }
+}
+
+.keyboard-stand { position: fixed; top: 40%; left: 50%; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
+
 /* ── Sheets ───────────────────────────────────────────────────────────── */
 
 .sheet-scrim {
@@ -1112,21 +1147,36 @@ button.choice:active { transform: scale(0.98); }
   max-width: var(--shell);
   margin: 0 auto;
   border-radius: 40px 40px 0 0;
-  padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
-  max-height: calc(92dvh - var(--keyboard, 0px));
+  padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+  max-height: calc(92dvh - var(--keyboard, 0px) - var(--above, 0px));
   overflow-y: auto;
-  transition: bottom 0.28s var(--smooth), opacity 0.24s var(--smooth), transform 0.32s var(--smooth);
+  background: var(--surface);
+  /* What it stands on behind the phone's keyboard is more of itself. */
+  box-shadow: 0 calc(var(--keyboard, 0px) / 2) var(--surface), 0 var(--keyboard, 0px) var(--surface);
+  transition: bottom 0.28s var(--smooth), max-height 0.28s var(--smooth), box-shadow 0.28s var(--smooth), opacity 0.24s var(--smooth), transform 0.32s var(--smooth);
   animation: sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sheet { outline: none; overscroll-behavior: contain; }
-.sheet-top { touch-action: none; }
-.sheet-tall { display: flex; flex-direction: column; height: calc(92dvh - var(--keyboard, 0px)); overflow: hidden; padding-bottom: 0; }
+/* What it holds passes under its bar. */
+.sheet-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: none;
+  margin: 0 -20px;
+  padding: 8px 20px 10px;
+  background: linear-gradient(var(--surface) calc(100% - 12px), transparent);
+  touch-action: none;
+}
+.sheet-top .sheet-bar { margin-bottom: 0; }
+.sheet-tall { display: flex; flex-direction: column; height: calc(92dvh - var(--keyboard, 0px) - var(--above, 0px)); overflow: hidden; padding-bottom: 0; }
 /* The one a later sheet has taken the place of. */
 .sheet[data-under] { opacity: 0; transform: translateY(32px) scale(0.97); pointer-events: none; }
 .sheet[data-under].is-closing { visibility: hidden; }
 .sheet-scrim[data-clear] { background: none; }
-.sheet-dark { background: var(--sheet-dark); color: #fff; }
-.sheet-light { background: var(--sheet-light); color: var(--ink); }
+.sheet-dark { --surface: var(--sheet-dark); color: #fff; }
+.sheet-light { --surface: var(--sheet-light); color: var(--ink); }
+.sheet-auto { --surface: var(--ground); }
 @keyframes fade { from { opacity: 0; } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes panel-in { from { transform: translateY(14px) scale(0.97); opacity: 0; } }
@@ -1140,11 +1190,12 @@ button.choice:active { transform: scale(0.98); }
     height: fit-content;
     max-height: min(88dvh, 820px);
     border-radius: 34px;
-    padding: 12px 22px 22px;
+    padding: 0 22px 22px;
     box-shadow: 0 24px 90px rgba(0, 0, 0, 0.4);
     animation: panel-in 0.34s var(--smooth);
   }
   .sheet-tall { height: min(88dvh, 680px); padding-bottom: 0; }
+  .sheet-top { margin: 0 -22px; padding: 12px 22px 10px; }
   .sheet.is-closing { animation: panel-out 0.2s var(--smooth) both; }
   .sheet-grabber { display: none; }
 }
@@ -1646,8 +1697,8 @@ button.choice:active { transform: scale(0.98); }
 .search-field input::placeholder { color: var(--muted); }
 .search-field button { flex: none; width: 36px; height: 36px; margin-inline-end: -10px; padding: 0; display: grid; place-items: center; color: var(--muted); }
 .search-field svg { flex: none; }
-.places-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 14px -20px 0; padding: 0 20px 20px; }
-.places-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: min(100%, 320px); text-align: center; }
+.places-body { container-type: size; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 14px -20px 0; padding: 0 20px 20px; }
+.places-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: min(100cqh - 20px, 320px); text-align: center; }
 .places-empty svg { width: 46px; height: 46px; color: var(--muted); }
 .places-empty svg * { stroke-width: 1.3; }
 .places-empty h3 { margin: 6px 0 0; font-size: 20px; font-weight: 700; }
@@ -1727,6 +1778,7 @@ button.choice:active { transform: scale(0.98); }
 /* ── A date's group (ExerciseDetailsOverlayPage) ───────────────────────── */
 
 .team { position: relative; min-height: 100dvh; background: #161616; }
+.team:has(> .team-ground), .app:has(> .team > .team-ground) { background: none; }
 .app.is-team { overflow: clip; }
 /* The date's own picture, far behind: in the app this page lies over it. */
 .team-ground { position: sticky; top: 0; height: 100lvh; margin-bottom: -100lvh; overflow: hidden; pointer-events: none; }
@@ -1852,11 +1904,21 @@ button.choice:active { transform: scale(0.98); }
   to { transform: translateX(-24%); opacity: 0.4; }
 }
 
+/* While one turns into the other Safari's bars have only the page's own colour
+   to go by (chrome.js), so it is that of the top, and a screen that stands
+   straight on it has its own. */
+:root[data-nav] .app.is-event { background: var(--bar); }
+@supports (-webkit-touch-callout: none) {
+  :root[data-nav], :root[data-nav] body { background-color: var(--bar-top) !important; }
+}
+
 /* A card of Home grows into its page, and the page goes back into its card:
    the app's zoom. The whole of each is one picture, clipped to the card's
    corners on the way; the incoming one comes up over the other. What is under
    them steps back a little. */
-:root[data-nav$='zoom'] .app.is-event { height: 100dvh; overflow: clip; view-transition-name: event-page; }
+/* It is a little taller than the screen, for the spring to have something to
+   show as it goes past its end. */
+:root[data-nav$='zoom'] .app.is-event { height: calc(100dvh + 32px); overflow: clip; view-transition-name: event-page; }
 :root[data-nav$='zoom'] .is-zoomed { view-transition-name: event-page; }
 /* A page read half way down leaves from where it was being read. */
 :root[data-nav='unzoom'] .event { transform: translateY(calc(-1 * var(--scrolled, 0px))); }
@@ -1949,6 +2011,12 @@ button.choice:active { transform: scale(0.98); }
 @keyframes change-in {
   from { opacity: 0; transform: translateY(4px); }
 }
+
+/* What was on Home already does not arrive again when he comes back to it. And
+   in the stack a card only fades in: one that rose would be taken for where the
+   stack rests. */
+.shelf-body.is-back .enter { animation: none; }
+.poster-scroll .poster.enter { animation-name: enter-fade; }
 
 /* The artwork behind Home cross-fades when the card in front changes, over
    the half second the app gives it: the incoming picture fades in on top of
@@ -2118,6 +2186,8 @@ button.choice:active { transform: scale(0.98); }
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
 }
+/* What has scrolled under it is out of focus by the time it meets the title. */
+.lineup-page-bar::before { content: ''; position: absolute; inset: 0 calc(50% - 50vw) -8px; z-index: -1; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); pointer-events: none; }
 .lineup-page-bar h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .lineup-page-body { position: relative; padding: 8px 20px 40px; display: flex; flex-direction: column; gap: 14px; }
 button.team-card-head { width: 100%; text-align: start; color: inherit; }
@@ -2449,7 +2519,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
     linear-gradient(rgb(163, 163, 163), rgb(87, 87, 87) 22%, rgb(24, 24, 24) 63%);
 }
 .notify .sheet-grabber { visibility: hidden; }
-.notify .sheet-top { position: absolute; inset: 0 0 auto; z-index: 1; padding: 8px 20px 0; }
+.notify .sheet-top { position: absolute; inset: 0 0 auto; z-index: 1; margin: 0; padding: 8px 20px 0; background: none; }
 .notify .sheet-bar { margin: 0; }
 .notify .sheet-bar button { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28); }
 .bell { display: block; width: 100%; flex: 1; min-height: 0; margin-top: 28px; }
@@ -2460,7 +2530,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 
 
 .sheet.thought-sheet { display: flex; flex-direction: column; min-height: min(52dvh, 440px); overflow: hidden; padding-bottom: 0; }
-.thought-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; margin: 0 -20px; padding: 2px 20px 20px; }
+.thought-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; margin: 0 -20px; padding: 2px 20px 20px; -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
 .thought-body > * { flex: none; }
 .thought-body .field-label { margin: 8px 4px 0; }
 .thought-gone { margin: auto; color: var(--muted); font-size: 16px; }
@@ -2524,7 +2594,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 @media (prefers-color-scheme: dark) { .sheet-auto.player { --ground: #1f1f1f; --raised: #2e2e2e; --well: #3d3d3d; } }
 .player { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .player.has-card { height: 92dvh; }
-.player .sheet-top { position: absolute; inset: 0 0 auto; z-index: 3; padding: 10px 20px 0; transition: opacity 0.2s var(--smooth); }
+.player .sheet-top { position: absolute; inset: 0 0 auto; z-index: 3; margin: 0; padding: 10px 20px 0; background: none; transition: opacity 0.2s var(--smooth); }
 .player-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 74px 20px calc(24px + env(safe-area-inset-bottom)); }
 .player-slot { position: relative; z-index: 1; width: min(100%, 360px); margin: 0 auto 22px; transition: transform 0.56s var(--settle); }
 .player-rest { display: flex; flex-direction: column; gap: 22px; transition: opacity 0.2s var(--smooth); }
@@ -2965,7 +3035,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 @media (hover: hover) { .award-entry:hover .award-entry-action { background: rgba(255, 255, 255, 0.19); } }
 
 /* The page over it. */
-.award { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; outline: none; background: #101010; color: #fff; }
+.award { position: fixed; inset: 0; z-index: 50; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; outline: none; background: #101010; color: #fff; }
 .award-art { position: absolute; inset: 0; overflow: hidden; background: #000; }
 .award-art img { width: 100%; height: 100%; object-fit: cover; filter: blur(26px) brightness(0.54); transform: scale(1.12); }
 /* The winner comes out over the date's own page, out of focus under him. */
@@ -3227,8 +3297,12 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .card-foot > .flow-dots { margin-bottom: 8px; }
 .flow-dots i { transition: width 0.3s var(--smooth), background-color 0.3s var(--smooth); }
 
-/* The light on its own: nothing of it is cut where the page is turned. */
-.award-light { position: relative; width: 100%; height: 100%; -webkit-mask: linear-gradient(#000, #000 calc(100% - 17px), transparent) 0 100% / 100% calc(100% + 176px) no-repeat; mask: linear-gradient(#000, #000 calc(100% - 17px), transparent) 0 100% / 100% calc(100% + 176px) no-repeat; -webkit-mask-clip: no-clip; mask-clip: no-clip; }
+/* The light on its own: nothing of it is cut where the page is turned. What
+   fades it at its foot is a box tall enough for all of it, since Safari cuts
+   a mask at the edges of whatever wears it. */
+.award-light { position: relative; width: 100%; height: 100%; }
+.award-light-fade { position: absolute; inset: -176px 0 0; -webkit-mask: linear-gradient(#000, #000 calc(100% - 17px), transparent); mask: linear-gradient(#000, #000 calc(100% - 17px), transparent); }
+.award-light-fade > div { position: absolute; inset: 176px 0 0; }
 .award-light .walkout-scene { contain: layout style; overflow: visible; }
 
 /* Three cards dealt side by side, and a vote on the middle one. */

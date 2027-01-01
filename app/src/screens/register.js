@@ -1,4 +1,4 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { getEventById, joinWaitlist, registerEventGuestOnly, registerEventGuests, registerEventSeat } from '../api.js'
 import { navigate } from '../router.js'
 import { Icon, MemberAvatar, Sheet } from '../ui.js'
@@ -111,7 +111,7 @@ export function RegisterSheet({ event, profile, destination, onChanged, onClose,
 
   const fields = useRef([])
   const [fresh, setFresh] = useState(null) // the field just added takes the keyboard
-  useEffect(() => { if (fresh != null) fields.current[fresh]?.focus() }, [fresh, guests.length])
+  useLayoutEffect(() => { if (fresh != null) fields.current[fresh]?.focus({ preventScroll: true }) }, [fresh, guests.length])
   const addGuest = () => { click(0.4); setGuests([...guests, '']); setFresh(guests.length) }
 
   const pick = () => {
@@ -176,7 +176,7 @@ export function CompanionSheet({ event, destination, onChanged, onClose, onDone 
   const [name, setName] = useState('')
   const field = useRef(null)
   const typed = name.trim()
-  useEffect(() => { if (!busy) field.current.focus({ preventScroll: true }) }, [busy])
+  useLayoutEffect(() => { if (!busy) field.current.focus({ preventScroll: true }) }, [busy])
   const submit = () => typed && send(() => registerEventGuests(event.id, [typed], priceOf(event)))
 
   return html`

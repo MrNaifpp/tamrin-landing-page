@@ -1,6 +1,7 @@
 import { html, useLayoutEffect, useRef } from '../../vendor/preact.js'
 import { PlayerCard, CARD_RATIO } from './art.js'
 import { Icon, Over, useModal } from '../ui.js'
+import { barsLeave, BarVeil } from '../chrome.js'
 import { reduceMotion, SETTLE } from '../motion.js'
 import { useLayer } from '../router.js'
 
@@ -39,6 +40,7 @@ function Zoomed({ from, card, portrait, rect, edit, onClose }) {
   const close = (then) => {
     if (leaving.current) return
     leaving.current = true
+    barsLeave()
     run(false, 560).catch(() => {}).then(() => { onClose(); then?.() })
   }
   const box = useModal(() => close())
@@ -47,6 +49,7 @@ function Zoomed({ from, card, portrait, rect, edit, onClose }) {
   return html`
     <div class="zoom" ref=${(node) => { layer.current = node; box.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="البطاقة">
       <div class="zoom-scrim zoom-around" onClick=${() => close()}></div>
+      <${BarVeil} share=${0.42} after=${140} foot high />
       <div class="zoom-stage" onClick=${() => close()}>
         <div class="zoom-card" ref=${stage} style=${`aspect-ratio:${CARD_RATIO}`}>
           <${PlayerCard} card=${card} portrait=${portrait} rect=${rect ?? undefined} />

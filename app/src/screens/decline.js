@@ -1,4 +1,4 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { declineEvent } from '../api.js'
 import { Icon, Sheet } from '../ui.js'
 import { useDismissible } from '../motion.js'
@@ -45,7 +45,7 @@ function ReasonSheet({ eventId, onChanged, onBack, onDone }) {
   const [error, setError] = useState(null)
   const words = useRef(null)
   const reason = REASONS[at]
-  useEffect(() => { if (reason.isFree) words.current?.focus({ preventScroll: true }) }, [at])
+  useLayoutEffect(() => { if (reason.isFree) words.current?.focus({ preventScroll: true }) }, [at])
 
   async function submit() {
     if (busy) return

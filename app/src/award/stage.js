@@ -337,7 +337,9 @@ export function AwardLight({ face, height, label }) {
   useLean(page, scene, lean, landed && !still, false)
   return html`
     <div class="award-light" ref=${page} role="img" aria-label=${label}>
-      <div class="walkout-scene" ref=${box} dir="ltr" aria-hidden="true" style=${`top:${-OVERHANG}px`}></div>
+      <div class="award-light-fade"><div>
+        <div class="walkout-scene" ref=${box} dir="ltr" aria-hidden="true" style=${`top:${-OVERHANG}px`}></div>
+      </div></div>
     </div>
   `
 }

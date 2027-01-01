@@ -1,11 +1,11 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { requestOtp, verifyOtp } from '../api.js'
 import { asciiDigits } from '../format.js'
 import { APP_STORE_URL } from '../config.js'
-import { useBarColor } from '../chrome.js'
+import { BarEdges, useBarColor } from '../chrome.js'
 import { useLayer } from '../router.js'
 import { withTransition } from '../motion.js'
-import { Icon, useWide } from '../ui.js'
+import { holdKeyboard, Icon, useWide } from '../ui.js'
 
 /// The app's three sign-in screens, in order: LoginOnbord, LoginView, then
 /// LoginOTPView. On a computer the first two stand side by side.
@@ -50,10 +50,11 @@ export function LoginScreen({ route, onLeave }) {
       <div class="auth ${wide ? 'is-beside' : ''}">
         ${at === 'welcome' ? html`
           ${onLeave && html`<${Layer} close=${onLeave} />`}
+          <${BarEdges} top="rgb(218, 240, 226)" />
           ${hero}
           <div class="auth-foot">
             <p>${bound ?? 'أنشئ وسجِّل في التمارين بطريقة رائعة، وادفع أو اجمع القطة بسهولة.'}</p>
-            <button class="auth-button" onClick=${() => go('email', 'forward')}>سجل بالبريد الالكتروني</button>
+            <button class="auth-button" onClick=${() => { holdKeyboard('email'); go('email', 'forward') }}>سجل بالبريد الالكتروني</button>
             ${viaApp}
           </div>`
         : html`
@@ -77,11 +78,12 @@ function EmailStep({ email, onEmail, bound, below, onBack, onSent }) {
   const [error, setError] = useState(null)
   const field = useRef(null)
   const isValid = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email.trim())
-  useEffect(() => { field.current?.focus({ preventScroll: true }) }, [])
+  useLayoutEffect(() => { field.current?.focus({ preventScroll: true }) }, [])
 
   async function send(event) {
     event.preventDefault()
     if (!isValid || busy) return
+    holdKeyboard('numeric')
     setBusy(true)
     setError(null)
     try {
@@ -89,6 +91,7 @@ function EmailStep({ email, onEmail, bound, below, onBack, onSent }) {
       onSent()
     } catch (failure) {
       setError(failure.message)
+      field.current?.focus({ preventScroll: true })
     }
     setBusy(false)
   }
@@ -120,7 +123,7 @@ function CodeStep({ email, onBack }) {
   const [left, setLeft] = useState(AGAIN)
   const [resent, setResent] = useState(false)
   const field = useRef(null), live = useRef(true)
-  useEffect(() => { field.current?.focus({ preventScroll: true }); return () => { live.current = false } }, [])
+  useLayoutEffect(() => { field.current?.focus({ preventScroll: true }); return () => { live.current = false } }, [])
   useEffect(() => {
     if (left <= 0) return
     const timer = setTimeout(() => setLeft(left - 1), 1000)

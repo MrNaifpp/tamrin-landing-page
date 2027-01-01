@@ -1,4 +1,5 @@
 import { html } from '../vendor/preact.js'
+import { MistEdges } from './chrome.js'
 
 /// A page standing as one step of a longer flow (FlowStep.swift): which step it
 /// is and what happens at the end of it. `step` is { number, count, isOptional,
@@ -11,6 +12,13 @@ export const FlowDots = ({ step }) => step.count > 1 && html`
   <div class="flow-dots" role="img" aria-label=${`الخطوة ${step.number} من ${step.count}`}>
     ${Array.from({ length: step.count }, (_, i) => html`<i key=${i} class=${i + 1 === step.number ? 'is-on' : ''}></i>`)}
   </div>
+`
+
+/// What every one of these steps stands on: the page it came over, far out of
+/// focus.
+export const FlowGround = () => html`
+  <div class="flow-ground"></div>
+  <${MistEdges} shares=${[0.48, 0.24]} />
 `
 
 export const FlowLater = ({ onClick, children = 'بعدين' }) => html`<button class="flow-later" onClick=${onClick}>${children}</button>`

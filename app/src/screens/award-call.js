@@ -26,11 +26,17 @@ function callOf(award, me) {
 /// A vote runs out, a result waits.
 const ORDER = { open: 0, nomination: 1, closed: 2 }
 
+/// What was last answered, and to whom: Home comes back with it in place, and
+/// asks again. A vote cast since has made it old.
+let known = null
+window.addEventListener('tamrin:award', () => { known = null })
+
 export function AwardCall({ me, hidden }) {
-  const [awards, setAwards] = useState([])
+  const [isBack] = useState(known?.me === me)
+  const [awards, setAwards] = useState(isBack ? known.list : [])
   useEffect(() => {
     let live = true
-    const read = () => getMyMatchAwards().then((list) => { if (live) setAwards(list ?? []) }, () => {})
+    const read = () => getMyMatchAwards().then((list) => { known = { me, list: list ?? [] }; if (live) setAwards(known.list) }, () => {})
     const back = () => { if (document.visibilityState === 'visible') read() }
     read()
     document.addEventListener('visibilitychange', back)
@@ -39,14 +45,14 @@ export function AwardCall({ me, hidden }) {
   }, [])
   const [award, call] = awards.map((each) => [each, callOf(each, me)]).filter(([, found]) => found)
     .sort(([a], [b]) => ORDER[a.status] - ORDER[b.status])[0] ?? []
-  return call && !hidden && html`<${Call} key=${award.eventId + award.status} award=${award} call=${call} />`
+  return call && !hidden && html`<${Call} key=${award.eventId + award.status} award=${award} call=${call} isBack=${isBack} />`
 }
 
-function Call({ award, call: [title, detail] }) {
+function Call({ award, call: [title, detail], isBack }) {
   const now = useClock()
   if (award.status === 'open' && new Date(award.closesAt).getTime() <= now) return null
   return html`
-    <div class="call">
+    <div class="call ${isBack ? 'is-back' : ''}">
       <button onClick=${() => { click(); navigate({ name: 'event', eventId: award.eventId, entry: 'award' }) }}>
         <${Icon.trophy} />
         <span><strong>${title}</strong><small><span>${award.title}</span>${detail && html`<span>${detail(now)}</span>`}</small></span>

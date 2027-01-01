@@ -17,10 +17,11 @@ function turnSwitch() {
   if (!label) {
     label = document.createElement('label')
     label.setAttribute('aria-hidden', 'true')
-    label.style.cssText = 'position:fixed;inset-inline-start:-99px;width:1px;height:1px;opacity:0;pointer-events:none'
+    // Turned, not shown: one that is on the page takes the focus as it turns,
+    // and with it the keyboard of whoever is typing.
+    label.style.display = 'none'
     const input = document.createElement('input')
     input.type = 'checkbox'
-    input.tabIndex = -1
     input.setAttribute('switch', '')
     label.append(input)
     document.body.append(label)

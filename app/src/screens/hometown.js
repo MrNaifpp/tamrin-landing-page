@@ -1,4 +1,4 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { findPlaces, searchMap, warmPlaces } from '../places.js'
 import { Icon, Sheet } from '../ui.js'
 import { useDismissible } from '../motion.js'
@@ -16,7 +16,7 @@ export function HometownSheet({ place, onPick, onRemove, onClose }) {
   const input = useRef(null), list = useRef(null)
   const typed = query.trim()
 
-  useEffect(() => { warmPlaces(); input.current.focus({ preventScroll: true }) }, [])
+  useLayoutEffect(() => { warmPlaces(); input.current.focus({ preventScroll: true }) }, [])
   useEffect(() => {
     let live = true
     setAt(0)
@@ -60,7 +60,7 @@ export function HometownSheet({ place, onPick, onRemove, onClose }) {
                aria-activedescendant=${count ? `place-${at}` : undefined} aria-label="اسم القرية أو المحافظة أو المدينة"
                placeholder="اسم القرية أو المحافظة أو المدينة" value=${query}
                onInput=${(event) => setQuery(event.target.value)} onKeyDown=${key} />
-        ${query && html`<button type="button" onClick=${() => { setQuery(''); input.current.focus() }} aria-label="امسح"><${Icon.xmarkCircle} /></button>`}
+        ${query && html`<button type="button" onClick=${() => { setQuery(''); input.current.focus({ preventScroll: true }) }} aria-label="امسح"><${Icon.xmarkCircle} /></button>`}
       </label>
 
       <div class="places-body">

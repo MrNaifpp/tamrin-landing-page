@@ -2,7 +2,7 @@ import { html, useCallback, useEffect, useState } from '../../vendor/preact.js'
 import { getWorkspace, getWorkspaceEvents, getEventById, leaveWorkspace } from '../api.js'
 import { goBack, goHome } from '../router.js'
 import { done, FitLine, Icon, Menu, RowCard, Toast, sportOf, useWide } from '../ui.js'
-import { useBarColor } from '../chrome.js'
+import { ArtEdges, useBarColor } from '../chrome.js'
 import { parseDate, arabicDay, arabicTime, cleanAmount, counted, isPast, NOUNS } from '../format.js'
 import { DirectionsMenu, hasDirections } from '../directions.js'
 import { artOf, smallArt } from '../session-art.js'
@@ -47,7 +47,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
   const group = detail?.workspace ?? known?.workspaces.find(({ id }) => id === workspaceId) ?? null
   const isOwner = group?.owner_id === userId
   const art = plan && group ? artOf(plan, sportOf(group), { over: isPast(plan) }) : null
-  useBarColor(art ? { art, dim: 0.34 } : '.team')
+  useBarColor(art ? { art, dim: 0.31, end: 'foot' } : '.team')
 
   const members = [...(detail?.members ?? [])].sort((a, b) => {
     if (a.is_owner !== b.is_owner) return a.is_owner ? -1 : 1
@@ -83,7 +83,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
   return html`
     <div class="app is-wide is-team">
       <div class="team ${wide ? 'is-beside' : ''}">
-        ${art && html`<div class="team-ground"><img src=${smallArt(art)} alt="" /></div>`}
+        ${art && html`<div class="team-ground"><img src=${smallArt(art)} alt="" /><${ArtEdges} art=${art} dim=${[0.31]} /></div>`}
         <header class="team-bar">
           <button class="glass-circle" onClick=${() => goBack()} aria-label="إغلاق تفاصيل التمرين" title="إغلاق"><${Icon.close} /></button>
           <h2 class="truncate">تفاصيل التمرين</h2>

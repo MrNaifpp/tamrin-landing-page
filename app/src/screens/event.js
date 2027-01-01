@@ -20,7 +20,7 @@ import { PlayerSheet } from './player.js'
 import { ConfirmSheet } from './confirm.js'
 import { NotifySheet } from './notify.js'
 import { shouldOfferNow } from '../push.js'
-import { useBarColor } from '../chrome.js'
+import { ArtEdges, useBarColor } from '../chrome.js'
 import { artOf, smallArt } from '../session-art.js'
 import { knownEvent, place } from '../feed.js'
 import { useLineupTalk } from '../talk.js'
@@ -487,6 +487,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
             <div class="event-art"><img class="fade-img" ref=${fadeInImage} src=${art} alt="" /></div>
             <div class="event-art-blur"><img class="fade-img" ref=${fadeInImage} src=${smallArt(art)} alt="" /></div>
             <div class="event-shade"></div>
+            <${ArtEdges} art=${art} dim=${[0.68]} gone=${scrolled} />
           </div>
           <div class="event-scroll">
             ${bar}

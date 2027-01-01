@@ -7,6 +7,7 @@ import { POSITION_TINTS } from '../sports.js'
 import { click } from '../haptics.js'
 import { topReaction } from '../talk.js'
 import { TalkSection, Thought, ThoughtComposer, ThoughtSheet } from './lineup-talk.js'
+import { ArtEdges, barsLeave } from '../chrome.js'
 
 // The published split, as a player sees it (Lineup.swift, LineupPitchView.swift,
 // LineupTeamPage.swift). Read-only: building, trading and publishing are the
@@ -184,7 +185,7 @@ function LineupPage({ lineup, sport, art, initial, wide, from, me, isOwner, canW
       ])
     }).filter(Boolean)
     const calm = { duration: opening ? 420 : 240, easing: 'ease', fill: 'both' }
-    runs.push(play(page.current.querySelector('.lineup-page-art'), [{ opacity: 0 }, { opacity: 1 }], calm))
+    for (const each of page.current.querySelectorAll('.lineup-page-art, .bar-tail')) runs.push(play(each, [{ opacity: 0 }, { opacity: 1 }], calm))
     for (const each of page.current.querySelectorAll('[data-rest]')) {
       runs.push(play(each, [{ opacity: 0, filter: 'blur(10px)', transform: quiet ? 'none' : 'translateY(18px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
         { ...calm, delay: opening ? 90 : 0 }))
@@ -201,6 +202,7 @@ function LineupPage({ lineup, sport, art, initial, wide, from, me, isOwner, canW
   const close = () => {
     if (leaving.current) return
     leaving.current = true
+    barsLeave()
     fly(false).then(onClose)
   }
   const box = useModal(close)
@@ -222,6 +224,7 @@ function LineupPage({ lineup, sport, art, initial, wide, from, me, isOwner, canW
   return html`
     <div class="lineup-page ${wide ? 'is-wide' : ''}" ref=${(node) => { page.current = node; box.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="التشكيلة">
       <div class="lineup-page-art"><img src=${art} alt="" /></div>
+      <${ArtEdges} art=${art} dim=${[0.54, 0.54]} over />
       <div class="lineup-page-bar" data-rest>
         <button class="glass-circle" onClick=${close} aria-label="إغلاق"><${Icon.close} /></button>
         <h2>التشكيلة</h2>

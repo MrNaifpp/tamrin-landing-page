@@ -1,7 +1,7 @@
 import { html, useEffect, useState } from '../../vendor/preact.js'
 import { navigate } from '../router.js'
 import { done, Spinner, Icon } from '../ui.js'
-import { useBarColor } from '../chrome.js'
+import { BarEdges, useBarColor } from '../chrome.js'
 import { counted, NOUNS } from '../format.js'
 import { forgetFeed, place } from '../feed.js'
 import { useInvite } from '../invite.js'
@@ -49,6 +49,7 @@ export function JoinScreen({ code, session, onSignIn }) {
     return html`
       <div class="app is-wide">
         <div class="invite-page">
+          <${BarEdges} foot="rgb(26, 77, 59)" />
           ${!invite.error ? html`<${Spinner} />` : html`
             <div class="invite-main enter">
               <span class="invite-mark"><${Icon.link} /></span>
@@ -68,6 +69,7 @@ export function JoinScreen({ code, session, onSignIn }) {
   return html`
     <div class="app is-wide">
       <div class="invite-page">
+        <${BarEdges} foot="rgb(26, 77, 59)" />
         <div class="invite-main enter">
           ${preview.id ? html`<${GroupBadge} id=${preview.id} name=${preview.name} />` : html`<span class="invite-mark"><${Icon.link} /></span>`}
           <h1>${preview.name}</h1>

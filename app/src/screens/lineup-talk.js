@@ -1,4 +1,4 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { Icon, MemberAvatar, Sheet } from '../ui.js'
 import { useDismissible } from '../motion.js'
 import { firstName, parseDate, relativeTo } from '../format.js'
@@ -90,7 +90,7 @@ export function ThoughtComposer({ existing, onSave, onClose }) {
   const [error, setError] = useState(null)
   const input = useRef(null)
   const typed = text.trim()
-  useEffect(() => { input.current.focus({ preventScroll: true }) }, [])
+  useLayoutEffect(() => { input.current.focus({ preventScroll: true }) }, [])
 
   async function save(body) {
     if (busy || (body !== null && (!body || body === existing))) return

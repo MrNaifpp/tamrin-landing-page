@@ -41,7 +41,12 @@ export function withTransition(direction, change) {
   // normal outcome, not an error, so each is caught rather than left to
   // surface as an unhandled rejection.
   const done = () => { delete root.dataset.nav; root.style.removeProperty('--scrolled') }
-  transition.ready?.catch(() => {})
+  // Safari can hold the last frame a quarter of a second more, and no tap is
+  // heard until it lets go.
+  transition.ready?.then(() => {
+    const all = document.getAnimations().filter(({ effect }) => effect?.pseudoElement?.startsWith('::view-transition'))
+    if (all.length) Promise.allSettled(all.map(({ finished }) => finished)).then(() => transition.skipTransition())
+  }).catch(() => {})
   transition.updateCallbackDone?.catch(() => {})
   transition.finished.then(done, done)
 }

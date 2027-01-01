@@ -5,7 +5,8 @@ import { useWornCard } from '../card/worn.js'
 import { AwardLight } from '../award/stage.js'
 import { overallFor } from '../sports.js'
 import { useMine } from '../mine.js'
-import { FlowDots, FlowLater } from '../flow.js'
+import { barsLeave } from '../chrome.js'
+import { FlowDots, FlowGround, FlowLater } from '../flow.js'
 import { Icon, Over, useModal } from '../ui.js'
 import { reduceMotion, SETTLE } from '../motion.js'
 import { navigate, useLayer } from '../router.js'
@@ -72,6 +73,7 @@ function Pages({ session, profile, onDone }) {
     leaving.current = true
     markCardAnnouncementSeen()
     if (reduceMotion()) { onDone(); return }
+    barsLeave()
     box.current.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(26px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' })
       .finished.catch(() => {}).then(onDone)
   }
@@ -121,7 +123,7 @@ function Pages({ session, profile, onDone }) {
   }
   return html`
     <div class="flow" ref=${(node) => { box.current = node; modal.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="ميزة جديدة: رجل المباراة">
-      <div class="flow-ground"></div>
+      <${FlowGround} />
       <div class="card-page flow-page">
         <header class="card-bar is-step">
           <span></span><span></span>

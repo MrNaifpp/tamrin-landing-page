@@ -1,8 +1,9 @@
 import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
-import { Icon, MemberAvatar, Sheet } from '../ui.js'
+import { Icon, keyboardOver, MemberAvatar, Sheet } from '../ui.js'
 import { counted, firstName } from '../format.js'
 import { CHEERS, NOTE_MAX, OFFERED } from '../award.js'
 import { EmojiSheet, ReactionButton } from '../emoji.js'
+import { BarVeil } from '../chrome.js'
 
 /// Under the winner's card (MatchAwardCheersView.swift): who has cheered, a
 /// field to write to him in, and an emoji beside it. One cheer for each person:
@@ -20,13 +21,14 @@ function topEmoji(cheers) {
   return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([emoji]) => emoji)
 }
 
-/// How much of the window the phone's keyboard has taken.
-function useKeyboard(active) {
+/// How much of the page the phone's keyboard has taken.
+function useKeyboard(active, inside) {
   const [height, setHeight] = useState(0)
   useEffect(() => {
     const view = window.visualViewport
     if (!active || !view) { setHeight(0); return }
-    const read = () => setHeight(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)))
+    const box = inside.current.closest('.award')
+    const read = () => setHeight(keyboardOver(box)[0])
     read()
     view.addEventListener('resize', read)
     view.addEventListener('scroll', read)
@@ -47,7 +49,7 @@ export function Cheers({ model, me, onCover }) {
   const [picking, setPicking] = useState(false)
   const [sheet, setSheet] = useState(null) // all | emoji
   const field = useRef(null)
-  const keyboard = useKeyboard(writing)
+  const keyboard = useKeyboard(writing, field)
   const draft = text.trim().replace(/\s+/g, ' ')
   const left = NOTE_MAX - [...text].length
 
@@ -86,12 +88,16 @@ export function Cheers({ model, me, onCover }) {
     // What did not go out stays written, with why in the row above.
     if (!failure) write('')
   }
+  // The button goes as it is pressed, and what is left of the press belongs to
+  // the field around it: that would take the focus back, and the keyboard.
+  const press = (event) => { event.preventDefault(); send() }
   const action = sending ? 'wait' : !draft ? (writing && sent ? 'delete' : null) : draft === sent ? null : 'send'
 
   const noted = cheers.find(({ note }) => note)
   const away = writing || picking
   return html`
-    ${away && html`<button class="award-veil ${writing ? 'is-deep' : ''}" aria-label="إغلاق" onPointerDown=${(event) => { event.preventDefault(); field.current?.blur(); setPicking(false) }}></button>`}
+    ${away && html`<button class="award-veil ${writing ? 'is-deep' : ''}" aria-label="إغلاق" onPointerDown=${(event) => { event.preventDefault(); field.current?.blur(); setPicking(false) }}></button>
+      <${BarVeil} share=${writing ? 0.5 : 0.7} after=${200} foot />`}
     <footer class="award-foot award-cheers" style=${keyboard ? `transform:translateY(${-keyboard}px)` : ''}><div>
       ${model.error
         ? html`<p class="cheer-failure" role="alert">${model.error}</p>`
@@ -116,7 +122,7 @@ export function Cheers({ model, me, onCover }) {
             ${action === 'wait' && html`<span class="spinner spinner-small"></span>`}
             ${(action === 'send' || action === 'delete') && html`
               <button class="cheer-send ${action === 'delete' ? 'is-delete' : ''}" key=${action} aria-label=${action === 'delete' ? 'حذف تهنئتي' : 'إرسال التهنئة'}
-                      onPointerDown=${(event) => event.preventDefault()} onClick=${send}><${action === 'delete' ? Icon.trash : Icon.arrowUp} /></button>`}
+                      onPointerDown=${(event) => event.preventDefault()} onClick=${press}><${action === 'delete' ? Icon.trash : Icon.arrowUp} /></button>`}
           </label>
           <${ReactionButton} mine=${award.myCheer?.emoji ?? null} ready=${CHEERS} open=${picking} disabled=${model.saving}
             onOpen=${(open) => { if (open) field.current?.blur(); setPicking(open) }}

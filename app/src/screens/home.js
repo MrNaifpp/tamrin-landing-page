@@ -14,7 +14,7 @@ import { inviteCode, useInvite } from '../invite.js'
 import { GroupBadge } from './join.js'
 import { APP_STORE_URL } from '../config.js'
 import { RatingOnboarding, shouldShowRatingOnboarding } from './rating.js'
-import { useBarColor } from '../chrome.js'
+import { ArtEdges, BarEdges, useBarColor } from '../chrome.js'
 import { click } from '../haptics.js'
 import { voteWaits } from '../nominee.js'
 import { AwardCall } from './award-call.js'
@@ -42,6 +42,8 @@ export function HomeScreen({ session, profile }) {
   const [toast, setToast] = useState(() => { const left = place.toast; place.toast = null; return left })
   const [onboarding, setOnboarding] = useState(null)
   const [minute, setMinute] = useState(0)
+  // What was already here when he left is simply there when he is back.
+  const [arrives, setArrives] = useState(!feed)
   const wide = useWide()
 
   const load = useCallback(async () => {
@@ -106,6 +108,7 @@ export function HomeScreen({ session, profile }) {
     place.showsPast = !showsPast
     place.pastTop = 0
     setMonth(null)
+    setArrives(true)
     setShowsPast(!showsPast)
   }
 
@@ -170,7 +173,7 @@ export function HomeScreen({ session, profile }) {
             <button class="shelf-title" onClick=${toggle}
                     aria-label=${showsPast ? PAST : UPCOMING}
                     title=${showsPast ? 'يعرض التمارين القادمة' : 'يعرض التمارين الماضية'}>
-              <span class="blur-in" key=${showsPast}>${showsPast ? PAST : UPCOMING}</span>
+              <span class=${arrives ? 'blur-in' : ''} key=${showsPast}>${showsPast ? PAST : UPCOMING}</span>
               <span class="shelf-chev"><${Icon.upDown} /></span>
             </button>
             <span class="grow"></span>
@@ -184,7 +187,7 @@ export function HomeScreen({ session, profile }) {
           </div>
         </header>
 
-        <div class="shelf-body ${showsPast ? (over.length ? 'shelf-mask' : '') : upcoming.length ? 'shelf-mask' : ''} enter-fade" key=${showsPast}>
+        <div class="shelf-body ${showsPast ? (over.length ? 'shelf-mask' : '') : upcoming.length ? 'shelf-mask' : ''} ${arrives ? 'enter-fade' : 'is-back'}" key=${showsPast}>
           ${showsPast
             ? html`<${PastArchive} past=${past} events=${over} artFor=${artFor} onOpen=${openEvent} onMonth=${setMonth} />`
             : upcoming.length === 0
@@ -221,6 +224,9 @@ function Backdrop({ art }) {
   return html`
     <div class="home-backdrop ${layers.length ? '' : 'is-bare'}">
       ${layers.map((src, i) => html`<img key=${src} src=${src} alt="" class=${i === layers.length - 1 && i > 0 ? 'is-front' : ''} />`)}
+      ${layers.length
+        ? html`<${ArtEdges} art=${layers.at(-1)} dim=${[0.48, 0.43]} />`
+        : html`<${BarEdges} top="rgb(46, 46, 48)" foot="rgb(69, 59, 38)" />`}
     </div>
   `
 }

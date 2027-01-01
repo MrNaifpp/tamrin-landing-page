@@ -13,6 +13,7 @@ import { WinnerStage } from '../award/stage.js'
 import { walkoutPlace, warmMap } from '../award/map.js'
 import { Cheers } from './award-cheers.js'
 import { ConfirmSheet } from './confirm.js'
+import { ArtEdges, BarEdges, barsLeave } from '../chrome.js'
 
 /// Man of the match on the date's page, and the page it opens
 /// (MatchAwardEntryView.swift, MatchAwardFlowView.swift).
@@ -101,6 +102,7 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
     if (leaving.current) return
     leaving.current = true
     if (reduceMotion()) { onClose(); return }
+    barsLeave()
     page.current.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(26px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' })
       .finished.catch(() => {}).then(onClose)
   }
@@ -147,7 +149,9 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
   return html`
     <div class="award ${wide ? 'is-wide' : ''}" data-phase=${phase} ref=${(node) => { page.current = node; box.current = node }} tabindex="-1"
          role="dialog" aria-modal="true" aria-label="رجل المباراة">
-      ${phase !== 'ballot' && html`<div class="award-art"><img src=${art} alt="" /></div>`}
+      ${phase !== 'ballot' && html`
+        <div class="award-art"><img src=${art} alt="" /></div>
+        <${ArtEdges} art=${art} dim=${phase === 'winner' ? SCENE[moment] : [0.54, 0.54]} over front=${phase === 'winner'} />`}
       <header class="award-bar">
         <button class="glass-circle" onClick=${close} aria-label="إغلاق" title="إغلاق"><${Icon.close} /></button>
         <h2 class="truncate ${winner && moment !== 'playing' ? 'is-away' : ''}">${award?.title ?? 'رجل المباراة'}</h2>
@@ -181,6 +185,10 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
     </div>
   `
 }
+
+/// How much of the picture's light the winner's scene leaves at its top and its
+/// foot: in the words, in the dark before he is lit, and once he is (reveal.dim).
+const SCENE = { playing: [0.5, 0.28], light: [0.19, 0.11], revealed: [0.36, 0.2] }
 
 const Heading = ({ title, text }) => html`
   <div class="award-heading"><${Icon.trophy} /><h1>${title}</h1><p>${text}</p></div>
@@ -374,6 +382,7 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
 
   return html`
     <div class="award-ground" aria-hidden="true">${players.map((each, i) => html`<${Ground} key=${each.id} url=${each.portraitURL} on=${i === front} />`)}</div>
+    <${BarEdges} top="rgb(97, 97, 97)" foot="rgb(62, 62, 62)" over />
     <div class="award-body is-ballot ${chosen ? 'is-chosen' : ''}">
       <h1 class="award-title">${open ? html`<span class="change" key=${Boolean(chosen)}>${chosen ? 'تصويتك' : 'صوت'}</span><small>لرجل المباراة</small>` : 'انتهى التصويت'}</h1>
       <div class="ballot" dir="ltr" ref=${row} onScroll=${onScroll}>

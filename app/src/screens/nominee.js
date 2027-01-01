@@ -10,7 +10,8 @@ import { CardAssembly } from '../card/assembly.js'
 import { useWornCard } from '../card/worn.js'
 import { borderOf, hometownColumns, hometownOf } from '../places.js'
 import { useMine } from '../mine.js'
-import { FlowDots, FlowLater } from '../flow.js'
+import { barsLeave } from '../chrome.js'
+import { FlowDots, FlowGround, FlowLater } from '../flow.js'
 import { Icon, Over, useModal } from '../ui.js'
 import { reduceMotion, SETTLE, withTransition } from '../motion.js'
 import { navigate, useLayer } from '../router.js'
@@ -66,6 +67,7 @@ function NomineeFlow({ nominee, session, profile, onProfile, onVote }) {
     leaving.current = true
     const done = () => { nominee.leave(); after?.() }
     if (reduceMotion()) { done(); return }
+    barsLeave()
     box.current.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(26px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' })
       .finished.catch(() => {}).then(done)
   }
@@ -133,7 +135,7 @@ function NomineeFlow({ nominee, session, profile, onProfile, onVote }) {
 
   return html`
     <div class="flow nominee" ref=${(node) => { box.current = node; modal.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="أنت مرشّح لرجل المباراة">
-      <div class="flow-ground"></div>
+      <${FlowGround} />
       ${page === 'opening' && html`<${Opening} key="opening" todo=${todo} released=${released} card=${card} worn=${worn} onBegin=${begin} onLeave=${() => leave()} />`}
       ${page === 'card' && html`<${PlayerCardScreen} key="card" session=${session} profile=${profile} sport=${sport} onProfile=${onProfile} step=${stepOf('card')} />`}
       ${page === 'place' && html`<${PlacePage} key="place" user=${user} profile=${profile} onProfile=${onProfile} step=${stepOf('place')} />`}

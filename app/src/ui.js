@@ -1,4 +1,5 @@
 import { html, render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
+import { BarVeil } from './chrome.js'
 import { useDismissible, reduceMotion, EXIT_MS } from './motion.js'
 import { useLayer } from './router.js'
 import { POSITION_TINTS } from './sports.js'
@@ -297,6 +298,48 @@ export function FitLine({ least = 0.7, children }) {
   return html`<strong class="truncate" ref=${line}>${children}</strong>`
 }
 
+const TYPED = 'textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=button])'
+let touchedAt = -1e4
+addEventListener('touchend', () => { touchedAt = performance.now() }, { capture: true, passive: true })
+
+/// Scrolls whatever holds the field being typed in, and never the page, until
+/// the field shows.
+function reveal(box) {
+  const field = document.activeElement
+  if (!field?.matches(TYPED) || !box?.contains(field)) return
+  let scroller = field.parentElement
+  while (scroller !== box && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement
+  const room = scroller.getBoundingClientRect(), at = field.getBoundingClientRect()
+  const bar = scroller === box ? box.querySelector('.sheet-top')?.offsetHeight ?? 0 : 0
+  const by = Math.min(Math.max(0, at.bottom + 72 - room.bottom), at.top - 16 - room.top - bar) || Math.min(0, at.top - 16 - room.top - bar)
+  if (by) scroller.scrollBy({ top: by, behavior: reduceMotion() ? 'auto' : 'smooth' })
+}
+
+/// How much the phone's keyboard hides of a box fixed to the whole window: of
+/// its foot, and of its head where the page under it had already moved up for a
+/// field of its own. Measured on the page, since a browser that moves it may
+/// count the window's height with or without the keyboard.
+export function keyboardOver(box) {
+  const view = window.visualViewport
+  if (!view || view.scale > 1.01) return [0, 0]
+  const { top, bottom } = box.getBoundingClientRect()
+  return [bottom + scrollY - view.pageTop - view.height, view.pageTop - top - scrollY].map((px) => Math.max(0, Math.round(px)))
+}
+
+/// Safari raises the phone's keyboard only for a focus given while a touch is
+/// still being answered. Where the field comes a moment after the touch, this
+/// takes the focus and holds the keyboard for it.
+export function holdKeyboard(mode) {
+  if (!matchMedia('(pointer: coarse)').matches) return
+  const stand = document.createElement('input')
+  stand.className = 'keyboard-stand'
+  stand.inputMode = mode
+  stand.onblur = () => stand.remove()
+  document.body.append(stand)
+  stand.focus({ preventScroll: true })
+  setTimeout(() => stand.remove(), 12e3)
+}
+
 /// Keeps the keyboard inside whatever is open over the page, and gives the
 /// focus back to where it was when that closes. `dismiss` is what Escape does.
 export function useModal(dismiss) {
@@ -322,11 +365,26 @@ export function useModal(dismiss) {
     }
     const node = box.current
     openBoxes.push(node)
+    // A phone slides the page behind up to show a field its keyboard would
+    // cover. What is open here makes its own room, so a field that is tapped
+    // takes the focus without that; and when the keyboard is put away by its
+    // own key, the focus stays in here.
+    const onBlur = ({ target, relatedTarget: next }) => {
+      if (next?.matches(TYPED) && node.contains(next) && performance.now() - touchedAt < 700) next.focus({ preventScroll: true })
+      else if (!next && target.matches?.(TYPED)) setTimeout(() => { if (document.activeElement === document.body && openBoxes.at(-1) === node) node.focus({ preventScroll: true }) })
+    }
+    node.addEventListener('blur', onBlur, true)
+    // What had the focus may have gone since, and then nothing is left for the
+    // field to take it from.
+    const onTouch = () => { if (document.activeElement === document.body && openBoxes.at(-1) === node) node.focus({ preventScroll: true }) }
+    node.addEventListener('touchstart', onTouch, { passive: true })
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
+      node.removeEventListener('blur', onBlur, true)
+      node.removeEventListener('touchstart', onTouch)
       openBoxes.splice(openBoxes.indexOf(node), 1)
       document.body.style.overflow = overflow
       if (before?.isConnected) before.focus?.({ preventScroll: true })
@@ -364,13 +422,17 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leave, action,
   // One that comes up over another of about its size takes its place, and they
   // leave together. Over a taller one it stands in front of it.
   const under = useRef(null)
+  const [darkens, setDarkens] = useState(false)
+  const [surface, setSurface] = useState(false)
+  const isDark = useDark()
+  useLayoutEffect(() => setSurface(getComputedStyle(box.current).backgroundColor), [isDark])
   useLayoutEffect(() => {
     const last = openSheets.at(-1), node = box.current
     openSheets.push(node)
     if (last && last.offsetHeight < node.offsetHeight + 96) {
       under.current = last
       last.dataset.under = node.previousElementSibling.dataset.clear = ''
-    }
+    } else setDarkens(true)
     return () => { openSheets.splice(openSheets.indexOf(node), 1); uncover() }
   }, [])
   const uncover = () => { if (under.current) { delete under.current.dataset.under; under.current = null } }
@@ -381,18 +443,32 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leave, action,
     return () => clearTimeout(timer)
   }, [closing])
 
-  // The phone's keyboard lifts it.
+  // The phone's keyboard lifts it, and what is being typed stays in view.
   useLayoutEffect(() => {
-    const view = window.visualViewport
-    if (!view) return
+    const view = window.visualViewport, node = box.current
+    const show = () => reveal(node)
+    node.addEventListener('focusin', show)
+    if (!view) return () => node.removeEventListener('focusin', show)
+    let taken = 0, above = 0, timer
     const read = () => {
-      const taken = view.scale > 1.01 ? 0 : Math.max(0, Math.round(innerHeight - view.height - view.offsetTop))
-      box.current?.style.setProperty('--keyboard', `${taken}px`)
+      const [foot, head] = keyboardOver(node.previousElementSibling)
+      if (foot === taken && head === above) return
+      taken = foot
+      above = head
+      node.style.setProperty('--keyboard', `${taken}px`)
+      node.style.setProperty('--above', `${above}px`)
+      clearTimeout(timer)
+      if (taken) timer = setTimeout(show, 300)
     }
     read()
     view.addEventListener('resize', read)
     view.addEventListener('scroll', read)
-    return () => { view.removeEventListener('resize', read); view.removeEventListener('scroll', read) }
+    return () => {
+      clearTimeout(timer)
+      node.removeEventListener('focusin', show)
+      view.removeEventListener('resize', read)
+      view.removeEventListener('scroll', read)
+    }
   }, [])
 
   // Holding more or less than it did, it grows or shrinks to it; and when what
@@ -447,6 +523,7 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leave, action,
   return html`
     <${Fragment}>
       <div class="sheet-scrim ${closing ? 'is-closing' : ''}" onClick=${() => dismiss()}></div>
+      <${BarVeil} share=${darkens ? 0.6 : 1} after=${120} foot=${surface} gone=${closing} />
       <div class="sheet sheet-${tone} ${tall ? 'sheet-tall' : ''} ${closing ? 'is-closing' : ''} ${extra}"
            ref=${box} tabindex="-1" role="dialog" aria-modal="true" aria-label=${title ?? ''}>
         <div class="sheet-top" onPointerDown=${onPointerDown} onPointerMove=${onPointerMove}
@@ -488,17 +565,17 @@ export function useArtTone(src) {
   return tone
 }
 
-/// A picture's mean colour as [r, g, b] and the light of its top third, read
-/// once per picture, from its small copy. Drawing straight into one pixel only
+/// A picture's mean colour as [r, g, b], the light of its top third, and the
+/// colours along its top and its foot where it fills a phone; read once per
+/// picture, from its small copy. Drawing straight into one pixel only
 /// samples a few source pixels near the middle, so it is shrunk to 32×32 and
 /// those are averaged.
 const artCache = new Map()
-function readArt(src) {
+export function readArt(src) {
   if (!artCache.has(src)) {
     artCache.set(src, new Promise((resolve, reject) => {
       const image = new Image()
-      image.decoding = 'async'
-      image.onload = () => {
+      const read = () => {
         try {
           const size = 32
           const canvas = document.createElement('canvas')
@@ -506,25 +583,29 @@ function readArt(src) {
           const context = canvas.getContext('2d', { willReadFrequently: true })
           context.imageSmoothingQuality = 'high'
           context.drawImage(image, 0, 0, size, size)
-          const mean = (rows) => {
-            const { data } = context.getImageData(0, 0, size, rows)
+          if (!context.getImageData(16, 16, 1, 1).data[3]) throw new Error('nothing was drawn')
+          const mean = (x, y, width, height) => {
+            const { data } = context.getImageData(x, y, width, height)
             const sum = [0, 0, 0]
             for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += data[i + c]
-            return sum.map((channel) => channel / (size * rows))
+            return sum.map((channel) => channel / (width * height))
           }
-          const [r, g, b] = mean(10)
-          resolve({ average: mean(size), top: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 })
+          const [r, g, b] = mean(0, 0, size, 10)
+          resolve({
+            average: mean(0, 0, size, size), top: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255,
+            head: mean(8, 1, 16, 4), foot: mean(8, size - 5, 16, 4)
+          })
         } catch (failure) {
           reject(failure)
         }
       }
-      image.onerror = reject
       image.src = src.replace(/(-small)?\.webp$/, '-small.webp')
-    }))
+      // Loaded is not yet decoded, and Safari draws nothing for one that is not.
+      image.decode().then(read, reject)
+    }).catch((failure) => { artCache.delete(src); throw failure }))
   }
   return artCache.get(src)
 }
-export const averageArtColor = (src) => readArt(src).then(({ average }) => average)
 
 // ── Menus ─────────────────────────────────────────────────────────────────
 

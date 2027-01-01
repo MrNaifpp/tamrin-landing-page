@@ -10,7 +10,7 @@ import { putUpFromCard } from '../avatar.js'
 import { useMine } from '../mine.js'
 import { RATING_SPORTS } from '../sports.js'
 import { goBack, useLeaveGuard } from '../router.js'
-import { useBarColor } from '../chrome.js'
+import { BarEdges, useBarColor } from '../chrome.js'
 import { Icon, Toast, ASSETS } from '../ui.js'
 import { reduceMotion, withTransition } from '../motion.js'
 import { success } from '../haptics.js'
@@ -307,6 +307,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
 
   return html`
     <div class="card-page ${dragging ? 'is-dragging' : ''}" data-stage=${stage} ...${drop}>
+      ${!step && html`<${BarEdges} top="rgb(91, 91, 94)" foot="rgb(79, 79, 82)" />`}
       <header class="card-bar ${step ? 'is-step' : ''}">
         ${canGoBack
           ? html`<button class="card-round" onClick=${() => move('result')} aria-label="العودة لتعديل البطاقة"><${Icon.back} /></button>`
