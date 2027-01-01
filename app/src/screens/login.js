@@ -1,12 +1,27 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { requestOtp, verifyOtp } from '../api.js'
 import { asciiDigits } from '../format.js'
 import { APP_STORE_URL } from '../config.js'
 import { BarEdges, useBarColor } from '../chrome.js'
 import { useLayer } from '../router.js'
 import { withTransition } from '../motion.js'
-import { useTitle } from '../title.js'
-import { holdKeyboard, Icon, useWide } from '../ui.js'
+import { isInstalled } from '../install.js'
+import { say, useTitle } from '../title.js'
+import { holdKeyboard, Icon, useClock, useWide } from '../ui.js'
+
+/// A code that is on its way, `{ email, at }`. He leaves for his mail to read
+/// it, and a phone may let go of the page meanwhile: it opens again where he
+/// left it. A site on the home screen keeps nothing of a tab, so there it is
+/// written down for longer than one.
+const WAITS = 'tamrin.code', LASTS = 15 * 60_000
+const shelf = () => (isInstalled ? localStorage : sessionStorage)
+function codeSent() {
+  try {
+    const sent = JSON.parse(shelf().getItem(WAITS))
+    return sent && Date.now() - sent.at < LASTS ? sent : null
+  } catch { return null }
+}
+function keepCode(sent) { try { sent ? shelf().setItem(WAITS, JSON.stringify(sent)) : shelf().removeItem(WAITS) } catch {} }
 
 /// The app's three sign-in screens, in order: LoginOnbord, LoginView, then
 /// LoginOTPView. On a computer the first two stand side by side.
@@ -20,8 +35,10 @@ import { holdKeyboard, Icon, useWide } from '../ui.js'
 export function LoginScreen({ route, onLeave }) {
   useBarColor('.auth')
   const wide = useWide()
-  const [step, setStep] = useState('welcome')
-  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(codeSent)
+  const [step, setStep] = useState(sent ? 'code' : 'welcome')
+  const [email, setEmail] = useState(sent?.email ?? '')
+  const send = (next) => { keepCode(next); setSent(next) }
   const at = wide && step === 'welcome' ? 'email' : step
   useTitle(at === 'code' ? 'رمز التفعيل' : 'تسجيل الدخول')
   const go = (to, direction) => withTransition(direction, () => setStep(to))
@@ -64,8 +81,8 @@ export function LoginScreen({ route, onLeave }) {
           <div class="auth-side">
             ${at === 'email'
               ? html`<${EmailStep} key="email" email=${email} onEmail=${setEmail} bound=${bound} below=${wide && viaApp}
-                                   onBack=${!wide ? () => go('welcome', 'back') : onLeave} onSent=${() => go('code', 'forward')} />`
-              : html`<${CodeStep} key="code" email=${email.trim()} onBack=${() => go('email', 'back')} />`}
+                                   onBack=${!wide ? () => go('welcome', 'back') : onLeave} onSent=${() => { send({ email: email.trim(), at: Date.now() }); go('code', 'forward') }} />`
+              : html`<${CodeStep} key="code" sent=${sent} onSent=${send} onBack=${() => { keepCode(null); go('email', 'back') }} />`}
           </div>`}
       </div>
     </div>
@@ -118,19 +135,14 @@ const DIGITS = 6
 /// How long the mail server makes a person wait between two codes.
 const AGAIN = 60
 
-function CodeStep({ email, onBack }) {
+function CodeStep({ sent: { email, at }, onSent, onBack }) {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [left, setLeft] = useState(AGAIN)
   const [resent, setResent] = useState(false)
+  const left = Math.min(AGAIN, Math.ceil((at - useClock()) / 1000) + AGAIN)
   const field = useRef(null), live = useRef(true)
   useLayoutEffect(() => { field.current?.focus({ preventScroll: true }); return () => { live.current = false } }, [])
-  useEffect(() => {
-    if (left <= 0) return
-    const timer = setTimeout(() => setLeft(left - 1), 1000)
-    return () => clearTimeout(timer)
-  }, [left])
 
   // The last digit sends it, as on the phone; the button is for whoever looks
   // for one.
@@ -146,6 +158,7 @@ function CodeStep({ email, onBack }) {
     setError(null)
     try {
       await verifyOtp(email, digits)
+      keepCode(null)
     } catch (failure) {
       if (!live.current) return
       setError(failure.message)
@@ -157,12 +170,18 @@ function CodeStep({ email, onBack }) {
   async function again() {
     setError(null)
     setResent(false)
-    setLeft(AGAIN)
+    onSent({ email, at: Date.now() })
     try {
       await requestOtp(email)
-      if (live.current) setResent(true)
+      if (!live.current) return
+      setResent(true)
+      say('أرسلنا رمزًا جديدًا')
     } catch (failure) {
-      if (live.current) { setError(failure.message); setLeft(Number(/\d+/.exec(failure.message)?.[0] ?? 0)) }
+      if (!live.current) return
+      // The one he has is as good as it was. Sent too soon, the server says
+      // how long is left.
+      setError(failure.message)
+      onSent({ email, at: Date.now() - (AGAIN - Number(/\d+/.exec(failure.message)?.[0] ?? 0)) * 1000 })
     }
     field.current?.focus({ preventScroll: true })
   }
@@ -182,7 +201,7 @@ function CodeStep({ email, onBack }) {
       </div>
       <div class="auth-error" role="alert">${error}</div>
       <button class="auth-button" disabled=${code.length < DIGITS || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نتحقق…"></span>` : 'التالي'}</button>
-      <div class="auth-again" aria-live="polite">
+      <div class="auth-again">
         ${resent && html`<span>أرسلنا رمزًا جديدًا.</span>`}
         ${left > 0
           ? html`<span>إعادة إرسال الرمز بعد <b dir="ltr">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b></span>`

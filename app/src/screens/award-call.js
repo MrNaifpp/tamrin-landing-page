@@ -1,10 +1,9 @@
 import { html, useEffect, useState } from '../../vendor/preact.js'
 import { getMyMatchAwards } from '../api.js'
 import { countdown, hasSeenWalkout } from '../award.js'
-import { Icon } from '../ui.js'
+import { Icon, useClock } from '../ui.js'
 import { navigate } from '../router.js'
 import { click } from '../haptics.js'
-import { useClock } from './award.js'
 
 /// What a man-of-the-match vote wants of me now, at the foot of Home.
 ///

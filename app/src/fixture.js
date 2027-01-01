@@ -425,7 +425,11 @@ function settle(eventId) {
 const payments = {}
 
 const OUT_KEY = 'tamrin.demo.out'
-if (DEMO && WALK) WALK === 'login' ? sessionStorage.setItem(OUT_KEY, '1') : sessionStorage.removeItem(OUT_KEY)
+if (DEMO && WALK) {
+  WALK === 'login' ? sessionStorage.setItem(OUT_KEY, '1') : sessionStorage.removeItem(OUT_KEY)
+  // A walk starts at its beginning; only a reload goes on from where it was.
+  if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') sessionStorage.removeItem('tamrin.code')
+}
 const SESSION = { user: { id: ME, email: 'demo@tamrien.app', user_metadata: {} } }
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 let tell = null

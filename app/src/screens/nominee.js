@@ -12,14 +12,13 @@ import { borderOf, hometownColumns, hometownOf } from '../places.js'
 import { useMine } from '../mine.js'
 import { barsLeave } from '../chrome.js'
 import { FlowDots, FlowGround, FlowLater } from '../flow.js'
-import { Icon, Over, useModal } from '../ui.js'
+import { Icon, Over, useClock, useModal } from '../ui.js'
 import { reduceMotion, SETTLE, withTransition } from '../motion.js'
 import { navigate, useLayer } from '../router.js'
 import { click, success } from '../haptics.js'
 import { PlayerCardScreen } from './player-card.js'
 import { HometownSheet } from './hometown.js'
 import { markCardAnnouncementSeen } from './announcement.js'
-import { useClock } from './award.js'
 
 /// What a nominee goes through before the vote he is in can go out: his card,
 /// then where he is from (MatchAwardNomineeFlow.swift).

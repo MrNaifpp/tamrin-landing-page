@@ -736,6 +736,18 @@ export const useWide = () => useMedia(`(min-width: 760px) and (min-aspect-ratio:
 /// follow it. The ones over a picture are dark always.
 export const useDark = () => useMedia('(prefers-color-scheme: dark)')
 
+/// The time, drawn again each second. Read from the clock and not counted, so
+/// a page that slept while it was away comes back to the right one.
+export function useClock() {
+  const [, setTicks] = useState(0)
+  useEffect(() => {
+    const tick = () => setTicks((n) => n + 1), timer = setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick) }
+  }, [])
+  return Date.now()
+}
+
 /// Whether a media query holds, kept current.
 export function useMedia(query) {
   const [holds, setHolds] = useState(() => matchMedia(query).matches)

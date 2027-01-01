@@ -1,6 +1,6 @@
 import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/preact.js'
 import { getRating } from '../api.js'
-import { Icon, MemberAvatar, Menu, Spinner, TwoLines, useModal, useWide } from '../ui.js'
+import { Icon, MemberAvatar, Menu, Spinner, TwoLines, useClock, useModal, useWide } from '../ui.js'
 import { reduceMotion, SETTLE } from '../motion.js'
 import { useLayer } from '../router.js'
 import { counted, firstName, parseDate } from '../format.js'
@@ -312,15 +312,6 @@ function WaitingRoom({ award, players, me, close, onTodo }) {
         : html`<button class="action action-glass" onClick=${close}>تم</button>`}
     <//>
   `
-}
-
-export function useClock(every = 1000) {
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), every)
-    return () => clearInterval(timer)
-  }, [every])
-  return now
 }
 
 // ── The vote ──────────────────────────────────────────────────────────────
