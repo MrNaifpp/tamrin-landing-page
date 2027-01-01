@@ -1,0 +1,407 @@
+import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { PlayerCard, CARD_RATIO } from '../card/art.js'
+import { CardAlbum, useAlbum } from '../card/album.js'
+import { CardAssembly } from '../card/assembly.js'
+import { CardStudio } from '../card/studio.js'
+import { portraits } from '../card/service.js'
+import { photoToSend, shotFrom, shotFromCard } from '../card/picture.js'
+import { DESTINATIONS, GLYPHS, cardPictures, canShareFiles, send } from '../card/share.js'
+import { putUpFromCard } from '../avatar.js'
+import { useMine } from '../mine.js'
+import { RATING_SPORTS } from '../sports.js'
+import { goBack, useLeaveGuard } from '../router.js'
+import { useBarColor } from '../chrome.js'
+import { Icon, Toast, ASSETS } from '../ui.js'
+import { reduceMotion, withTransition } from '../motion.js'
+import { success } from '../haptics.js'
+import { ConfirmSheet } from './confirm.js'
+
+/// The player card flow: PlayerCardPage.swift. His photo goes to the
+/// player-portrait function, which spends one of his three tries and has a
+/// studio portrait made of it. The page follows the job, lifts him off the
+/// studio, lets him place himself, and publishes the card for his teammates. A
+/// portrait that finished while the page was closed is picked up the next time
+/// it opens.
+///
+/// Every portrait made for him is kept (`CardAlbum`). With one or more of them
+/// the page opens on the studio, where he picks between them and places them,
+/// before the first save and at any time after it.
+
+const sleep = (ms, signal) => new Promise((resolve, reject) => {
+  const timer = setTimeout(resolve, ms)
+  signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('', 'AbortError')) }, { once: true })
+})
+/// The next question to the server comes sooner when he comes back to the tab:
+/// a browser all but stops the clocks of one he has left.
+const untilAsked = (ms, signal) => new Promise((resolve, reject) => {
+  const back = () => { if (!document.hidden) finish() }
+  const finish = () => { clearTimeout(timer); document.removeEventListener('visibilitychange', back); resolve() }
+  const timer = setTimeout(finish, ms)
+  document.addEventListener('visibilitychange', back)
+  signal.addEventListener('abort', () => { clearTimeout(timer); document.removeEventListener('visibilitychange', back); reject(new DOMException('', 'AbortError')) }, { once: true })
+})
+const gaveUp = (failure) => failure?.name === 'AbortError'
+
+const FAILED = {
+  open: 'تعذّر فتح الصورة. جرّب صورة أخرى أصغر من 25 ميجابايت.',
+  send: 'تعذّر إرسال الصورة. تأكد من الاتصال وحاول مرة ثانية.',
+  fetch: 'تعذّر تحميل صورتك. تأكد من الاتصال وحاول مرة ثانية.',
+  make: 'ما قدرنا نجهّز صورتك، والمحاولة ما انحسبت. جرّب مرة ثانية.',
+  keep: 'تعذّر حفظ البطاقة على جهازك. حاول مرة ثانية.',
+  publish: 'حُفظت البطاقة على جهازك، وباقي توصل لفريقك. تأكد من الاتصال وحاول مرة ثانية.',
+  share: 'تعذّر تجهيز الصورة. حاول مرة أخرى.'
+}
+
+export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) {
+  const user = session.user.id
+  const mine = useMine(user, profile)
+  const sport = RATING_SPORTS[asked] ? asked : mine.first
+  const card = mine.card(sport)
+
+  const [album] = useState(() => new CardAlbum())
+  useAlbum(album)
+  const [stage, setStage] = useState('opening')
+  const [attemptsLeft, setAttemptsLeft] = useState(null)
+  const [message, setMessage] = useState(null)
+  const [startedAt, setStartedAt] = useState(null)
+  const [firstEver, setFirstEver] = useState(true)
+  const [arrived, setArrived] = useState(null)
+  const [publishing, setPublishing] = useState(false)
+  const [unsent, setUnsent] = useState(false)
+  const [asksExit, setAsksExit] = useState(false)
+  const [toast, setToast] = useState(null)
+  const [dragging, setDragging] = useState(false)
+  const picker = useRef(null)
+  const whole = useRef(null)
+  const visit = useRef(null)
+  const stageNow = useRef(stage)
+
+  useBarColor('.card-page')
+
+  /// From one step to the next the card stays and what is around it changes.
+  const move = (to, why = null) => {
+    const from = stageNow.current
+    stageNow.current = to
+    const change = () => {
+      setMessage(why)
+      if (to === 'processing') { setFirstEver(!album.shots.length); setStartedAt(Date.now()); setArrived(null) }
+      setStage(to)
+    }
+    from === 'opening' || from === to ? change() : withTransition('stage', change)
+  }
+  /// Where a try that came to nothing leaves him: with the portraits he has,
+  /// or at the first step if he has none.
+  const moveBack = (why) => move(album.shots.length ? 'result' : 'photo', why)
+
+  // ── Opening ─────────────────────────────────────────────────────────────
+
+  useEffect(() => {
+    const leaving = new AbortController()
+    visit.current = leaving.signal
+    open(leaving.signal).catch((failure) => { if (!gaveUp(failure)) moveBack(FAILED.fetch) })
+    return () => leaving.abort()
+  }, [user])
+
+  async function open(signal) {
+    await album.open(user)
+    signal.throwIfAborted()
+    const hadNone = !album.shots.length
+    if (!hadNone) move('result')
+    await portraits.expireStaleJobs().catch(() => {})
+    // What he has that this device does not: a job still running or never
+    // seen, and the portraits the server kept. With none here the page waits
+    // for that answer, so a card made on his phone never opens on «أنشئ».
+    const [left, pending, kept] = await Promise.all([
+      portraits.attemptsLeft().catch(() => null),
+      portraits.latestUnsavedJob(user).catch(() => null),
+      portraits.keptResults(user).catch(() => [])
+    ])
+    signal.throwIfAborted()
+    setAttemptsLeft(left)
+    const missing = kept.filter((job) => !album.has(job.id) && job.id !== pending?.id)
+    if (pending && !album.has(pending.id)) await pickUp(pending, signal)
+    else if (stageNow.current === 'opening' && !missing.length && !(hadNone && profile.player_card_url)) move('photo')
+    await restore(missing, hadNone, signal)
+    if (stageNow.current === 'opening') move(album.shots.length ? 'result' : 'photo')
+  }
+
+  /// Picks up a job that is still running, or finished but never seen, so a
+  /// closed tab or a dropped connection never wastes a try.
+  async function pickUp(job, signal) {
+    try {
+      if (job.status === 'running') { move('processing'); await follow(job.id, signal) }
+      else await show(job, signal)
+    } catch (failure) {
+      if (gaveUp(failure)) throw failure
+      moveBack(FAILED.fetch)
+    }
+  }
+
+  /// The portraits the server still holds and this device never had. The one
+  /// his card wears comes first, and the page opens on it without waiting for
+  /// the rest.
+  async function restore(missing, hadNone, signal) {
+    const order = [...missing].reverse().sort((a, b) => (b.id === album.savedId) - (a.id === album.savedId))
+    for (const [i, job] of order.entries()) {
+      try {
+        const shot = await shotFrom(await portraits.result(job))
+        signal.throwIfAborted()
+        await album.add(shot, { id: job.id, madeAt: job.finishedAt ?? Date.now(), select: hadNone && i === 0 })
+      } catch (failure) { if (gaveUp(failure)) throw failure; continue }
+      if (stageNow.current === 'opening') move('result')
+    }
+    if (album.shots.length) return
+    const published = await portraits.publishedCard(user).catch(() => null)
+    signal.throwIfAborted()
+    if (!published) return
+    await album.add(await shotFromCard(published), { id: crypto.randomUUID(), madeAt: 0, select: true, wearing: true })
+  }
+
+  // ── Making one ──────────────────────────────────────────────────────────
+
+  async function begin(file) {
+    if (!file || stage === 'processing' || attemptsLeft === 0) return
+    const signal = visit.current
+    move('processing')
+    let jpeg
+    try { jpeg = await photoToSend(file) } catch { moveBack(FAILED.open); return }
+    try {
+      const reply = await portraits.start(jpeg)
+      signal.throwIfAborted()
+      if (reply.none) { setAttemptsLeft(0); moveBack(); return }
+      setAttemptsLeft(reply.attemptsLeft)
+      await follow(reply.jobId, signal)
+    } catch (failure) {
+      if (!gaveUp(failure)) moveBack(FAILED.send)
+    }
+  }
+
+  /// Asks every few seconds until the portrait is made or given up on. A
+  /// question that gets no answer just waits and is asked again; after five
+  /// minutes the server treats the job as lost and gives the try back, and so
+  /// does the page.
+  async function follow(id, signal) {
+    const deadline = Date.now() + (5 * 60 + 10) * 1000
+    for (;;) {
+      if (Date.now() > deadline) {
+        await portraits.expireStaleJobs().catch(() => {})
+        setAttemptsLeft(await portraits.attemptsLeft().catch(() => null))
+        moveBack(FAILED.make)
+        return
+      }
+      const job = await portraits.job(id).catch(() => null)
+      signal.throwIfAborted()
+      if (job?.status === 'done') {
+        try { await show(job, signal) } catch (failure) { if (gaveUp(failure)) throw failure; moveBack(FAILED.fetch) }
+        return
+      }
+      if (job?.status === 'failed') {
+        setAttemptsLeft(await portraits.attemptsLeft().catch(() => null))
+        moveBack(FAILED.make)
+        return
+      }
+      await untilAsked(4000, signal)
+    }
+  }
+
+  /// Downloads the portrait, lifts him off its studio, and opens the studio on
+  /// it. The card on screen first finishes writing itself and its points close
+  /// into the new portrait; one picked up as the page opens has no card on
+  /// screen to wait for.
+  async function show(job, signal) {
+    const shot = await shotFrom(await portraits.result(job))
+    signal.throwIfAborted()
+    await album.add(shot, { id: job.id, madeAt: job.finishedAt ?? Date.now(), select: true })
+    if (stageNow.current === 'processing' && !reduceMotion()) {
+      const finished = new Promise((done) => { whole.current = done })
+      setArrived({ portrait: album.portrait, rect: album.rect })
+      // A hidden tab draws nothing, so its card would never finish.
+      await Promise.race([finished, sleep(16_000, signal)])
+      signal.throwIfAborted()
+    }
+    move('result')
+    success()
+  }
+
+  // ── Saving ──────────────────────────────────────────────────────────────
+
+  async function save() {
+    try {
+      await album.commit()
+    } catch { setMessage(FAILED.keep); return }
+    success()
+    move('saved')
+    publish()
+  }
+
+  async function publish() {
+    setPublishing(true)
+    setUnsent(false)
+    setMessage(null)
+    try {
+      const url = await portraits.publish(await album.render(800), user)
+      onProfile({ player_card_url: url, player_card_generated_at: new Date().toISOString() })
+      // The picture on his profile, when it is the card's to give.
+      putUpFromCard(session, album.photo(album.savedId)).then((avatar) => { if (avatar) onProfile({ avatar_url: avatar }) }, () => {})
+    } catch {
+      setUnsent(true)
+      setMessage(FAILED.publish)
+    } finally { setPublishing(false) }
+  }
+
+  // ── Leaving ─────────────────────────────────────────────────────────────
+
+  const unsaved = stage === 'result' && album.hasChanges
+  const leave = () => goBack({ name: 'settings' })
+  const close = () => (unsaved ? setAsksExit(true) : leave())
+  useLeaveGuard(unsaved && !asksExit, () => setAsksExit(true))
+
+  const canGoBack = album.shots.length > 0 && (stage === 'saved' || stage === 'photo')
+  const title = {
+    opening: album.shots.length || profile.player_card_url ? 'بطاقتك' : 'أنشئ بطاقتك',
+    photo: album.shots.length ? 'صورة جديدة' : 'أنشئ بطاقتك',
+    processing: firstEver ? 'أنشئ بطاقتك' : 'صورة جديدة',
+    result: album.savedId ? 'تعديل البطاقة' : 'بطاقتك جاهزة',
+    saved: 'معاينة بطاقتك'
+  }[stage]
+
+  const drop = {
+    onDragOver: (event) => { if (stage === 'photo' && attemptsLeft) { event.preventDefault(); setDragging(true) } },
+    onDragLeave: (event) => { if (event.currentTarget === event.target) setDragging(false) },
+    onDrop: (event) => {
+      if (stage !== 'photo') return
+      event.preventDefault()
+      setDragging(false)
+      begin([...event.dataTransfer.files].find((file) => file.type.startsWith('image/')))
+    }
+  }
+
+  return html`
+    <div class="card-page ${dragging ? 'is-dragging' : ''}" data-stage=${stage} ...${drop}>
+      <header class="card-bar">
+        ${canGoBack
+          ? html`<button class="card-round" onClick=${() => move('result')} aria-label="العودة لتعديل البطاقة"><${Icon.back} /></button>`
+          : html`<span></span>`}
+        <h1 class="change" key=${title}>${title}</h1>
+        <button class="card-round" onClick=${close} aria-label="إغلاق"><${Icon.close} /></button>
+      </header>
+
+      <main class="card-main" key=${stage}>
+        ${stage === 'opening' && html`<div class="card-opening"><div class="spinner"></div></div>`}
+        ${stage === 'photo' && html`<${PhotoStep} attemptsLeft=${attemptsLeft} />`}
+        ${stage === 'processing' && html`
+          <div class="card-wait">
+            <${CardAssembly} card=${card} portrait=${arrived?.portrait ?? null} rect=${arrived?.rect}
+                             onFinished=${() => whole.current?.()} />
+            <h2>نجهّز بطاقتك</h2>
+            <${Waiting} since=${startedAt} />
+          </div>`}
+        ${stage === 'result' && html`
+          <${CardStudio} album=${album} card=${card} attemptsLeft=${attemptsLeft ?? 0} message=${message} onAnother=${() => move('photo')} />`}
+        ${stage === 'saved' && html`
+          <${SavedStep} card=${card} album=${album} isGuess=${!mine.hasRating(sport)} onToast=${setToast} />`}
+      </main>
+
+      <footer class="card-foot">
+        ${message && stage !== 'result' && html`<p class="card-message" role="alert">${message}</p>`}
+        ${stage === 'photo' && attemptsLeft !== 0 && html`
+          <input ref=${picker} type="file" accept="image/*" hidden
+                 onChange=${(event) => { const [file] = event.target.files; event.target.value = ''; begin(file) }} />
+          <button class="card-action" onClick=${() => picker.current.click()}>اختر صورة</button>
+          <p class="card-tries">${attemptsLeft ? `المحاولات المتبقية: ${attemptsLeft}` : ' '}</p>`}
+        ${stage === 'result' && html`<button class="card-action" onClick=${save}>حفظ</button>`}
+        ${stage === 'saved' && (unsent
+          ? html`<button class="card-action" onClick=${publish}>أرسلها لفريقك</button>`
+          : html`<button class="card-action" onClick=${leave} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'تم'}</button>`)}
+      </footer>
+
+      ${asksExit && html`
+        <${ConfirmSheet}
+          title="إغلاق دون حفظ؟"
+          message="صورك محفوظة وتلقاها هنا متى ما رجعت. بطاقتك ما تتغير إلا إذا حفظت."
+          confirm="إغلاق دون حفظ" cancel="متابعة"
+          onConfirm=${leave} onClose=${() => setAsksExit(false)} />`}
+      ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
+    </div>
+  `
+}
+
+function PhotoStep({ attemptsLeft }) {
+  return html`
+    <div class="card-photo">
+      <div class="card-tips">
+        ${attemptsLeft === 0 && html`<p class="card-spent">استخدمت كل محاولاتك.</p>`}
+        <section>
+          <h2>تعليمات الصورة</h2>
+          <ul>
+            <li>اختر صورة ملامح وجهك باينه فيها.</li>
+            <li>عادي صورة وأنت بثوب، أهم شيء تكون فيها ادرم/احسر/مفرع (منت لابس شماغ).</li>
+          </ul>
+        </section>
+        ${attemptsLeft !== 0 && html`<p class="card-drop">تقدر تسحب الصورة من جهازك وتفلتها هنا.</p>`}
+      </div>
+      <figure>
+        <figcaption>مثال للصورة المناسبة</figcaption>
+        <img src=${`${ASSETS}card/photo-example.jpg`} width="765" height="1020" alt="رجل يبتسم للكاميرا، وجهه واضح ورأسه مكشوف." />
+      </figure>
+    </div>
+  `
+}
+
+function Waiting({ since }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const elapsed = Math.max(0, Math.floor((Date.now() - since) / 1000))
+  return html`
+    <div class="card-wait-words">
+      <p class="change" role="status" key=${elapsed < 45}>${elapsed < 45 ? 'نصمّم صورتك بإضاءة الاستوديو…' : 'اللمسات الأخيرة…'}</p>
+      <p class="small">${elapsed} ثانية · عادةً أقل من 10 ثواني</p>
+      <p class="small">تقدر تقفل الصفحة، وبتلقى صورتك هنا لما تفتحها.</p>
+    </div>
+  `
+}
+
+function SavedStep({ card, album, isGuess, onToast }) {
+  const [busy, setBusy] = useState(null)
+  const pictures = useRef(null)
+  const key = JSON.stringify([card, album.savedId, album.framing])
+  useEffect(() => {
+    pictures.current = cardPictures(card, album.portrait, album.rect)
+    // After the card has come in, so its arrival never stutters.
+    const soon = setTimeout(() => pictures.current.prepare(), 500)
+    return () => clearTimeout(soon)
+  }, [key])
+
+  async function share(destination) {
+    const work = pictures.current.of(destination)
+    try {
+      if (!work.ready) { setBusy(destination.key); await work.done }
+      const how = await send(work.ready, destination)
+      if (how === 'again') onToast('الصورة جاهزة، اضغط مرة ثانية.')
+      if (how === 'saved') onToast('نزلت الصورة على جهازك.')
+    } catch { onToast(FAILED.share) } finally { setBusy(null) }
+  }
+
+  return html`
+    <div class="card-saved">
+      <div class="card-shown"><${PlayerCard} card=${card} portrait=${album.portrait} rect=${album.rect ?? undefined} /></div>
+      <div class="card-send">
+        ${isGuess && html`<p class="small">الأرقام مبدئية إلى أن يتوفر تقييم زملائك.</p>`}
+        <p>شاركها، وخلّ أصحابك يشوفونها.</p>
+        <div class="card-tiles">
+          ${DESTINATIONS.map((destination) => html`
+            <button key=${destination.key} class="card-tile" onClick=${() => share(destination)} aria-label=${destination.title} aria-busy=${busy === destination.key}>
+              ${busy === destination.key
+                ? html`<span class="card-spin"></span>`
+                : html`<svg viewBox="0 0 24 24" width="22" height="22" dangerouslySetInnerHTML=${{ __html: GLYPHS[destination.key] }}></svg>`}
+              ${destination.caption}
+            </button>`)}
+        </div>
+        ${!canShareFiles() && html`<p class="small">تنزل الصورة على جهازك بالمقاس المناسب لكل تطبيق.</p>`}
+      </div>
+    </div>
+  `
+}

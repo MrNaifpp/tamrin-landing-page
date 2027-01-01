@@ -1,5 +1,5 @@
 import { html, useState, useEffect } from '../../vendor/preact.js'
-import { saveProfile, signOut } from '../api.js'
+import { updateProfile, signOut } from '../api.js'
 import { pushState, enable, disable } from '../push.js'
 import { goBack, href } from '../router.js'
 import { POSITIONS, MemberAvatar } from '../ui.js'
@@ -10,7 +10,7 @@ import { APP_STORE_URL } from '../config.js'
 /// name and a pitch position. The photo, the STC Pay number and account
 /// deletion stay in the app; each is an upload, a storage policy or an
 /// irreversible RPC.
-export function SettingsScreen({ session, profile, onProfileChanged }) {
+export function SettingsScreen({ session, profile, onProfile }) {
   useBarColor('.settings-page')
   const userId = session.user.id
   const [name, setName] = useState(profile?.name ?? '')
@@ -42,12 +42,9 @@ export function SettingsScreen({ session, profile, onProfileChanged }) {
     setBusy(true)
     setMessage(null)
     try {
-      await saveProfile(userId, {
-        name: trimmed,
-        position: position || profile?.postion || '',
-        avatarUrl: profile?.avatar_url ?? null
-      })
-      await onProfileChanged()
+      const columns = { name: trimmed, postion: position || profile?.postion || '' }
+      await updateProfile(userId, columns)
+      onProfile(columns)
       goBack()
     } catch (failure) {
       setMessage(failure.message)
@@ -59,7 +56,7 @@ export function SettingsScreen({ session, profile, onProfileChanged }) {
     <div class="app">
       <div class="settings-page">
         <div class="sheet-bar">
-          <button class="plain" onClick=${goBack}>إلغاء</button>
+          <button class="plain" onClick=${() => goBack()}>إلغاء</button>
           <h2>حسابي</h2>
           <button style="font-weight:700" disabled=${!trimmed || busy} onClick=${save}>حفظ</button>
         </div>

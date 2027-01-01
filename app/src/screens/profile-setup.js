@@ -1,5 +1,5 @@
 import { html, useState } from '../../vendor/preact.js'
-import { saveProfile } from '../api.js'
+import { updateProfile } from '../api.js'
 import { POSITIONS } from '../ui.js'
 import { useBarColor } from '../chrome.js'
 
@@ -18,7 +18,7 @@ export function ProfileSetupScreen({ userId, initialName = '', onSaved }) {
     setBusy(true)
     setError(null)
     try {
-      await saveProfile(userId, { name: trimmed, position })
+      await updateProfile(userId, { name: trimmed, postion: position })
       await onSaved()
     } catch (failure) {
       setError(failure.message)

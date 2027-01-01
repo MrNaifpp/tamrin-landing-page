@@ -10,6 +10,8 @@
 // laptop with no Supabase project, no email code, no card, and no risk of
 // writing to a real group. The flag is sticky for the tab so navigation keeps it.
 
+import { RATING_SPORTS, overallFor } from './sports.js'
+
 const FLAG_KEY = 'tamrin.demo'
 
 function readFlag() {
@@ -51,7 +53,11 @@ const CASH_METHOD = '88888888-8888-4888-8888-888888888888'
 
 const hoursFromNow = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString()
 
-let profile = { user_id: ME, name: 'فارس', postion: 'وسط', avatar_url: null, stc_pay_number: null }
+let profile = {
+  user_id: ME, name: 'فارس', postion: 'وسط', avatar_url: null, stc_pay_number: null,
+  player_card_url: null, player_card_generated_at: null,
+  hometown_name: null, hometown_lat: null, hometown_lng: null, hometown_region_id: null, hometown_boundary: null
+}
 
 const workspace = (fields) => ({
   owner_id: OWNER,
@@ -259,12 +265,37 @@ const methods = {
   [CASH_METHOD]: { payment_method_id: CASH_METHOD, provider: 'cash', mobile_number: null, iban: null, account_number: null }
 }
 
-/// Ratings the member can reveal by giving their own.
+/// Ratings the member can reveal by giving their own, and what the group gave
+/// before that. Each person's six are spread around one level of their own,
+/// so no two cards read the same.
 const ratings = {}
-const ATTRS = ['pace', 'passing', 'shooting', 'stamina', 'defending', 'awareness']
-const seedAverage = (userId) => {
-  const base = 55 + (String(userId).charCodeAt(1) % 30)
-  return Object.fromEntries(ATTRS.map((key, i) => [key, Math.min(99, base + ((i * 7) % 13) - 4)]))
+const seedAverage = (userId, sport) => {
+  const base = userId === ME ? 74 : 55 + (String(userId).charCodeAt(1) % 30)
+  return Object.fromEntries(RATING_SPORTS[sport].attributes.map(({ key }, i) => [key, Math.min(99, base + ((i * 7) % 13) - 4)]))
+}
+const VOLLEY_CAST = ['معدّ', 'ضارب يسار', 'صادّ', 'ليبرو', 'مستقبل', 'ضارب يمين', 'ضارب يسار', 'صادّ', 'مستقبل', 'ضارب يمين']
+
+/// The sports on my profile beyond football: [{ sport, position }].
+let mySports = []
+
+function ratingFor(sport, userId, workspaceId) {
+  const record = ratings[`${sport}:${workspaceId}:${userId}`]
+  const index = Number(/^p(\d+)$/.exec(userId)?.[1] ?? -1)
+  const position = userId === ME
+    ? (sport === 'soccer' ? profile.postion : mySports.find((row) => row.sport === sport)?.position) ?? ''
+    : (sport === 'soccer' ? CAST[index]?.[1] : VOLLEY_CAST[index]) ?? RATING_SPORTS[sport].fallback
+  const average = seedAverage(userId, sport)
+  const overall = overallFor(average, position, sport)
+  return {
+    position,
+    has_rated: Boolean(record),
+    ratings_count: 4 + (record ? 1 : 0),
+    mine: record ? { ...record, overall: overallFor(record, position, sport), updated_at: hoursFromNow(0) } : null,
+    average: { ...average, overall },
+    trend: userId === ME || index % 3 === 0
+      ? { previous_overall: overall - (index % 2 ? 2 : -3), current_overall: overall, changed_at: hoursFromNow(-30) }
+      : null
+  }
 }
 
 const eventById = (id) => events.find((e) => e.id === id) ?? pastEvents.find((e) => e.id === id)
@@ -318,9 +349,8 @@ const payments = {}
 export const demoAuth = {
   session: () => ({ user: { id: ME, email: 'demo@tamrien.app', user_metadata: {} } }),
   profile: () => profile,
-  saveProfile: (fields) => {
-    profile = { ...profile, name: fields.name, postion: fields.position, avatar_url: fields.avatarUrl ?? null }
-  }
+  /// Columns of `users`, exactly as they would be written.
+  update: (columns) => { profile = { ...profile, ...columns } }
 }
 
 function feedEvents() {
@@ -484,29 +514,32 @@ export function demoRpc(name, params = {}) {
     case 'leave_waitlist':
       rosters[params.p_event_id] = rosterOf(params.p_event_id).filter((row) => !(row.user_id === ME && row.is_waitlisted))
       return { status: 'left' }
-    case 'get_player_rating': {
-      const key = `${params.p_workspace_id}:${params.p_user_id}`
-      const record = ratings[key]
-      const person = CAST.find((_, i) => `p${i}` === params.p_user_id)
-      const position = params.p_user_id === ME ? profile.postion : person?.[1] ?? 'هجوم'
-      const average = seedAverage(params.p_user_id)
-      const overallOf = (values) => Math.round(ATTRS.reduce((sum, k) => sum + values[k], 0) / ATTRS.length)
-      return {
-        position,
-        has_rated: Boolean(record),
-        ratings_count: 4 + (record ? 1 : 0),
-        mine: record ? { ...record, overall: overallOf(record), updated_at: hoursFromNow(0) } : null,
-        average: { ...average, overall: overallOf(average) }
-      }
-    }
-    case 'submit_player_rating': {
+    case 'get_player_rating':
+      return ratingFor('soccer', params.p_user_id, params.p_workspace_id)
+    case 'get_volleyball_rating':
+      return ratingFor('volleyball', params.p_user_id, params.p_workspace_id)
+    case 'submit_player_rating':
+    case 'submit_volleyball_rating': {
       if (params.p_user_id === ME) return { status: 'is_self' }
-      ratings[`${params.p_workspace_id}:${params.p_user_id}`] = {
-        pace: params.p_pace, passing: params.p_passing, shooting: params.p_shooting,
-        stamina: params.p_stamina, defending: params.p_defending, awareness: params.p_awareness
-      }
-      return { status: 'saved', rating: demoRpc('get_player_rating', params) }
+      const sport = name === 'submit_player_rating' ? 'soccer' : 'volleyball'
+      ratings[`${sport}:${params.p_workspace_id}:${params.p_user_id}`] =
+        Object.fromEntries(RATING_SPORTS[sport].attributes.map(({ key }) => [key, params[`p_${key}`]]))
+      return { status: 'saved', rating: ratingFor(sport, params.p_user_id, params.p_workspace_id) }
     }
+    case 'get_my_sports':
+      return mySports
+    case 'set_my_sport_position': {
+      const kept = mySports.find((row) => row.sport === params.p_sport)
+      mySports = kept
+        ? mySports.map((row) => (row === kept ? { ...row, position: params.p_position ?? row.position } : row))
+        : [...mySports, { sport: params.p_sport, position: params.p_position }]
+      return mySports
+    }
+    case 'remove_my_sport':
+      mySports = mySports.filter((row) => row.sport !== params.p_sport)
+      return mySports
+    case 'delete_account':
+      return null
     // Edge functions, answered the same way.
     case 'fn:create-payment': {
       const e = eventById(params.event_id)

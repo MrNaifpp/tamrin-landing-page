@@ -1,5 +1,5 @@
 import { html, useState, useEffect } from '../../vendor/preact.js'
-import { getPlayerRating, submitPlayerRating } from '../api.js'
+import { getRating, submitRating } from '../api.js'
 import { Sheet, Icon, MemberAvatar, ASSETS } from '../ui.js'
 import { useDismissible } from '../motion.js'
 import { counted, NOUNS, arabicDate, arabicTime, parseDate } from '../format.js'
@@ -152,7 +152,7 @@ export function PlayerSheet({ player, workspaceId, football, meId, onRemove, onC
   useEffect(() => {
     if (!canView || !workspaceId) return
     let live = true
-    getPlayerRating(workspaceId, player.userId)
+    getRating('soccer', workspaceId, player.userId)
       .then((answer) => { if (live) setRating(answer) })
       .catch(() => { if (live) setLoadFailed(true) })
       .finally(() => { if (live) setLoading(false) })
@@ -172,7 +172,7 @@ export function PlayerSheet({ player, workspaceId, football, meId, onRemove, onC
       existing=${rating?.mine}
       onClose=${() => setRateOpen(false)}
       onSubmit=${async (values) => {
-        const answer = await submitPlayerRating(workspaceId, player.userId, values)
+        const answer = await submitRating('soccer', workspaceId, player.userId, values)
         if (answer?.status === 'saved') {
           setRating(answer.rating)
           setRateOpen(false)

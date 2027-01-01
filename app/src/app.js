@@ -10,6 +10,7 @@ import { EventScreen } from './screens/event.js'
 import { JoinScreen } from './screens/join.js'
 import { TeamScreen } from './screens/team.js'
 import { SettingsScreen } from './screens/settings.js'
+import { PlayerCardScreen } from './screens/player-card.js'
 
 /// The member-side web build of تمرين. Everything an organizer does — creating
 /// a group, opening a workout, confirming that money arrived — stays in the
@@ -38,6 +39,9 @@ function App() {
   }, [session])
 
   useEffect(() => { loadProfile() }, [loadProfile])
+
+  /// What a screen has just written to his profile, without reading it back.
+  const changeProfile = useCallback((columns) => setProfile((now) => ({ ...now, ...columns })), [])
 
   // Notifications allowed but the subscription lost, or a new account on this
   // browser: re-save quietly. Never prompts.
@@ -73,7 +77,9 @@ function App() {
         return html`<${TeamScreen} key=${route.workspaceId} workspaceId=${route.workspaceId} eventId=${route.eventId}
                       session=${session} />`
       case 'settings':
-        return html`<${SettingsScreen} session=${session} profile=${profile} onProfileChanged=${loadProfile} />`
+        return html`<${SettingsScreen} session=${session} profile=${profile} onProfile=${changeProfile} />`
+      case 'player-card':
+        return html`<${PlayerCardScreen} session=${session} profile=${profile} sport=${route.sport} onProfile=${changeProfile} />`
       default:
         return html`<${HomeScreen} session=${session} profile=${profile} />`
     }

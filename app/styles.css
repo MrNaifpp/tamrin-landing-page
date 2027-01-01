@@ -1999,3 +1999,305 @@ img { display: block; }
 .rating-ruler::-webkit-slider-thumb { -webkit-appearance: none; width: 5px; height: 28px; border-radius: 3px; background: var(--danger); }
 .rating-ruler::-moz-range-thumb { width: 5px; height: 28px; border: 0; border-radius: 3px; background: var(--danger); }
 .rating-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255, 255, 255, 0.6); }
+
+/* ── The player's card (PlayerCardView) ───────────────────────────────── */
+
+/* One drawing at every size, from the thumbnail on the profile to the whole
+   page. Its shadow is the app's: 5% black, soft, a little below. */
+.pc { position: relative; width: 100%; aspect-ratio: 370.8218 / 509.88; }
+.pc::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12.5% / 9.09%;
+  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.09);
+}
+.pc-body { position: absolute; inset: 0; overflow: hidden; }
+.pc-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pc-figure { transform-origin: 0 0; object-fit: fill; user-select: none; -webkit-user-drag: none; }
+.pc-coming { animation: enter-fade 0.35s ease both; }
+.pc-leaving { animation: leave-fade 0.35s ease both; }
+@keyframes leave-fade { to { opacity: 0; } }
+
+/* ── Making the card (PlayerCardPage) ─────────────────────────────────── */
+
+/* The app opens this over a blurred, darkened copy of whatever was under it.
+   Here it is a page of its own, so the ground is that grey, lit from behind
+   the card. */
+.card-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: hidden;
+  color: #fff;
+  background: #545457 radial-gradient(130% 80% at 50% 40%, #717174 0%, #626265 42%, #454548 100%);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.card-bar {
+  display: grid;
+  grid-template-columns: var(--touch) 1fr var(--touch);
+  align-items: center;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top)) 20px 8px;
+}
+.card-bar h1 { margin: 0; text-align: center; font-size: 18px; font-weight: 700; line-height: 1.3; }
+.card-round {
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.11);
+  border: 0.5px solid rgba(255, 255, 255, 0.2);
+}
+.card-main { min-height: 0; padding: 0 20px; overflow-y: auto; scrollbar-width: none; }
+.card-main::-webkit-scrollbar { display: none; }
+.card-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px calc(18px + env(safe-area-inset-bottom));
+}
+.card-action {
+  width: 100%;
+  max-width: 400px;
+  height: 56px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.card-tries { margin: 0; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.6); min-height: 20px; }
+.card-message { margin: 0 0 4px; max-width: 420px; text-align: center; font-size: 14px; font-weight: 500; line-height: 1.6; text-wrap: balance; }
+.card-opening { height: 100%; display: grid; place-items: center; }
+.card-page .small { margin: 0; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
+.card-spin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.4px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.8s linear infinite;
+}
+
+/* What makes a good photo, and one. */
+.card-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(14px, 2.8dvh, 22px);
+  height: 100%;
+  min-height: 350px;
+  padding: 14px 4px 6px;
+}
+.card-tips { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+.card-tips section { padding: 18px 20px; border-radius: 24px; background: rgba(255, 255, 255, 0.08); }
+.card-tips h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+.card-tips ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.card-tips li { position: relative; padding-inline-start: 16px; font-size: 14px; line-height: 1.6; color: rgba(255, 255, 255, 0.82); }
+.card-tips li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 0.72em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.card-spent {
+  align-self: center;
+  margin: 0;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 14px;
+  font-weight: 700;
+}
+.card-drop { display: none; margin: 0; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.62); }
+@media (hover: hover) and (pointer: fine) { .card-drop { display: block; } }
+.card-photo figure { flex: 1 1 0; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.card-photo figcaption { font-size: 16px; font-weight: 500; }
+.card-photo img { flex: 0 1 340px; min-height: 0; width: auto; aspect-ratio: 260 / 340; object-fit: cover; border-radius: 24px; }
+
+/* A photo held over the page. */
+.card-page::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border-radius: 32px;
+  border: 2px dashed rgba(255, 255, 255, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--smooth);
+}
+.card-page { position: relative; }
+.card-page.is-dragging::after { opacity: 1; }
+
+/* The card making itself (PlayerCardAssembly). */
+.card-wait {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding-bottom: 24px;
+  text-align: center;
+}
+.card-wait h2 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.3; }
+.assembly { position: relative; width: min(220px, 42dvh); flex: 0 0 auto; }
+.assembly-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+.assembly-glow {
+  position: absolute;
+  inset-inline: -20%;
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05) 34%, transparent 62%);
+  opacity: 0;
+}
+.card-wait-words { display: flex; flex-direction: column; gap: 6px; margin-top: -14px; }
+.card-wait-words p { margin: 0; font-variant-numeric: tabular-nums; }
+.card-wait-words p:first-child { font-size: 16px; font-weight: 500; color: rgba(255, 255, 255, 0.85); }
+
+/* Choosing a portrait and placing it (PlayerCardStudio). All of it fits on
+   the screen: the card has to stay in view while the finger is on the field. */
+.card-page[data-stage='result'] .card-main { overflow: hidden; padding: 0; }
+.studio { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 4px; }
+.studio-stage { flex: 0 0 auto; width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; }
+.studio-tools { display: flex; flex-direction: column; align-items: center; }
+.studio-guide { display: grid; place-items: center; margin-bottom: 10px; padding: 0 20px; text-align: center; font-size: 14px; font-weight: 500; }
+.studio-guide p { margin: 0; color: rgba(255, 255, 255, 0.68); }
+.studio-guide .studio-message { color: #fff; line-height: 1.45; text-wrap: balance; max-width: 360px; }
+.studio-guide button { padding: 8px 14px; margin: -8px 0; font-weight: 700; color: #fff; }
+.by-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .by-hand { display: none; } .by-mouse { display: inline; } }
+
+.portraits { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.portrait {
+  padding: 5px;
+  border-radius: 19px;
+  opacity: 0.66;
+  box-shadow: inset 0 0 0 2.5px transparent;
+  transition: opacity 0.2s var(--smooth), box-shadow 0.2s var(--smooth), transform var(--press-dur) var(--press);
+}
+.portrait img { width: 100%; height: 100%; border-radius: 14px; object-fit: cover; }
+.portrait[aria-checked='true'] { opacity: 1; box-shadow: inset 0 0 0 2.5px #fff; }
+.portrait:not([aria-checked='true']):hover { opacity: 0.85; }
+.portrait:active, .portrait-new:active, .card-tile:active, .card-round:active { transform: scale(0.95); }
+.portrait-new {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 15px;
+  color: rgba(255, 255, 255, 0.72);
+  transition: transform var(--press-dur) var(--press);
+}
+.portrait-new span { display: grid; place-items: center; border-radius: 14px; background: rgba(255, 255, 255, 0.13); color: #fff; }
+.portrait-new svg, .size svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+.studio-card { touch-action: none; }
+@media (hover: hover) and (pointer: fine) {
+  .studio-card { cursor: grab; }
+  .studio-card.is-held { cursor: grabbing; }
+}
+
+.pad { position: relative; outline: none; touch-action: none; cursor: pointer; -webkit-touch-callout: none; }
+.pad canvas { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none; }
+.pad:focus-visible::after { content: ''; position: absolute; inset: -4px 4px; border-radius: 25px; border: 2px solid #fff; }
+
+.size { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-top: 8px; max-width: 290px; }
+.size button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; color: #fff; touch-action: none; transition: opacity 0.2s var(--smooth); }
+.size button:disabled { opacity: 0.3; }
+.size-marks {
+  flex: 0 0 132px;
+  height: 44px;
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  align-items: center;
+  justify-items: center;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+  border-radius: 14px;
+}
+.size-marks span { border-radius: 2px; background: #fff; }
+.size-marks:focus-visible { box-shadow: 0 0 0 2px #fff; }
+
+/* While the finger is down there is the card and the field, nothing else. */
+.card-bar, .card-foot, .portraits, .studio-guide, .size { transition: opacity 0.25s var(--smooth), filter 0.25s var(--smooth); }
+.card-page:has(.is-tracking) .card-bar,
+.card-page:has(.is-tracking) .card-foot,
+.is-tracking .portraits,
+.is-tracking .studio-guide,
+.is-tracking .size { opacity: 0; filter: blur(6px); }
+
+/* Room for both: the card and what moves it, side by side. */
+.studio.is-wide { flex-direction: row; justify-content: center; gap: 28px; max-width: 1080px; margin: 0 auto; padding: 0 20px 10px; }
+.studio.is-wide .studio-stage { flex: 0 1 auto; width: auto; grid-template-columns: 76px auto; column-gap: 12px; }
+.studio.is-wide .studio-stage > :last-child { display: none; }
+.studio.is-wide .studio-tools { flex: 0 0 340px; justify-content: center; }
+
+/* The finished card, and where to send it. */
+.card-saved { height: 100%; min-height: 400px; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 8px 4px 4px; }
+.card-shown { flex: 1 1 0; min-height: 0; max-height: 410px; aspect-ratio: 370.8218 / 509.88; max-width: 100%; }
+.card-send { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.card-send p { margin: 0; font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.85); }
+.card-tiles { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 4px; }
+.card-tile {
+  height: 86px;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.11);
+  transition: transform var(--press-dur) var(--press), background-color 0.2s var(--smooth);
+}
+.card-tile svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (hover: hover) and (pointer: fine) {
+  .card-round:hover, .card-tile:hover { background: rgba(255, 255, 255, 0.18); }
+  .card-action:hover { background: #ececec; }
+}
+
+@media (min-width: 760px) and (min-height: 560px) {
+  .card-photo { flex-direction: row; justify-content: center; gap: 56px; }
+  .card-photo figure { flex: 0 0 auto; width: min(340px, calc((100dvh - 250px) * 0.76)); }
+  .card-photo img { flex: none; width: 100%; height: auto; }
+  .card-tips { flex: 0 0 380px; }
+  .card-saved { flex-direction: row; justify-content: center; gap: 64px; }
+  .card-shown { flex: 0 0 auto; height: min(100%, 560px); max-height: none; }
+  .card-send { flex: 0 0 340px; }
+  .card-tiles { grid-template-columns: repeat(2, 1fr); }
+  .assembly { width: min(280px, 42dvh); }
+}
+
+/* Between the steps the card itself stays and everything around it changes:
+   it grows out of its own making into the studio, and from there into the
+   finished one. */
+.assembly .pc, .studio-card .pc, .card-shown .pc { view-transition-name: player-card; }
+:root[data-nav='stage']::view-transition-old(root) { animation: leave-fade 0.2s ease both; }
+:root[data-nav='stage']::view-transition-new(root) { animation: enter-fade 0.32s ease both; }
+:root[data-nav='stage'] .card-action { view-transition-name: card-action; }
+::view-transition-group(player-card) { animation-duration: 0.5s; animation-timing-function: var(--spring); }
+::view-transition-old(player-card), ::view-transition-new(player-card) { height: 100%; animation-duration: 0.3s; }

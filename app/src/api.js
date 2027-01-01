@@ -152,26 +152,31 @@ export async function signOut() {
 
 // ── Profile (public.users) ────────────────────────────────────────────────
 
+const PROFILE = 'user_id, name, postion, avatar_url, stc_pay_number'
+const PROFILE_MORE = 'player_card_url, player_card_generated_at, hometown_name, hometown_lat, hometown_lng, hometown_region_id, hometown_boundary'
+
 export async function getProfile(userId) {
   if (DEMO) return demoAuth.profile()
-  const { data, error } = await supabase
-    .from('users')
-    .select('user_id, name, postion, avatar_url, stc_pay_number')
-    .eq('user_id', userId)
-    .limit(1)
+  const ask = (columns) => supabase.from('users').select(columns).eq('user_id', userId).limit(1)
+  let { data, error } = await ask(`${PROFILE}, ${PROFILE_MORE}`)
+  // 42703: the card's and the hometown's columns arrive with a migration run
+  // by hand. Without them he still has a name and a position.
+  if (error?.code === '42703') ({ data, error } = await ask(PROFILE))
   if (error) throw translate(error)
   return data?.[0] ?? null
 }
 
+/// Writes only the columns it is handed, so saving a name never touches the
+/// picture beside it.
+///
 /// Update first, insert only when nothing matched. `public.users` was created
 /// by hand and its user_id carries no unique constraint in this project, so
 /// upsert fails with 42P10 — the same reason AuthService.swift walks this way.
-export async function saveProfile(userId, { name, position, avatarUrl = null }) {
-  if (DEMO) return demoAuth.saveProfile({ name, position, avatarUrl })
-  const payload = { name, postion: position, avatar_url: avatarUrl }
+export async function updateProfile(userId, columns) {
+  if (DEMO) return demoAuth.update(columns)
   const { data, error } = await supabase
     .from('users')
-    .update(payload)
+    .update(columns)
     .eq('user_id', userId)
     .select('user_id')
   if (error) throw translate(error)
@@ -179,7 +184,7 @@ export async function saveProfile(userId, { name, position, avatarUrl = null }) 
 
   const { error: insertError } = await supabase
     .from('users')
-    .insert({ user_id: userId, ...payload })
+    .insert({ user_id: userId, ...columns })
   if (insertError) throw translate(insertError)
 }
 
@@ -302,24 +307,26 @@ export const createCardPayment = (eventId) => invoke('create-payment', { event_i
 export const verifyCardPayment = (paymentId, moyasarPaymentId) =>
   invoke('verify-payment', { payment_id: paymentId, moyasar_payment_id: moyasarPaymentId })
 
-// ── Player ratings (football groups) ──────────────────────────────────────
+// ── Player ratings ────────────────────────────────────────────────────────
 
 /// The group's anonymous verdict on a player, and the caller's own when they
-/// have given one. Rater ids never leave the server.
-export const getPlayerRating = (workspaceId, userId) =>
-  rpc('get_player_rating', { p_workspace_id: workspaceId, p_user_id: userId })
+/// have given one. Rater ids never leave the server. Each sport is rated on
+/// its own six, so each has a table and a pair of calls of its own.
+export const getRating = (sport, workspaceId, userId) =>
+  rpc(sport === 'volleyball' ? 'get_volleyball_rating' : 'get_player_rating', { p_workspace_id: workspaceId, p_user_id: userId })
 
-export const submitPlayerRating = (workspaceId, userId, values) =>
-  rpc('submit_player_rating', {
+export const submitRating = (sport, workspaceId, userId, values) =>
+  rpc(sport === 'volleyball' ? 'submit_volleyball_rating' : 'submit_player_rating', {
     p_workspace_id: workspaceId,
     p_user_id: userId,
-    p_pace: values.pace,
-    p_passing: values.passing,
-    p_shooting: values.shooting,
-    p_stamina: values.stamina,
-    p_defending: values.defending,
-    p_awareness: values.awareness
+    ...Object.fromEntries(Object.entries(values).map(([key, value]) => [`p_${key}`, value]))
   })
+
+/// The sports on my profile and my position in each: [{ sport, position }].
+/// Football's position lives on the profile itself, in `users.postion`.
+export const getMySports = () => rpc('get_my_sports')
+export const setMySport = (sport, position) => rpc('set_my_sport_position', { p_sport: sport, p_position: position })
+export const removeMySport = (sport) => rpc('remove_my_sport', { p_sport: sport })
 
 // ── Guests ────────────────────────────────────────────────────────────────
 
