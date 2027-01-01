@@ -1183,12 +1183,15 @@ button.choice:active { transform: scale(0.98); }
   max-width: var(--shell);
   margin: 0 auto;
   border-radius: 40px 40px 0 0;
-  padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+  /* The phone's own line at the foot, which its keyboard covers. */
+  --line: max(0px, env(safe-area-inset-bottom) - var(--under, 0px));
+  padding: 0 20px calc(20px + var(--line));
   max-height: calc(92dvh - var(--keyboard, 0px) - var(--above, 0px));
   overflow-y: auto;
   background: var(--surface);
-  /* What it stands on behind the phone's keyboard is more of itself. */
-  box-shadow: 0 calc(var(--keyboard, 0px) / 2) var(--surface), 0 var(--keyboard, 0px) var(--surface);
+  /* What it stands on behind the keyboard is more of itself, and so it is when
+     the phone has slid the page up to show the field. */
+  box-shadow: 0 calc(var(--under, 0px) / 2) var(--surface), 0 var(--under, 0px) var(--surface);
   transition: bottom 0.28s var(--smooth), max-height 0.28s var(--smooth), box-shadow 0.28s var(--smooth), opacity 0.24s var(--smooth), transform 0.32s var(--smooth);
   animation: sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -2596,7 +2599,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .reply-delete { flex: none; display: grid; place-items: center; min-width: 36px; height: 36px; border-radius: 999px; color: var(--faint); }
 .reply-delete svg { width: 18px; height: 18px; }
 .reply-delete.is-sure { padding: 0 14px; background: var(--red-ground); color: var(--red); font-size: 13px; font-weight: 700; }
-.reply-line { flex: none; margin: 0 0 calc(18px + env(safe-area-inset-bottom)); padding: 7px 7px 7px 20px; padding-inline: 20px 7px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08); }
+.reply-line { flex: none; margin: 0 0 calc(18px + var(--line)); padding: 7px 7px 7px 20px; padding-inline: 20px 7px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08); }
 .reply-line button { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--tint); color: #fff; transition: opacity 0.2s; }
 .reply-line button:disabled { opacity: 0.35; }
 @media (hover: hover) { .reply-delete:hover { color: var(--red); } .suggestions button:hover { background: var(--field-hover); } .verdict:not(:disabled):not([aria-pressed='true']):hover { background: rgba(255, 255, 255, 0.16); } }
@@ -2644,7 +2647,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .player .sheet-top { position: absolute; inset: 0 0 auto; z-index: 3; margin: 0; padding: 10px 20px 0; background: none; transition: opacity 0.2s var(--smooth); }
 /* Not a box of its own, so the ruler's panel stands on the sheet's foot however
    far this has been scrolled. */
-.player-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 74px 20px calc(24px + env(safe-area-inset-bottom)); }
+.player-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 74px 20px calc(24px + var(--line)); }
 .player-slot { position: relative; z-index: 1; width: min(100%, 360px); margin: 0 auto 22px; transition: transform 0.56s var(--settle); }
 .player-rest { display: flex; flex-direction: column; gap: 22px; transition: opacity 0.2s var(--smooth); }
 .player-who { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: -14px 0 22px; text-align: center; }
@@ -3294,7 +3297,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .emoji-grid button { height: 62px; display: grid; place-items: center; border-radius: 50%; font-size: 42px; line-height: 1; transition: transform 0.16s var(--spring); }
 .emoji-grid button:active { transform: scale(0.86); }
 .emoji-grid button[aria-pressed='true'] { background: rgba(255, 255, 255, 0.14); }
-.emoji-groups { position: absolute; bottom: calc(10px + env(safe-area-inset-bottom)); inset-inline: 16px; display: flex; padding: 0 6px; border-radius: 999px; background: rgba(66, 66, 68, 0.82); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
+.emoji-groups { position: absolute; bottom: calc(10px + var(--line)); inset-inline: 16px; display: flex; padding: 0 6px; border-radius: 999px; background: rgba(66, 66, 68, 0.82); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
 .emoji-groups button { flex: 1; height: 44px; display: grid; place-items: center; color: rgba(255, 255, 255, 0.55); }
 .emoji-groups button[aria-pressed='true'] { color: #fff; }
 .emoji-groups button[aria-pressed='true'] svg { box-sizing: content-box; padding: 7px; margin: -7px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }

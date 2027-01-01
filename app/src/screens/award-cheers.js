@@ -101,7 +101,7 @@ export function Cheers({ model, me, onCover }) {
   return html`
     ${away && html`<button class="award-veil ${writing ? 'is-deep' : ''}" aria-label="إغلاق" onPointerDown=${(event) => { event.preventDefault(); field.current?.blur(); setPicking(false) }}></button>
       <${BarVeil} share=${writing ? 0.5 : 0.7} after=${200} foot />`}
-    <footer class="award-foot award-cheers" style=${keyboard ? `transform:translateY(${-keyboard}px)` : ''}><div>
+    <footer class="award-foot award-cheers" style=${keyboard ? `transform:translateY(calc(${-keyboard}px + env(safe-area-inset-bottom, 0px)))` : ''}><div>
       ${model.error
         ? html`<p class="cheer-failure" role="alert">${model.error}</p>`
         : cheers.length > 0 && html`

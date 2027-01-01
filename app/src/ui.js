@@ -409,9 +409,13 @@ export function useModal(dismiss) {
       else if (!next && target.matches?.(TYPED)) setTimeout(() => { if (document.activeElement === document.body && openBoxes.at(-1) === node) node.focus({ preventScroll: true }) })
     }
     node.addEventListener('blur', onBlur, true)
-    // What had the focus may have gone since, and then nothing is left for the
-    // field to take it from.
-    const onTouch = () => { if (document.activeElement === document.body && openBoxes.at(-1) === node) node.focus({ preventScroll: true }) }
+    // What had the focus may have gone since, or the field may have it already
+    // with no keyboard under it, and then there is nothing to take it from.
+    const onTouch = ({ target }) => {
+      const now = document.activeElement
+      const isBare = now === target && now.matches(TYPED) && innerHeight - (window.visualViewport?.height ?? 0) < 20
+      if ((now === document.body || isBare) && openBoxes.at(-1) === node) node.focus({ preventScroll: true })
+    }
     node.addEventListener('touchstart', onTouch, { passive: true })
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -493,6 +497,7 @@ function SheetBox({ title, label = title, subtitle, tone = 'dark', tall = false,
       above = head
       node.style.setProperty('--keyboard', `${taken}px`)
       node.style.setProperty('--above', `${above}px`)
+      node.style.setProperty('--under', `${taken + above}px`)
       node.toggleAttribute('data-tight', taken > 0 && view.height < 200)
       clearTimeout(timer)
       if (taken) timer = setTimeout(show, 300)
