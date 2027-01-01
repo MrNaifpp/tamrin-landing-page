@@ -25,7 +25,6 @@ function write(key, value) {
 /// Feature-detected, not sniffed: this is false in Instagram's and Snapchat's
 /// in-app browsers, in incognito, and in iPhone Safari outside the home screen.
 export function isSupported() {
-  if (DEMO) return true
   return typeof window !== 'undefined' &&
     window.isSecureContext &&
     'serviceWorker' in navigator &&
@@ -96,8 +95,8 @@ export async function repair() {
 }
 
 export async function pushState() {
-  if (DEMO) return read(DEMO_KEY) ? 'on' : 'off'
   if (!isSupported()) return 'unsupported'
+  if (DEMO) return read(DEMO_KEY) ? 'on' : 'off'
   return switchState({
     supported: true,
     permission: currentPermission(),

@@ -535,7 +535,7 @@ button.choice:active { transform: scale(0.98); }
 .choice-words small { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .choice .chev { color: var(--faint); }
 .choice.is-elsewhere .choice-mark { background: color-mix(in srgb, var(--tint) 14%, transparent); color: var(--tint); }
-.choice .app-pill { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+:is(.choice, .row) .app-pill { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
 
 .code-form { display: flex; flex-direction: column; gap: 14px; }
 .code-form > p:first-child { margin: 0; text-wrap: balance; font-size: 14px; line-height: 1.6; color: var(--muted); }
@@ -628,8 +628,8 @@ button.choice:active { transform: scale(0.98); }
 .onboarding-ground.is-closing { animation: scrim-out 0.24s var(--smooth) both; }
 .onboarding { position: relative; display: flex; flex-direction: column; height: 100%; padding: 0 24px calc(28px + env(safe-area-inset-bottom)); outline: none; }
 .onboarding-skip { position: absolute; z-index: 1; top: calc(16px + env(safe-area-inset-top)); inset-inline-end: 20px; height: 40px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 500; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
-.onboarding-art { flex: 0 1 50dvh; min-height: 0; display: grid; place-items: center; margin: 0 -24px; overflow: hidden; }
-.onboarding-art video { width: 100%; height: 100%; object-fit: cover; -webkit-mask: linear-gradient(transparent, #000 34%, #000 62%, transparent); mask: linear-gradient(transparent, #000 34%, #000 62%, transparent); }
+.onboarding-art { position: relative; flex: 0 1 50dvh; min-height: 0; display: grid; place-items: center; margin: 0 -24px; overflow: hidden; }
+.onboarding-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-mask: linear-gradient(transparent, #000 34%, #000 62%, transparent); mask: linear-gradient(transparent, #000 34%, #000 62%, transparent); }
 .onboarding-glyph { display: grid; place-items: center; width: 132px; height: 132px; border-radius: 42px; background: rgba(255, 255, 255, 0.1); }
 .onboarding-glyph svg { width: 62px; height: 62px; }
 .onboarding-copy { flex: 1; text-align: center; padding-top: 24px; }
@@ -1129,12 +1129,12 @@ button.choice:active { transform: scale(0.98); }
 /* These paint their own ground, and everything else in them stands on it. */
 .card-page, .invite-page { isolation: isolate; }
 :is(.card-page, .invite-page) > .bar-tail { z-index: -1; }
-@media (min-width: 760px), (display-mode: standalone) { .bar-tail { display: none; } }
+@media (min-width: 760px) { .bar-tail { display: none; } }
 
 /* What only Safari on a phone reads, so only it is given any. */
 .bar-edge, .bar-tail.is-foot { display: none; }
 @supports (-webkit-touch-callout: none) {
-  @media (max-width: 759px) and (not (display-mode: standalone)) {
+  @media (max-width: 759px) {
     .bar-edge { display: block; position: fixed; inset-inline: 0; z-index: 49; height: 7px; background: var(--edge); pointer-events: none; }
     .bar-edge.is-top { top: 0; }
     .bar-edge.is-foot { bottom: 0; }
@@ -1145,6 +1145,11 @@ button.choice:active { transform: scale(0.98); }
     .bar-tail.is-foot { display: block; }
     /* A card on its way under the toolbar melts into it. */
     .shelf-mask { --melt: 42px; }
+  }
+  /* Opened from the home screen it has no toolbar, and goes down to the foot itself. */
+  @media (display-mode: standalone) {
+    .bar-edge.is-foot.is-foot, .bar-tail.is-foot.is-foot { display: none; }
+    .shelf-mask { --melt: 0px; }
   }
 }
 

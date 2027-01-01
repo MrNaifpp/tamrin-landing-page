@@ -1,0 +1,20 @@
+{
+  "id": "/app/",
+  "name": "تمرين",
+  "short_name": "تمرين",
+  "description": "تابع مواعيد مجموعتك، سجّل مكانك، وسدّد قطتك من أي جهاز.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/app/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f0f0f",
+  "theme_color": "#0f0f0f",
+  "categories": ["sports", "social"],
+  "icons": [
+    { "src": "/app/assets/icon/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/assets/icon/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/assets/icon/mask-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/app/assets/icon/mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

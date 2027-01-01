@@ -50,6 +50,7 @@ export const demoPortraits = {
     await wait(250)
     return made.get(id)
   },
+  async discardResults() { jobs.length = 0; made.clear() },
   async publishedCard() { return null },
   async publish(png) {
     await wait(700)

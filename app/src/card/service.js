@@ -85,6 +85,13 @@ const serverPortraits = {
     return or(await supabase.storage.from(PRIVATE).download(job.path))
   },
 
+  /// Every portrait held for him. Only for an account being deleted.
+  async discardResults(user) {
+    const folder = user.toLowerCase()
+    const files = or(await supabase.storage.from(PRIVATE).list(folder))
+    if (files.length) or(await supabase.storage.from(PRIVATE).remove(files.map((file) => `${folder}/${file.name}`)))
+  },
+
   /// The card his teammates see, for a device that has nothing else of it.
   async publishedCard(user) {
     const [row] = or(await supabase.from('users').select('player_card_url').eq('user_id', user).limit(1))

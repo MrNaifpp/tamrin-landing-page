@@ -71,6 +71,11 @@ export const takeDown = (session, { cardToo = false } = {}) => inTurn(async () =
   if (!DEMO) await supabase.storage.from(BUCKET).remove([fileOf(user)]).catch(() => {})
 })
 
+/// The file itself, for an account being deleted.
+export const erasePicture = (user) => inTurn(async () => {
+  if (!DEMO) await supabase.storage.from(BUCKET).remove([fileOf(user)])
+})
+
 // ── The one his card lends ────────────────────────────────────────────────
 
 /// The picture his card offers, as a JPEG, or null when he has no card.

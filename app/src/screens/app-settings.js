@@ -6,6 +6,10 @@ import { Icon, Toast } from '../ui.js'
 import { useBarColor } from '../chrome.js'
 import { hapticsAvailable, hapticsOn, setHaptics, click } from '../haptics.js'
 import { forgetAlbum, forgetPictures } from '../card/album.js'
+import { portraits } from '../card/service.js'
+import { erasePicture } from '../avatar.js'
+import { useInstall, isInstalled, isOnApple } from '../install.js'
+import { APP_STORE_URL } from '../config.js'
 import { ConfirmSheet } from './confirm.js'
 
 /// «الإعدادات»: AppSettingsView. How the site behaves on this device, and the
@@ -22,6 +26,7 @@ export function AppSettingsScreen({ session }) {
   const [deleting, setDeleting] = useState(false)
   const [refused, setRefused] = useState(null)
   const [toast, setToast] = useState(null)
+  const install = useInstall()
 
   useEffect(() => {
     const read = () => pushState().then(setPush, () => setPush('unsupported'))
@@ -57,7 +62,9 @@ export function AppSettingsScreen({ session }) {
       setDeleting(false)
       return
     }
-    await forgetAlbum(user).catch(() => {})
+    // The portraits made for his card outlive its saving, so they go with the
+    // account, here and on the server. So does the picture on his profile.
+    await Promise.allSettled([erasePicture(user), portraits.discardResults(user), forgetAlbum(user)])
     await signOut().catch(() => {})
     home()
   }
@@ -84,12 +91,30 @@ export function AppSettingsScreen({ session }) {
               ${push === 'blocked' && html`<p class="rows-note">اضغط الرمز بجانب عنوان الموقع في المتصفح، واسمح بالإشعارات، ثم ارجع هنا.</p>`}
             </section>`}
 
-          ${hapticsAvailable && html`
+          ${push === 'unsupported' && isOnApple && !isInstalled && html`
+            <section>
+              <h3 class="field-label">التنبيهات</h3>
+              <div class="rows">
+                <div class="row">
+                  <span class="row-icon"><${Icon.bell} /></span>
+                  <span class="row-words"><strong>الإشعارات</strong><small>تصلك من تطبيق تمرين</small></span>
+                  <a class="app-pill" href=${APP_STORE_URL} target="_blank" rel="noopener">حمّل التطبيق</a>
+                </div>
+              </div>
+            </section>`}
+
+          ${(hapticsAvailable || install) && html`
             <section>
               <h3 class="field-label">التطبيق</h3>
               <div class="rows">
-                <${SwitchRow} icon=${Icon.hand} title="الاهتزاز" line="اهتزاز خفيف عند التسجيل والتأكيد" on=${buzz}
-                              onChange=${() => { setHaptics(!buzz); setBuzz(!buzz); if (!buzz) click(1) }} />
+                ${install && html`
+                  <div class="row">
+                    <span class="row-icon"><${Icon.install} /></span>
+                    <span class="row-words"><strong>تمرين على جهازك</strong><small>أيقونة على شاشتك، ويفتح بلا متصفح</small></span>
+                    <button class="app-pill" onClick=${install}>ثبّته</button>
+                  </div>`}
+                ${hapticsAvailable && html`<${SwitchRow} icon=${Icon.hand} title="الاهتزاز" line="اهتزاز خفيف عند التسجيل والتأكيد" on=${buzz}
+                              onChange=${() => { setHaptics(!buzz); setBuzz(!buzz); if (!buzz) click(1) }} />`}
               </div>
             </section>`}
 
