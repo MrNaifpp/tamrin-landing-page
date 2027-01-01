@@ -26,7 +26,9 @@ const isLying = ({ width, height }) => width > height * 1.05 && width > (height 
 
 const clamp = (v, low, high) => Math.min(Math.max(v, low), high)
 
-export function CardStudio({ album, card, attemptsLeft, message, onAnother }) {
+/// `onFetch` is given when a portrait of his is on the server and would not
+/// come: the message then offers to fetch it again.
+export function CardStudio({ album, card, attemptsLeft, message, onAnother, onFetch = null, fetching = false }) {
   useAlbum(album)
   const host = useRef(null)
   const [room, setRoom] = useState(null)
@@ -44,7 +46,8 @@ export function CardStudio({ album, card, attemptsLeft, message, onAnother }) {
     const { width, height } = room
     const shots = album.shots
     const showsPortraits = shots.length > 1 || attemptsLeft > 0
-    const guide = message ? 40 : 22
+    // Two lines for a message, and one for the short one with a button in it.
+    const guide = message && !onFetch ? 40 : 22
     // As large as the height left for it, with the portraits' column clear on
     // one side and the same on the other, so the card stays in the middle.
     const cardHeight = (wide, tall) => Math.max(180, Math.min(tall, (wide - 2 * (SLOT + 2 * SLOT_MARGIN)) / CARD_RATIO))
@@ -84,7 +87,8 @@ export function CardStudio({ album, card, attemptsLeft, message, onAnother }) {
       <div class="studio-tools">
         <div class="studio-guide" style=${`height:${guide}px`} aria-live="polite">
           ${message
-            ? html`<p class="studio-message" key="message">${message}</p>`
+            ? html`<p class="studio-message" key="message">${fetching ? t('نحمّل صورتك…')
+                : onFetch ? html`تعذّر تحميل صورتك. <button type="button" onClick=${onFetch}>حاول مرة ثانية</button>` : message}</p>`
             : isHome(album.framing)
               ? html`<p class="change" key="hint"><span class="by-hand">مرّر إصبعك على النقاط والصورة تتحرك معك</span><span class="by-mouse">اسحب الصورة على البطاقة، أو حرّك النقطة</span></p>`
               : html`<button type="button" class="change" key="reset" onClick=${() => { click(1); album.frame(HOME) }}>إرجاع للموضع الأصلي</button>`}

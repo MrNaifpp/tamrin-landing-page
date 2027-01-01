@@ -19,11 +19,12 @@ const jobs = demoAuth.profile()?.player_card_url
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 /// `tamrin.demo.portrait` in this tab's storage sets another wait, or `fail`
-/// for a portrait that comes to nothing, or `spent` for no tries left.
+/// for a portrait that comes to nothing, or `lost` for one that is made and
+/// cannot be fetched, or `spent` for no tries left.
 const setting = () => { try { return sessionStorage.getItem('tamrin.demo.portrait') } catch { return null } }
 
 function settle(job) {
-  const seconds = setting() === 'fail' ? 2 : Number(setting() ?? SECONDS) || (setting() === '0' ? 0 : SECONDS)
+  const seconds = ['fail', 'lost'].includes(setting()) ? 2 : Number(setting() ?? SECONDS) || (setting() === '0' ? 0 : SECONDS)
   if (job.status === 'running' && Date.now() - job.startedAt > seconds * 1000) {
     job.status = setting() === 'fail' ? 'failed' : 'done'
     job.finishedAt = Date.now()
@@ -51,6 +52,7 @@ export const demoPortraits = {
   },
   async keptResults() { return jobs.map(settle).filter((job) => job.status === 'done') },
   async result({ id }) {
+    if (setting() === 'lost') { await wait(600); throw new Error('offline') }
     const job = jobs.find((each) => each.id === id)
     job.seen = true
     if (!made.has(id)) made.set(id, await drawPlayer(job.take))

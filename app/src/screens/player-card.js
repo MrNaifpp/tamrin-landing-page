@@ -72,6 +72,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
   const [stage, setStage] = useState('opening')
   const [attemptsLeft, setAttemptsLeft] = useState(null)
   const [message, setMessage] = useState(null)
+  const [fetching, setFetching] = useState(false)
   const [startedAt, setStartedAt] = useState(null)
   const [firstEver, setFirstEver] = useState(true)
   const [arrived, setArrived] = useState(null)
@@ -85,6 +86,8 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
   const picker = useRef(null)
   const whole = useRef(null)
   const visit = useRef(null)
+  /// The job whose portrait he is waiting for, or waited for last.
+  const awaited = useRef(null)
   const stageNow = useRef(stage)
 
   useBarColor('.card-page')
@@ -141,6 +144,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
   /// Picks up a job that is still running, or finished but never seen, so a
   /// closed tab or a dropped connection never wastes a try.
   async function pickUp(job, signal) {
+    awaited.current = job.id
     try {
       if (job.status === 'running') { move('processing'); await follow(job.id, signal) }
       else await show(job, signal)
@@ -205,31 +209,50 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
   }
 
   /// Asks every few seconds until the portrait is made or given up on. A
-  /// question that gets no answer just waits and is asked again; after five
-  /// minutes the server treats the job as lost and gives the try back, and so
-  /// does the page.
+  /// question that gets no answer just waits and is asked again. After five
+  /// minutes the server treats a job that is still running as lost and gives
+  /// the try back, and so does the page; but it asks first, since he may be
+  /// back after longer than that to a portrait that has long been ready.
   async function follow(id, signal) {
+    awaited.current = id
     const deadline = Date.now() + (5 * 60 + 10) * 1000
-    for (;;) {
-      if (Date.now() > deadline) {
-        await portraits.expireStaleJobs().catch(() => {})
-        setAttemptsLeft(await portraits.attemptsLeft().catch(() => null))
-        moveBack(FAILED.make)
-        return
-      }
+    for (let unanswered = 0; ;) {
       const job = await portraits.job(id).catch(() => null)
       signal.throwIfAborted()
+      unanswered = job ? 0 : unanswered + 1
       if (job?.status === 'done') {
         try { await show(job, signal) } catch (failure) { if (gaveUp(failure)) throw failure; moveBack(FAILED.fetch) }
         return
       }
-      if (job?.status === 'failed') {
+      const isLate = Date.now() > deadline
+      if (job?.status === 'failed' || (job && isLate)) {
+        if (isLate) await portraits.expireStaleJobs().catch(() => {})
         setAttemptsLeft(await portraits.attemptsLeft().catch(() => null))
         moveBack(FAILED.make)
         return
       }
+      // No connection says nothing of the portrait: it is here when he is.
+      if (isLate && unanswered > 4) { moveBack(FAILED.fetch); return }
       await untilAsked(4000, signal)
     }
+  }
+
+  /// The portrait is on the server and only has to be fetched, so this spends
+  /// no try. One that came to nothing meanwhile gives its own back.
+  async function fetchAgain() {
+    const signal = visit.current
+    setFetching(true)
+    try {
+      await portraits.expireStaleJobs()
+      const job = await portraits.job(awaited.current)
+      signal.throwIfAborted()
+      if (job.status === 'running') move('processing')
+      await follow(job.id, signal)
+    } catch (failure) {
+      if (gaveUp(failure)) return
+      moveBack(FAILED.fetch)
+    }
+    setFetching(false)
   }
 
   /// Downloads the portrait, lifts him off its studio, and opens the studio on
@@ -302,6 +325,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
   useLeaveGuard(unsaved && !asksExit && !step, () => setAsksExit(true))
   /// Nothing made and nothing left to make one with.
   const isSpent = stage === 'photo' && attemptsLeft === 0
+  const canFetch = fetching || (message === FAILED.fetch && awaited.current !== null)
   /// A flow keeps him until the card is done, unless nobody waits for it any
   /// more or it cannot be done now.
   const mayLeave = !step || step.isOptional || hadTrouble || isSpent
@@ -353,19 +377,22 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
             <${Waiting} since=${startedAt} inFlow=${Boolean(step)} />
           </div>`}
         ${stage === 'result' && html`
-          <${CardStudio} album=${album} card=${card} attemptsLeft=${attemptsLeft ?? 0} message=${message} onAnother=${() => move('photo')} />`}
+          <${CardStudio} album=${album} card=${card} attemptsLeft=${attemptsLeft ?? 0} message=${message} onAnother=${() => move('photo')}
+                         onFetch=${canFetch ? fetchAgain : null} fetching=${fetching} />`}
         ${stage === 'saved' && html`
           <${SavedStep} card=${card} album=${album} isGuess=${!mine.hasRating(sport)} onToast=${setToast} />`}
       </main>
 
       <footer class="card-foot">
-        ${message && stage !== 'result' && html`<p class="card-message" role="alert">${message}</p>`}
+        ${message && stage !== 'result' && html`<p class="card-message" role="alert">${fetching ? t('نحمّل صورتك…') : message}</p>`}
+        ${stage === 'photo' && canFetch && html`
+          <button class="card-action" onClick=${fetchAgain} disabled=${fetching} aria-busy=${fetching}>${fetching ? html`<span class="card-spin" aria-label="نحمّل صورتك…"></span>` : t('حاول مرة ثانية')}</button>`}
         ${stage === 'photo' && attemptsLeft !== 0 && html`
           <input ref=${picker} type="file" accept="image/*" hidden
                  onChange=${(event) => { const [file] = event.target.files; event.target.value = ''; begin(file) }} />
-          <button class="card-action" onClick=${() => picker.current.click()}>اختر صورة</button>
-          <p class="card-tries">${attemptsLeft ? t`المحاولات المتبقية: ${attemptsLeft}` : ' '}</p>`}
-        ${isSpent && step && html`<button class="card-action" onClick=${step.finished}>متابعة</button>`}
+          <button class=${canFetch ? 'card-other' : 'card-action'} onClick=${() => picker.current.click()} disabled=${fetching}>${canFetch ? t('اختر صورة ثانية') : t('اختر صورة')}</button>
+          ${!canFetch && html`<p class="card-tries">${attemptsLeft ? t`المحاولات المتبقية: ${attemptsLeft}` : ' '}</p>`}`}
+        ${isSpent && step && !canFetch && html`<button class="card-action" onClick=${step.finished}>متابعة</button>`}
         ${stage === 'result' && html`<button class="card-action" onClick=${save} disabled=${publishing} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : t('حفظ')}</button>`}
         ${stage === 'saved' && (unsent
           ? html`<button class="card-action" onClick=${publish}>أرسلها لفريقك</button>`

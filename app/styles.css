@@ -2931,6 +2931,8 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
   font-size: 17px;
   font-weight: 700;
 }
+.card-other { min-height: 44px; margin: -12px 0; padding: 0 18px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.75); }
+.card-other:disabled { opacity: 0.4; }
 .card-tries { margin: 0; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.6); min-height: 20px; }
 .card-message { margin: 0 0 4px; max-width: 420px; text-align: center; font-size: 14px; font-weight: 500; line-height: 1.6; text-wrap: balance; }
 .card-opening { height: 100%; display: grid; place-items: center; }
@@ -3035,6 +3037,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .studio-guide p { margin: 0; color: rgba(255, 255, 255, 0.68); }
 .studio-guide .studio-message { color: #fff; line-height: 1.45; text-wrap: balance; max-width: 360px; }
 .studio-guide button { padding: 8px 14px; margin: -8px 0; font-weight: 700; color: #fff; }
+.studio-guide .studio-message button { padding: 12px 8px; margin: -12px 0; }
 .by-mouse { display: none; }
 @media (hover: hover) and (pointer: fine) { .by-hand { display: none; } .by-mouse { display: inline; } }
 
