@@ -32,6 +32,10 @@ export function speak(key) {
   try { localStorage.setItem(KEPT, key) } catch { return }
   location.reload()
 }
+// Back can bring a page from before he changed it, just as it was left.
+globalThis.addEventListener?.('pageshow', ({ persisted }) => {
+  try { if (persisted && (localStorage.getItem(KEPT) ?? 'ar') !== language) location.reload() } catch {}
+})
 
 const ARABIC = /[\u0600-\u06FF]/
 const missing = new Set()

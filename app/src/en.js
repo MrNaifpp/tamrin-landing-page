@@ -484,7 +484,7 @@ globalThis.tamrinEnglish = {
   'اختر كيف تبدأ، والباقي علينا.': "Choose how to start, and we'll handle the rest.",
   'انضم لتمرين': 'Join a Group',
   'ادخل برمز الدعوة ووفر مكانك': 'Use an invite code to save your spot',
-  'أنشئ تمرينك': 'Create Your Group',
+  'أنشئ تمرينك': 'New Group',
   'رتّب روتين اللعب وادعُ الربع من تطبيق الآيفون': 'Set up your routine and invite the crew from the iPhone app',
   'تمارينك خاصة، ما يدخلها إلا بدعوة': 'Your groups are private, invite only',
   'إضافة': 'Add',

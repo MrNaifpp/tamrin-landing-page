@@ -2934,7 +2934,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .card-tries { margin: 0; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.6); min-height: 20px; }
 .card-message { margin: 0 0 4px; max-width: 420px; text-align: center; font-size: 14px; font-weight: 500; line-height: 1.6; text-wrap: balance; }
 .card-opening { height: 100%; display: grid; place-items: center; }
-.card-page .small { margin: 0; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
+.card-page .small { margin: 0; font-size: 13px; font-weight: 500; text-wrap: balance; color: rgba(255, 255, 255, 0.62); }
 .card-spin {
   width: 22px;
   height: 22px;
