@@ -522,11 +522,11 @@ export function EventScreen({ eventId, entry, session, profile }) {
           onTodo=${callNominee} onClose=${() => setAwardOpen(false)} /><//>`}
 
       ${sheet === 'register' && html`
-        <${RegisterSheet} event=${event} profile=${profile} destination=${destination} onChanged=${refresh} onClose=${() => setSheet(null)}
+        <${RegisterSheet} event=${event} me=${userId} profile=${profile} destination=${destination} onChanged=${refresh} onClose=${() => setSheet(null)}
           onDone=${registered} />`}
 
       ${sheet === 'guests' && html`
-        <${CompanionSheet} event=${event} destination=${destination} onChanged=${refresh} onClose=${() => setSheet(null)} onDone=${() => setSheet(null)} />`}
+        <${CompanionSheet} event=${event} me=${userId} destination=${destination} onChanged=${refresh} onClose=${() => setSheet(null)} onDone=${() => setSheet(null)} />`}
 
       ${sheet === 'pay' && html`
         <${PaymentSheet} event=${event} destination=${destination} mine=${mine} myGuests=${myGuests} onChanged=${refresh} onClose=${() => setSheet(null)}

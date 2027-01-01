@@ -1,5 +1,5 @@
 import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
-import { getEventById, joinWaitlist, registerEventGuestOnly, registerEventGuests, registerEventSeat } from '../api.js'
+import { getEventById, getEventParticipants, joinWaitlist, registerEventGuestOnly, registerEventGuests, registerEventSeat } from '../api.js'
 import { navigate } from '../router.js'
 import { Icon, MemberAvatar, Sheet } from '../ui.js'
 import { arabicDay, arabicTime, parseDate } from '../format.js'
@@ -47,13 +47,14 @@ const priceOf = (event) => {
 
 /// Sends a registration, and says what came of it. The page under it is read
 /// again first, so the sheet leaves onto the seat it took. An ended date of the
-/// same group that is still unpaid holds every new seat back; the server names
-/// it.
-function useRegistration({ destination, onChanged, onDone }) {
+/// same group that is still unpaid holds every new seat back, and so does one
+/// he has paid until the organizer says it came; the server names it, and which
+/// of the two it is shows on his seat there.
+function useRegistration({ me, destination, onChanged, onDone }) {
   const { closing, dismiss } = useDismissible(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [owed, setOwed] = useState(null) // { id, title }
+  const [owed, setOwed] = useState(null) // { id, title, isSent }
 
   async function send(call) {
     if (busy) return
@@ -67,8 +68,10 @@ function useRegistration({ destination, onChanged, onDone }) {
       if (STALE.has(status)) onChanged()
     } catch (failure) {
       if (failure.paymentOwedEventId) {
-        const title = await getEventById(failure.paymentOwedEventId).then((event) => event?.name, () => null)
-        setOwed({ id: failure.paymentOwedEventId, title })
+        const id = failure.paymentOwedEventId
+        const [held, rows] = await Promise.all([getEventById(id), getEventParticipants(id)].map((each) => each.catch(() => null)))
+        const unsettled = (rows ?? []).filter((row) => (row.user_id === me || row.added_by === me) && row.payment_status === 'pending')
+        setOwed({ id, title: held?.name ?? 'تمرين سابق', isSent: unsettled.length > 0 && unsettled.every((row) => row.payment_declared_at) })
         return
       }
       setError(failure.message)
@@ -79,8 +82,10 @@ function useRegistration({ destination, onChanged, onDone }) {
   }
 
   const debt = owed && html`
-    <${ConfirmSheet} tone="auto" title="عليك قطة سابقة" kind="action-blue" confirm="ادفع الآن" cancel="لاحقًا"
-      message=${`ما دفعت قطتك في ${owed.title ?? 'تمرين سابق'}. ادفعها عشان تقدر تسجّل.`}
+    <${ConfirmSheet} tone="auto" kind="action-blue"
+      ...${owed.isSent
+        ? { title: 'باقي تأكيد المشرف', confirm: 'تفاصيل الدفع', cancel: 'حسنًا', message: `قطتك في ${owed.title} بانتظار تأكيد المشرف. أول ما يأكدها تقدر تسجّل.` }
+        : { title: 'عليك قطة سابقة', confirm: 'ادفع الآن', cancel: 'لاحقًا', message: `ما دفعت قطتك في ${owed.title}. ادفعها عشان تقدر تسجّل.` }}
       onConfirm=${() => navigate({ name: 'event', eventId: owed.id, entry: 'pay' })}
       onClose=${() => setOwed(null)} />`
   return { closing, dismiss, busy, error, setError, send, debt }
@@ -93,8 +98,8 @@ const clip = (text) => [...text].slice(0, NAME_MAX).join('')
 const PLACEHOLDER = 'مثلًا: خالد العتيبي'
 
 /// «سجّل في الموعد»: his own seat, and anyone he brings.
-export function RegisterSheet({ event, profile, destination, onChanged, onClose, onDone }) {
-  const { closing, busy, error, setError, send, debt } = useRegistration({ destination, onChanged, onDone })
+export function RegisterSheet({ event, me, profile, destination, onChanged, onClose, onDone }) {
+  const { closing, busy, error, setError, send, debt } = useRegistration({ me, destination, onChanged, onDone })
   // While the date takes guests there is a choice to make, since he may bring
   // someone and stay out himself, so his own seat is a tap on his own card.
   // With guests off there is nothing to pick: no circle, and nothing to press
@@ -171,8 +176,8 @@ export function RegisterSheet({ event, profile, destination, onChanged, onClose,
 }
 
 /// «سجّل معك أحد»: one more name beside a seat he already holds.
-export function CompanionSheet({ event, destination, onChanged, onClose, onDone }) {
-  const { closing, busy, error, send, debt } = useRegistration({ destination, onChanged, onDone })
+export function CompanionSheet({ event, me, destination, onChanged, onClose, onDone }) {
+  const { closing, busy, error, send, debt } = useRegistration({ me, destination, onChanged, onDone })
   const [name, setName] = useState('')
   const field = useRef(null)
   const typed = name.trim()
