@@ -1,5 +1,6 @@
 import { html, render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
 import { useDismissible, EXIT_MS } from './motion.js'
+import { useLayer } from './router.js'
 import { POSITION_TINTS } from './sports.js'
 
 /// Preact's own Fragment, which the standalone bundle does not export: a
@@ -25,14 +26,6 @@ export function Over({ children }) {
 /// page's /assets/.
 export const ASSETS = new URL('../assets/', import.meta.url).pathname
 
-/// The three pieces of artwork the app ships with, picked by the same
-/// stable hash HomeStore uses. Only the fallback now: an exercise wears a
-/// photo from its sport when that sport has any.
-export function artFor(id) {
-  const sum = String(id).toUpperCase().split('').reduce((total, char) => total + char.codePointAt(0), 0)
-  return `${ASSETS}art/art${(sum % 3) + 1}.jpg`
-}
-
 /// The sports a group can be, in the order SportPicker lists them. The server
 /// stores the key (`workspaces.sport`) and derives the SF Symbol from it; the
 /// web has no SF Symbols, so each carries the nearest glyph.
@@ -56,30 +49,6 @@ export function sportOf(workspace) {
 
 /// Football is the only sport with positions, ratings and a pitch.
 export const usesFootballFeatures = (sportKey) => sportKey === 'soccer'
-
-/// `Sirr/SportArt/<sport>/`, copied into `assets/sport/` in the order the app
-/// reads the folder (its file names, sorted), so index N is the same photo on
-/// both. Sports nobody has shot for yet are absent and fall back to artFor.
-const SPORT_PHOTOS = { basketball: 2, padel: 2, soccer: 5, volleyball: 4 }
-
-/// SportArtLibrary.stableIndex: walk the uuid's sixteen bytes, not its text.
-function uuidIndex(id, count) {
-  const hex = String(id).replace(/-/g, '')
-  if (hex.length !== 32) return 0
-  let mixed = 0
-  for (let i = 0; i < 32; i += 2) mixed = (mixed * 31 + parseInt(hex.slice(i, i + 2), 16)) & 0x00ffffff
-  return mixed % count
-}
-
-/// The photo an exercise wears: one from its sport's folder, and otherwise the
-/// artwork the app ships with. Fixed for any one exercise and the same on
-/// every device, because both halves come from the server.
-export function eventArt(eventId, sportKey) {
-  const count = SPORT_PHOTOS[sportKey]
-  if (!count) return artFor(eventId)
-  const index = uuidIndex(eventId, count) + 1
-  return `${ASSETS}sport/${sportKey}/${String(index).padStart(2, '0')}.jpg`
-}
 
 /// The four positions the app offers.
 export const POSITIONS = ['حارس', 'دفاع', 'وسط', 'هجوم']
@@ -171,6 +140,8 @@ export const Icon = {
       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`,
   chevronStart: () => html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
       stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`,
+  chevronEnd: () => html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+      stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`,
   person: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>`,
   personPlus: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
       stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.4"/><path d="M3.4 20c.7-3.4 3.2-5.2 6.1-5.2 1 0 2 .2 2.8.6M17.5 13.5v6M14.5 16.5h6"/></svg>`,
@@ -218,7 +189,18 @@ export const Icon = {
   lockOpen: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 9.7-1.7l-2 .8A2.8 2.8 0 0 0 9.2 8v2h8.4a1.8 1.8 0 0 1 1.8 1.8v7.4a1.8 1.8 0 0 1-1.8 1.8H6.4a1.8 1.8 0 0 1-1.8-1.8v-7.4A1.8 1.8 0 0 1 6.4 10z"/></svg>`,
   exclamation: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8zm0 4.3a1.1 1.1 0 0 0-1.1 1.2l.3 5a.8.8 0 0 0 1.6 0l.3-5A1.1 1.1 0 0 0 12 6.9zm0 8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>`,
   flag: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21V4.2M5.5 4.6c3-1.5 5.4-.9 7.4.1s4 1.300 5.900.3v8.700c-1.900 1-3.900.7-5.900-.3s-4.400-1.600-7.400-.1"/></svg>`,
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21V4.2M5.5 4.6c3-1.5 5.4-.9 7.4.1s4 1.3 5.9.3v8.7c-1.9 1-3.9.7-5.9-.3s-4.4-1.6-7.4-.1"/></svg>`,
+  checkCircle: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8zM16.6 9.1a.95.95 0 0 0-1.5-1.2l-4.3 5.4-1.9-2a.95.95 0 0 0-1.4 1.3l2.7 2.8a.95.95 0 0 0 1.4-.1z"/></svg>`,
+  sealFill: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M20.04 15.33A3.75 3.75 0 0 1 15.33 20.04A3.75 3.75 0 0 1 8.67 20.04A3.75 3.75 0 0 1 3.96 15.33A3.75 3.75 0 0 1 3.96 8.67A3.75 3.75 0 0 1 8.67 3.96A3.75 3.75 0 0 1 15.33 3.96A3.75 3.75 0 0 1 20.04 8.67A3.75 3.75 0 0 1 20.04 15.33zM16.6 9.1a.95.95 0 0 0-1.5-1.2l-4.3 5.4-1.9-2a.95.95 0 0 0-1.4 1.3l2.7 2.8a.95.95 0 0 0 1.4-.1z"/></svg>`,
+  clockFill: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8zm.9 4.5a.9.9 0 0 0-1.8 0v5c0 .3.1.6.4.8l3.3 2.3a.9.9 0 0 0 1-1.5l-2.9-2z"/></svg>`,
+  clockPerson: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="9.6" cy="7.4" r="3.9"/><path d="M2.4 19.3c.4-3.9 3.3-6.1 7.2-6.1 1 0 1.9.1 2.7.4a6.2 6.2 0 0 0-1.1 6.7H3.3c-.6 0-1-.4-.9-1z"/><path fill-rule="evenodd" d="M17 12.8a4.7 4.7 0 1 1 0 9.4 4.7 4.7 0 0 1 0-9.4zm.7 2.2a.7.7 0 0 0-1.4 0v2.6c0 .2.1.4.3.6l1.5 1.1a.7.7 0 0 0 .8-1.2l-1.2-.8z"/></svg>`,
+  banknoteFill: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M4.6 5.6h14.8a2.6 2.6 0 0 1 2.6 2.6v7.6a2.6 2.6 0 0 1-2.6 2.6H4.6A2.6 2.6 0 0 1 2 15.8V8.2a2.6 2.6 0 0 1 2.6-2.6zM12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6zM5.7 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm12.6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>`,
+  info: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8zm0 7.8a.95.95 0 0 0-.95.95v5a.95.95 0 0 0 1.9 0v-5a.95.95 0 0 0-.95-.95zm0-3.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>`,
+  trophy: () => html`<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path fill-rule="evenodd" d="M7.2 3.2h9.6c.5 0 .9.4.9.9v.7h2c.6 0 1 .4 1 1 0 3.1-1.5 5.2-4 5.8a5.2 5.2 0 0 1-3.6 2.9v2.7h1.6c1.1 0 2 .9 2 2v.7c0 .5-.4.9-.9.9H8.2a.9.9 0 0 1-.9-.9v-.7c0-1.1.9-2 2-2h1.6v-2.7a5.2 5.2 0 0 1-3.6-2.9c-2.5-.6-4-2.7-4-5.8 0-.6.4-1 1-1h2v-.7c0-.5.4-.9.9-.9zM5.2 6.6c.2 1.5.8 2.5 1.6 3-.3-.8-.5-1.7-.5-2.7v-.3zm13.6 0h-1.1v.3c0 1-.2 1.9-.5 2.7.8-.5 1.4-1.5 1.6-3z"/></svg>`,
+  docSearch: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+      stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 21H7.2a2.7 2.7 0 0 1-2.7-2.7V5.7A2.7 2.7 0 0 1 7.2 3h9.6a2.7 2.7 0 0 1 2.7 2.7v4.1M8.2 7.6h7.6M8.2 11.3h3"/><circle cx="15.2" cy="15.6" r="3.3"/><path d="M17.7 18.1 20 20.5"/></svg>`,
+  hudhud: () => html`<svg viewBox="79.28 79.28 241.44 241.44" width="20" height="20" fill="currentColor"><path d="M79.27 177.6C79.27 177.6 153.52 177.51 200.88 177.51C203.2 177.51 204.5 177.73 206.83 177.88C209.15 178.03 210.46 177.99 212.78 178.25C214.74 178.48 215.84 178.66 217.78 179.03C220.82 179.61 222.52 179.99 225.46 180.93C229.29 182.15 231.33 183.17 234.95 184.9C237.33 186.03 238.66 186.69 240.95 187.99C243.69 189.56 245.25 190.44 247.78 192.34C249.32 193.5 250.1 194.25 251.59 195.48C253.08 196.71 253.97 197.32 255.4 198.62C258 200.97 259.28 202.49 261.53 205.18C264.41 208.62 265.96 210.64 268.26 214.5C269.31 216.26 269.79 217.31 270.76 219.11C271.74 220.91 272.38 221.88 273.27 223.73C274.72 226.78 275.31 228.6 276.29 231.84C277.21 234.92 277.58 236.7 278.18 239.86C278.63 242.21 278.85 243.53 279.13 245.9C279.48 248.86 279.58 250.53 279.65 253.5C279.73 256.87 279.69 258.77 279.41 262.14C279.17 264.99 278.46 269.41 278.46 269.41L264.58 320.72L221.14 320.72C221.14 320.72 230.93 288.58 235.48 267.57C236.1 264.75 236.64 263.2 237 260.34C237.45 256.85 237.62 254.84 237.28 251.34C236.97 248.23 236.64 246.46 235.6 243.51C234.63 240.77 233.82 239.31 232.29 236.84C230.13 233.35 228.65 231.48 225.62 228.71C223.41 226.7 222.08 225.62 219.46 224.19C217.83 223.3 216.86 222.9 215.11 222.27C212.28 221.24 210.65 220.91 207.6 220.48C205.24 220.14 201.5 220.03 201.5 220.03H177.06H79.27V177.6Z"/><path d="M172.04 42.18L213.1 52.41L137.94 332.04L97.13 321.99L172.04 42.18Z"/></svg>`,
+  googleMaps: () => html`<svg viewBox="79.28 79.28 241.44 241.44" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M199.99 79.28C252.27 79.28 294.65 121.65 294.65 173.93C294.65 193.34 288.81 211.4 278.78 226.42C258.94 256.13 227.92 278.46 211.94 310.41L209.83 314.63C207.8 318.69 203.89 320.72 199.98 320.72C196.07 320.72 192.18 318.69 190.15 314.63L188.03 310.41C172.05 278.46 141.05 256.13 121.21 226.42C111.18 211.4 105.34 193.34 105.34 173.93C105.34 121.65 147.71 79.28 199.99 79.28ZM199.99 123.16C171.97 123.16 149.24 145.89 149.24 173.92C149.24 201.94 171.95 224.68 199.99 224.68C228.02 224.68 250.75 201.94 250.75 173.92C250.75 145.89 228.02 123.16 199.99 123.16Z"/></svg>`,
   sliders: () => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>`,
   lock: () => html`<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h.6A1.8 1.8 0 0 1 19.4 11.8v7.4A1.8 1.8 0 0 1 17.6 21H6.4a1.8 1.8 0 0 1-1.8-1.8v-7.4A1.8 1.8 0 0 1 6.4 10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z"/></svg>`,
@@ -230,25 +212,29 @@ export const Icon = {
   cardPerson: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
       stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="4.6" y="2.8" width="14.8" height="18.4" rx="3.6"/><circle cx="12" cy="9.4" r="2.7"/><path d="M7.4 17.4c.5-2.5 2.3-3.7 4.6-3.7s4.1 1.2 4.6 3.7"/></svg>`,
   trash: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 6.6h15.2M9.4 6.4V4.6c0-.7.5-1.2 1.2-1.2h2.8c.7 0 1.2.5 1.2 1.2v1.8M6.4 6.8l.8 11.6c.1 1.2 1 2.2 2.3 2.2h5c1.3 0 2.200-1 2.300-2.200l.8-11.600M10.200 10.600v6M13.800 10.600v6"/></svg>`,
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 6.6h15.2M9.4 6.4V4.6c0-.7.5-1.2 1.2-1.2h2.8c.7 0 1.2.5 1.2 1.2v1.8M6.4 6.8l.8 11.6c.1 1.2 1 2.2 2.3 2.2h5c1.3 0 2.2-1 2.3-2.2l.8-11.6M10.2 10.6v6M13.8 10.6v6"/></svg>`,
   pin: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-      stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.200c4.200-4.300 6.600-7.700 6.600-11.100a6.600 6.600 0 1 0-13.200 0c0 3.400 2.400 6.800 6.600 11.100z"/><circle cx="12" cy="10" r="2.400"/></svg>`,
+      stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.2c4.2-4.3 6.6-7.7 6.6-11.1a6.6 6.6 0 1 0-13.2 0c0 3.4 2.4 6.8 6.6 11.1z"/><circle cx="12" cy="10" r="2.4"/></svg>`,
   search: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
-      stroke-width="2" stroke-linecap="round"><circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.600 15.600 20.400 20.400"/></svg>`,
+      stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.6 15.6 20.4 20.4"/></svg>`,
   bell: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
-      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10.400a6 6 0 0 1 12 0c0 4.600 1.700 5.600 1.700 6.800H4.300c0-1.200 1.700-2.200 1.700-6.800zM9.800 20.400c.5.700 1.300 1.100 2.200 1.100s1.700-.4 2.200-1.100"/></svg>`,
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10.4a6 6 0 0 1 12 0c0 4.6 1.7 5.6 1.7 6.8H4.3c0-1.2 1.7-2.2 1.7-6.8zM9.8 20.4c.5.7 1.3 1.1 2.2 1.1s1.7-.4 2.2-1.1"/></svg>`,
   hand: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
-      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.600V6.100a1.500 1.500 0 0 1 3 0v5l4.300.9c1.200.3 2 1.400 1.800 2.600l-.7 4c-.2 1.100-1.100 1.900-2.300 1.900h-3.800c-.8 0-1.500-.3-2-.9l-3.700-4.500c-.5-.6-.4-1.500.2-2 .6-.4 1.300-.4 1.800.1z"/><path d="M7.400 8.400a4.300 4.300 0 1 1 8.300-.8"/></svg>`,
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.6V6.1a1.5 1.5 0 0 1 3 0v5l4.3.9c1.2.3 2 1.4 1.8 2.6l-.7 4c-.2 1.1-1.1 1.9-2.3 1.9h-3.8c-.8 0-1.5-.3-2-.9l-3.7-4.5c-.5-.6-.4-1.5.2-2 .6-.4 1.3-.4 1.8.1z"/><path d="M7.4 8.4a4.3 4.3 0 1 1 8.3-.8"/></svg>`,
   phone: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
-      stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="6.400" y="2.600" width="11.200" height="18.800" rx="3"/><path d="M10.600 18.400h2.800"/></svg>`,
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.4" y="2.6" width="11.2" height="18.8" rx="3"/><path d="M10.6 18.4h2.8"/></svg>`,
   exit: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-      stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M10.400 4.200H7.600a3 3 0 0 0-3 3v9.600a3 3 0 0 0 3 3h2.800M15.200 8.200 19 12l-3.800 3.800M18.600 12H9.800"/></svg>`,
+      stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 4.2H7.6a3 3 0 0 0-3 3v9.6a3 3 0 0 0 3 3h2.8M15.2 8.2 19 12l-3.8 3.8M18.6 12H9.8"/></svg>`,
   globe: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
-      stroke-width="1.700"><circle cx="12" cy="12" r="8.800"/><path d="M3.400 12h17.200M12 3.200c2.400 2.400 3.600 5.300 3.600 8.800s-1.200 6.400-3.600 8.800c-2.400-2.400-3.600-5.300-3.600-8.800s1.200-6.400 3.600-8.800z"/></svg>`,
+      stroke-width="1.7"><circle cx="12" cy="12" r="8.8"/><path d="M3.4 12h17.2M12 3.2c2.4 2.4 3.6 5.3 3.6 8.8s-1.2 6.4-3.6 8.8c-2.4-2.4-3.6-5.3-3.6-8.8s1.2-6.4 3.6-8.8z"/></svg>`,
   soccer: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-      stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8.300l3.600 2.600-1.400 4.200H9.800l-1.400-4.200zM12 8.300V4.200M15.600 10.900l4.200-1.300M14.200 15.100l2.600 3.600M9.800 15.100l-2.600 3.600M8.400 10.900 4.200 9.600"/></svg>`,
+      stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8.3l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 8.3V4.2M15.6 10.9l4.2-1.3M14.2 15.1l2.6 3.6M9.8 15.1l-2.6 3.6M8.4 10.9 4.2 9.6"/></svg>`,
   volleyball: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-      stroke-width="1.700" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12c0-3.800 1.600-6.700 4.300-8M12 12c3.300 1.900 5 4.700 4.700 7.600M12 12c-3.300 1.900-6.600 2-9 .5M8.600 3.700c-1.200 2.600-1.100 5.600.3 9.100M20.900 11c-2.800-.300-5.500.9-7.800 3.700M6.900 19.400c1.700 2.200 4.700-.100 6.600-3.700"/></svg>`,
+      stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12c0-3.8 1.6-6.7 4.3-8M12 12c3.3 1.9 5 4.7 4.7 7.6M12 12c-3.3 1.9-6.6 2-9 .5M8.6 3.7c-1.2 2.6-1.1 5.6.3 9.1M20.9 11c-2.8-.3-5.5.9-7.8 3.7M6.9 19.4c1.7 2.2 4.7-.1 6.6-3.7"/></svg>`,
+  eye: () => html`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linejoin="round"><path d="M2.2 12C3 9.6 7 5 12 5s9 4.6 9.8 7c-.8 2.4-4.8 7-9.8 7s-9-4.6-9.8-7z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  arrowUp: () => html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+      stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5.4M5.8 11.4 12 5.2l6.2 6.2"/></svg>`,
   eyeSlash: () => html`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 9 4.6 9.8 7-.3.9-1.1 2.2-2.3 3.5M6.4 6.6C4.3 8 2.8 10.1 2.2 12c.8 2.4 4.8 7 9.8 7 1.6 0 3-.4 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`
 }
@@ -327,6 +313,7 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trail
   const dismiss = () => (onBack ? onBack() : close())
   const closing = closingProp || closingSelf
   const box = useModal(() => dismiss())
+  useLayer(() => { dismiss(); return !onBack })
 
   // Pulled down by its top, as on the phone.
   const pull = useRef(null)
@@ -380,40 +367,35 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trail
   `
 }
 
-/// ArtworkPalette.averageColor: the photo's mean colour with its brightness
-/// capped at 0.44, which the poster's bottom gradient is tinted with so the
-/// text sits on the picture's own colour rather than on grey. Same-origin
-/// images, so a 1×1 canvas can read them.
-const tintCache = new Map()
-export function useArtTint(src) {
-  const [tint, setTint] = useState(() => tintCache.get(src) ?? '20, 20, 22')
+/// What a picture gives the card that wears it: its own average colour, held
+/// dark enough for white type, and whether its top is pale, so a tag up there
+/// takes dark type instead of dissolving into a bright sky (ArtworkPalette).
+const toneCache = new Map()
+export function useArtTone(src) {
+  const [tone, setTone] = useState(() => toneCache.get(src) ?? { tint: '20, 20, 22', pale: false })
   useEffect(() => {
     if (!src) return
-    if (tintCache.has(src)) { setTint(tintCache.get(src)); return }
+    if (toneCache.has(src)) { setTone(toneCache.get(src)); return }
     let live = true
-    averageArtColor(src).then((rgb) => {
-      let [r, g, b] = rgb
-      const brightness = Math.max(r, g, b) / 255
-      if (brightness > 0.44) {
-        const scale = 0.44 / brightness
-        r *= scale; g *= scale; b *= scale
-      }
-      const value = `${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}`
-      tintCache.set(src, value)
-      if (live) setTint(value)
+    readArt(src).then(({ average, top }) => {
+      const scale = Math.min(1, 0.44 / (Math.max(...average) / 255))
+      const value = { tint: average.map((channel) => Math.round(channel * scale)).join(', '), pale: top > 0.58 }
+      toneCache.set(src, value)
+      if (live) setTone(value)
     }).catch(() => {})
     return () => { live = false }
   }, [src])
-  return tint
+  return tone
 }
 
-/// A picture's mean colour as [r, g, b], read once per picture. Drawing
-/// straight into one pixel only samples a few source pixels near the middle,
-/// so the picture is shrunk to 32×32 and those pixels are averaged.
-const averageCache = new Map()
-export function averageArtColor(src) {
-  if (!averageCache.has(src)) {
-    averageCache.set(src, new Promise((resolve, reject) => {
+/// A picture's mean colour as [r, g, b] and the light of its top third, read
+/// once per picture, from its small copy. Drawing straight into one pixel only
+/// samples a few source pixels near the middle, so it is shrunk to 32×32 and
+/// those are averaged.
+const artCache = new Map()
+function readArt(src) {
+  if (!artCache.has(src)) {
+    artCache.set(src, new Promise((resolve, reject) => {
       const image = new Image()
       image.decoding = 'async'
       image.onload = () => {
@@ -424,29 +406,31 @@ export function averageArtColor(src) {
           const context = canvas.getContext('2d', { willReadFrequently: true })
           context.imageSmoothingQuality = 'high'
           context.drawImage(image, 0, 0, size, size)
-          const { data } = context.getImageData(0, 0, size, size)
-          const sum = [0, 0, 0]
-          for (let i = 0; i < data.length; i += 4) {
-            sum[0] += data[i]
-            sum[1] += data[i + 1]
-            sum[2] += data[i + 2]
+          const mean = (rows) => {
+            const { data } = context.getImageData(0, 0, size, rows)
+            const sum = [0, 0, 0]
+            for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += data[i + c]
+            return sum.map((channel) => channel / (size * rows))
           }
-          resolve(sum.map((channel) => channel / (size * size)))
+          const [r, g, b] = mean(10)
+          resolve({ average: mean(size), top: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 })
         } catch (failure) {
           reject(failure)
         }
       }
       image.onerror = reject
-      image.src = src
+      image.src = src.replace(/(-small)?\.webp$/, '-small.webp')
     }))
   }
-  return averageCache.get(src)
+  return artCache.get(src)
 }
+export const averageArtColor = (src) => readArt(src).then(({ average }) => average)
 
 // ── Menus ─────────────────────────────────────────────────────────────────
 
 /// A short list that opens from the control it belongs to. `items` are
-/// { title, icon, danger, onSelect }, and a null among them is skipped.
+/// { title, icon, danger, onSelect }, or with an `href` instead for one that
+/// opens another page, and a null among them is skipped.
 export function Menu({ items, label, class: extra = '', children }) {
   const [open, setOpen] = useState(false)
   const host = useRef(null), list = useRef(null)
@@ -458,7 +442,7 @@ export function Menu({ items, label, class: extra = '', children }) {
     // Up instead of down when the page ends first.
     const below = window.innerHeight - host.current.getBoundingClientRect().bottom
     panel.classList.toggle('opens-up', below < panel.offsetHeight + 24)
-    panel.querySelector('button')?.focus({ preventScroll: true })
+    panel.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
     const away = (event) => { if (!host.current?.contains(event.target)) setOpen(false) }
     document.addEventListener('pointerdown', away, true)
     return () => document.removeEventListener('pointerdown', away, true)
@@ -471,7 +455,7 @@ export function Menu({ items, label, class: extra = '', children }) {
     const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (!by) return
     event.preventDefault()
-    const all = [...list.current.querySelectorAll('button')]
+    const all = [...list.current.querySelectorAll('[role=menuitem]')]
     all[(all.indexOf(document.activeElement) + by + all.length) % all.length].focus()
   }
 
@@ -481,15 +465,23 @@ export function Menu({ items, label, class: extra = '', children }) {
               onClick=${() => setOpen(!open)}>${children}</button>
       ${open && html`
         <div class="menu" role="menu" ref=${list}>
-          ${choices.map(({ title, icon, danger, onSelect }) => html`
-            <button type="button" role="menuitem" key=${title} class=${danger ? 'is-danger' : ''}
-                    onClick=${() => { close(); onSelect() }}>
-              ${icon && html`<${icon} />`}<span>${title}</span>
-            </button>`)}
+          ${choices.map(({ title, icon, danger, href, onSelect }) => {
+            const Tag = href ? 'a' : 'button'
+            return html`
+              <${Tag} role="menuitem" key=${title} class=${danger ? 'is-danger' : ''}
+                      ...${href ? { href, target: '_blank', rel: 'noopener' } : { type: 'button' }}
+                      onClick=${() => { close(); onSelect?.() }}>
+                ${icon && html`<${icon} />`}<span>${title}</span>
+              <//>`
+          })}
         </div>`}
     </div>
   `
 }
+
+/// A window wide enough, and lying down, to lay a page out sideways: posters
+/// next to each other, a date's picture beside its list.
+export const useWide = () => useMedia('(min-width: 760px) and (min-aspect-ratio: 1/1)')
 
 /// Whether the system is in its dark appearance, for the pages and sheets that
 /// follow it. The ones over a picture are dark always.

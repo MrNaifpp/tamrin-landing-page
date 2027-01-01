@@ -14,6 +14,7 @@ import { AppSettingsScreen } from './screens/app-settings.js'
 import { PlayerCardScreen } from './screens/player-card.js'
 import { tidyPhoto } from './avatar.js'
 import { sendUnsent } from './card/worn.js'
+import { forgetFeed } from './feed.js'
 
 /// The member-side web build of تمرين. Everything an organizer does — creating
 /// a group, opening a workout, confirming that money arrived — stays in the
@@ -28,6 +29,10 @@ function App() {
     getSession().then(setSession).catch(() => setSession(null))
     return onAuthChange(setSession)
   }, [])
+
+  // What was read for one person is never shown to the next.
+  const who = useRef(null)
+  if (session && who.current !== session.user.id) { forgetFeed(); who.current = session.user.id }
 
   const loadProfile = useCallback(async () => {
     if (!session) {

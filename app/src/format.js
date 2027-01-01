@@ -14,7 +14,8 @@ export function parseDate(raw) {
 
 export const arabicDay = (date) => (date ? dayFormatter.format(date) : '')
 export const arabicDate = (date) => (date ? dateFormatter.format(date) : '')
-export const arabicTime = (date) => (date ? timeFormatter.format(date) : '')
+/// The time never lets go of its «ص» or «م» where a line breaks.
+export const arabicTime = (date) => (date ? timeFormatter.format(date).replace(/\s/g, '\u00a0') : '')
 
 /// «يوم الأربعاء، 12 أغسطس · 9:00 م»
 export function fullWhen(date) {
@@ -86,6 +87,18 @@ export function relativeWhen(date) {
   return `بعد ${counted(days, { singular: 'يوم', dual: 'يومين', plural: 'أيام' })}`
 }
 
+const relativeFormatter = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
+
+/// «قبل 20 دقيقة», «خلال ساعتين», in the largest unit that fits.
+export function relativeTo(date, now = Date.now()) {
+  if (!date) return ''
+  const seconds = (date.getTime() - now) / 1000, far = Math.abs(seconds)
+  if (far < 45) return 'الآن'
+  if (far < 3600) return relativeFormatter.format(Math.sign(seconds) * Math.max(1, Math.round(far / 60)), 'minute')
+  if (far < 86400) return relativeFormatter.format(Math.round(seconds / 3600), 'hour')
+  return relativeFormatter.format(Math.round(seconds / 86400), 'day')
+}
+
 const monthFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'long' })
 const yearFormatter = new Intl.DateTimeFormat(LOCALE, { year: 'numeric' })
 const fullDateFormatter = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
@@ -102,11 +115,9 @@ export function archiveWhen(date) {
   return `${arabicDay(date)}، ${fullDateFormatter.format(date)}، ${arabicTime(date)}`
 }
 
-/// «أغسطس», or «أغسطس 2025» when it is not this year.
-export function monthHeading(date) {
-  const month = monthFormatter.format(date)
-  return date.getFullYear() === new Date().getFullYear() ? month : `${month} ${yearFormatter.format(date)}`
-}
+/// «أغسطس», and the year after it when it is not this one.
+export const monthName = (date) => monthFormatter.format(date)
+export const yearAfter = (date) => (date.getFullYear() === new Date().getFullYear() ? null : yearFormatter.format(date))
 
 /// «تمرين واحد», «تمرينان», «5 تمارين», «12 تمرينًا» — the archive's count.
 export function countedWorkouts(value) {

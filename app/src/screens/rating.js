@@ -1,6 +1,7 @@
 import { html, useState } from '../../vendor/preact.js'
 import { ASSETS, Icon, Over, useModal } from '../ui.js'
 import { useDismissible } from '../motion.js'
+import { useLayer } from '../router.js'
 
 const SEEN_KEY = 'rating.onboarding.seen'
 
@@ -30,6 +31,7 @@ function Cards({ onClose }) {
   const last = step === ONBOARDING.length - 1
   const finish = () => { markSeen(); dismiss() }
   const box = useModal(finish)
+  useLayer(finish)
   const glyph = card.art === 'film' ? Icon.star : card.art
 
   return html`

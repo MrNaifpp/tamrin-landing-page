@@ -12,6 +12,7 @@
 // it. `?demo=new` is the same walk by someone signing in for the first time.
 
 import { RATING_SPORTS, overallFor } from './sports.js'
+import { talkRpc } from './demo/talk.js'
 
 const FLAG_KEY = 'tamrin.demo'
 
@@ -174,7 +175,19 @@ const pastEvents = [
           start_date: hoursFromNow(-240), end_date: hoursFromNow(-238.5), max_participants: 18 }),
   event({ id: PAST_C, workspace_id: PAID_WS, name: 'مدفوع: الجولة الأولى', location: 'ملعب الندى',
           start_date: hoursFromNow(-960), end_date: hoursFromNow(-958.5), max_participants: 16,
-          cancelled_at: hoursFromNow(-970), is_cancelled: true })
+          cancelled_at: hoursFromNow(-970), is_cancelled: true }),
+  // A season behind them, so the archive has months to turn.
+  ...Array.from({ length: 26 }, (_, i) => {
+    const [workspaceId, title, location, seats] = [
+      [FREE_WS, 'كورة الخميس', 'ملعب النخيل', 18], [VOLLEY_WS, 'طائرة الشاطئ', 'شاطئ نصف القمر', 12],
+      [PAID_WS, 'كورة الأحد', 'ملعب الندى', 16], [OWED_WS, 'سلة نص الأسبوع', 'صالة الملقا', 10]
+    ][i % 4]
+    const start = -24 * (13 + i * 5) + (i % 3)
+    return event({
+      id: `0d0d0d0d-0d0d-4d0d-8d0d-${String(i + 1).padStart(12, '0')}`, workspace_id: workspaceId, name: title, location,
+      start_date: hoursFromNow(start), end_date: hoursFromNow(start + 1.5), max_participants: seats
+    })
+  })
 ]
 
 /// Drawn people, so a walk with no server still has teammates with cards. The
@@ -255,6 +268,15 @@ const rosters = {
   [APPROVAL_EVENT]: CAST.slice(0, 6).map((person, i) => castSeat(person, i)),
   [DECLINED_EVENT]: CAST.slice(0, 9).map((person, i) => castSeat(person, i))
 }
+
+pastEvents.forEach(({ id, workspace_id: group, max_participants: most }, i) => {
+  rosters[id] = [
+    seat({ user_id: OWNER, display_name: 'نايف', player_position: group === VOLLEY_WS ? 'صادّ' : 'هجوم' }),
+    ...(i % 3 === 1 ? [] : [seat({ user_id: ME, display_name: 'فارس', player_position: 'وسط' })]),
+    ...CAST.slice(0, Math.min(most - 2, 5 + (i * 3) % 6)).map(([name, position], at) =>
+      castSeat([name, group === VOLLEY_WS ? VOLLEY_CAST[at] : position], at))
+  ]
+})
 
 /// event_registration_requests, the member's own: pending | declined.
 const requests = { [DECLINED_EVENT]: 'declined' }
@@ -388,7 +410,11 @@ export function demoRpc(name, params = {}) {
       }
     }
     case 'get_workspace_past_events':
-      return pastEvents.filter((e) => e.workspace_id === params.p_workspace_id)
+      return pastEvents.filter((e) => e.workspace_id === params.p_workspace_id && new Date(e.start_date) < new Date(params.p_before ?? Date.now()))
+        .sort((a, b) => b.start_date.localeCompare(a.start_date))
+        .slice(params.p_offset ?? 0, (params.p_offset ?? 0) + (params.p_limit ?? 60))
+    case 'get_event_map_link':
+      return params.p_event_id === LINEUP_EVENT ? 'https://l.hudhud.sa/p/demo' : null
     case 'get_workspace': {
       const found = workspaces.find((w) => w.id === params.p_workspace_id) ?? workspaces[0]
       return {
@@ -581,7 +607,18 @@ export function demoRpc(name, params = {}) {
       return { id: FREE_WS, name: workspaces[0].name, owner_name: 'نايف', member_count: 14, is_member: true }
     case 'join_workspace':
       return { workspace_id: FREE_WS }
-    default:
+    default: {
+      const answer = talkRpc(name, params, world)
+      if (answer !== undefined) return answer
       throw new Error(`نداء غير مغطى في وضع التجربة: ${name}`)
+    }
   }
+}
+
+/// What the parts of the demo kept in their own files ask of this one.
+const world = {
+  me: ME,
+  name: () => profile.name,
+  seats: liveSeats,
+  hasLineup: (id) => lineups[id]?.status === 'published' && Boolean(mySeat(id))
 }

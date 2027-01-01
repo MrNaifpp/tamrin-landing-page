@@ -1,17 +1,22 @@
-import { html, useState, useEffect } from '../../vendor/preact.js'
-import { Icon, PositionTag, RowCard } from '../ui.js'
-import { useDismissible } from '../motion.js'
+import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { Icon, Over, PositionTag, RowCard, Toast, useModal, useWide } from '../ui.js'
+import { reduceMotion, SETTLE } from '../motion.js'
+import { useLayer } from '../router.js'
 import { counted, NOUNS } from '../format.js'
 import { POSITION_TINTS } from '../sports.js'
+import { click } from '../haptics.js'
+import { topReaction } from '../talk.js'
+import { TalkSection, Thought, ThoughtComposer, ThoughtSheet } from './lineup-talk.js'
 
 // The published split, as a player sees it (Lineup.swift, LineupPitchView.swift,
 // LineupTeamPage.swift). Read-only: building, trading and publishing are the
 // organizer's, in the app.
 
-export const SIDES = [
+const SIDES = [
   { key: 'first', name: 'الفريق الأول', tint: 'rgb(232, 92, 61)' },
   { key: 'second', name: 'الفريق الثاني', tint: 'rgb(245, 199, 64)' }
 ]
+const otherOf = (key) => SIDES.find((side) => side.key !== key)
 
 /// The server stores positions in English; the profile stores them in Arabic.
 const POSITION_KEYS = { goalkeeper: 'حارس', defender: 'دفاع', midfielder: 'وسط', forward: 'هجوم' }
@@ -45,54 +50,70 @@ export function resolveLineup(record, roster) {
     }
   }
   return {
+    isPublished: record.status === 'published',
     first: (record.first ?? []).map(person).filter(Boolean),
     second: (record.second ?? []).map(person).filter(Boolean)
   }
 }
 
-/// The section on the exercise page: two cards, the viewer's own side open.
-export function LineupSection({ lineup, sport, meId, art }) {
-  const mySide = lineup.second.some((p) => p.userId === meId) ? 'second' : 'first'
+/// The section on the exercise page: two cards, the viewer's own side open. A
+/// wide page has room for both pitches, so neither rests folded.
+export function LineupSection({ lineup, sport, me, isOwner, canWrite, art, talk, face, onPlayer }) {
+  const wide = useWide()
+  const mySide = lineup.second.some((each) => each.userId === me.id) ? 'second' : 'first'
   const [open, setOpen] = useState(null)
+  const cards = useRef({})
+  const thoughts = thoughtsOf(talk.talk)
 
   return html`
-    <div class="section-label enter" style="--i:4">التشكيلة</div>
-    <div class="vstack lineup-stack" style="gap:10px">
+    <div class="section-label enter" style="--i:4">
+      التشكيلة
+      ${isOwner && html`
+        <span class="lineup-state"><${lineup.isPublished ? Icon.eye : Icon.eyeSlash} />${lineup.isPublished ? 'منشورة' : 'مسودة، ما يشوفها غيرك'}</span>`}
+    </div>
+    <div class="lineup-stack ${wide ? 'is-wide' : ''}">
       ${SIDES.map((side) => html`
-        <${TeamCard} key=${side.key} side=${side} players=${lineup[side.key]} sport=${sport}
-                     expanded=${side.key === mySide} onOpen=${() => setOpen(side.key)} />
+        <${TeamCard} key=${side.key} side=${side} players=${lineup[side.key]} sport=${sport} thoughts=${thoughts} compact=${wide}
+                     expanded=${wide || side.key === mySide} onOpen=${() => { click(0.4); setOpen(side.key) }}
+                     box=${(node) => { cards.current[side.key] = node }} />
       `)}
     </div>
-    ${open && html`<${LineupPage} lineup=${lineup} sport=${sport} art=${art} initial=${open} onClose=${() => setOpen(null)} />`}
+    ${open && html`
+      <${Over}><${LineupPage} lineup=${lineup} sport=${sport} art=${art} initial=${open} wide=${wide} from=${cards.current} me=${me} isOwner=${isOwner}
+        canWrite=${canWrite} talk=${talk} face=${face} onPlayer=${onPlayer} onClose=${() => setOpen(null)} /><//>`}
   `
 }
 
-function TeamCard({ side, players, sport, expanded, onOpen, onSwitch, large }) {
-  const Tag = onOpen ? 'button' : 'div'
+/// The pitch knows a player by his seat and a thought by its writer's account.
+const thoughtsOf = (talk) => new Map(talk?.is_open ? talk.thoughts.map((each) => [each.user_id, each]) : [])
+
+function TeamCard({ side, players, sport, expanded, compact, thoughts, onOpen, onSwitch, onThought, box }) {
+  const Card = onOpen ? 'button' : 'div', Head = onSwitch ? 'button' : 'span'
   return html`
-    <${Tag} class="team-card ${large ? 'is-large' : ''}" onClick=${onOpen} aria-label=${onOpen ? `${side.name}، يفتح التشكيلة` : undefined}>
-      <span class="team-card-head" onClick=${onSwitch} role=${onSwitch ? 'button' : undefined}
-            aria-label=${onSwitch ? `يبدّل إلى ${SIDES.find((s) => s.key !== side.key).name}` : undefined}>
+    <${Card} class="team-card ${compact ? 'is-compact' : ''}" data-side=${side.key} ref=${box} onClick=${onOpen}
+             aria-label=${onOpen ? `${side.name}، ${counted(players.length, NOUNS.player)}، يفتح التشكيلة` : undefined}>
+      <${Head} class="team-card-head" onClick=${onSwitch} aria-label=${onSwitch ? `${side.name}، يبدّل إلى ${otherOf(side.key).name}` : undefined}>
         <span class="team-dot" style=${`background:${side.tint}`}></span>
-        <span class="team-name">${side.name}</span>
-        <span class="side-count">${counted(players.length, NOUNS.player)}</span>
-        <span class="team-chev"><${Icon.chevronStart} /></span>
-      </span>
-      ${expanded && html`<${Pitch} players=${players} sport=${sport} tint=${side.tint} />`}
+        <span class="team-name truncate">${side.name}</span>
+        <span class="side-count">${compact ? players.length : counted(players.length, NOUNS.player)}</span>
+        ${(onOpen || onSwitch) && html`<span class="team-chev"><${Icon.chevronStart} /></span>`}
+      <//>
+      ${expanded && html`<${Pitch} players=${players} sport=${sport} tint=${side.tint} thoughts=${thoughts} onThought=${onThought} />`}
     <//>
   `
 }
 
-function Pitch({ players, sport, tint }) {
+function Pitch({ players, sport, tint, thoughts, onThought }) {
   const style = styleOf(sport)
   if (!players.length) return html`<div class="pitch-empty">لا أحد في هذا الفريق بعد.</div>`
 
   const rows = style === 'football'
-    ? BANDS.map((band) => players.filter((p) => p.position === band)).filter((row) => row.length)
+    ? BANDS.map((band) => players.filter((each) => each.position === band)).filter((row) => row.length)
     : balancedRows(players)
 
+  const talks = players.some((each) => each.userId && thoughts.has(each.userId))
   return html`
-    <div class="pitch pitch-${style}">
+    <div class="pitch pitch-${style} ${talks ? 'has-thoughts' : ''}">
       <span class="pitch-lines"></span>
       <div class="pitch-rows">
         ${rows.map((row, i) => html`
@@ -100,8 +121,13 @@ function Pitch({ players, sport, tint }) {
             ${row.map((player) => {
               const words = player.name.trim().split(/\s+/)
               const dot = style === 'football' ? POSITION_TINTS[player.position] : style === 'volleyball' ? tint : 'rgb(158, 158, 158)'
+              const thought = player.userId ? thoughts.get(player.userId) : null
+              const note = thought && html`<${Thought} small text=${thought.body} reaction=${topReaction(thought)} />`
               return html`
                 <span class="pitch-player" key=${player.id}>
+                  ${note && (onThought
+                    ? html`<button class="pitch-thought" onClick=${() => onThought(thought)} aria-label=${`خاطرة ${player.name}: ${thought.body}`}>${note}</button>`
+                    : html`<span class="pitch-thought" aria-hidden="true">${note}</span>`)}
                   <span class="pitch-dot" style=${`background:${dot}`}></span>
                   ${words.length > 1 && html`<span class="pitch-first">${words[0]}</span>`}
                   <span class="pitch-last">${words[words.length - 1]}</span>
@@ -128,46 +154,108 @@ function balancedRows(players) {
   return rows
 }
 
-/// LineupTeamPage: the side, full screen, with the list of who is on it.
-function LineupPage({ lineup, sport, art, initial, onClose }) {
+/// LineupTeamPage: a side opened out of its card, and under it the same
+/// players as a list you can read name by name. Its header is the switch
+/// between the two sides; a wide window shows both at once.
+function LineupPage({ lineup, sport, art, initial, wide, from, me, isOwner, canWrite, talk, face, onPlayer, onClose }) {
   const [side, setSide] = useState(initial)
-  const { closing, dismiss } = useDismissible(onClose)
-  const current = SIDES.find((s) => s.key === side)
-  const other = SIDES.find((s) => s.key !== side)
+  const [writing, setWriting] = useState(false)
+  const [opened, setOpened] = useState(null)
+  const [toast, setToast] = useState(null)
+  const page = useRef(null), leaving = useRef(false)
   const football = sport === 'soccer'
-  const players = football
-    ? [...lineup[side]].sort((a, b) => LIST_ORDER.indexOf(a.position) - LIST_ORDER.indexOf(b.position))
-    : lineup[side]
+  const shown = wide ? SIDES : SIDES.filter((each) => each.key === side)
+  const thoughts = thoughtsOf(talk.talk)
+  const openThought = (thought) => { click(0.4); setOpened(thought.user_id) }
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') dismiss() }
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
-    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', onKey) }
-  }, [dismiss])
+  /// The card that was pressed is the only thing here on the first frame, and
+  /// the rest waits until it is on its way: Wallet's order.
+  const fly = (opening) => {
+    const ease = { duration: opening ? 560 : 440, easing: SETTLE, fill: 'both' }
+    const play = (node, steps, how = ease) => node.animate(opening ? steps : [...steps].reverse(), how)
+    const quiet = reduceMotion()
+    const runs = quiet ? [] : [...page.current.querySelectorAll('.team-card')].map((card) => {
+      const a = from[card.dataset.side]?.getBoundingClientRect(), b = card.getBoundingClientRect()
+      if (!a?.width) return null
+      const scale = a.width / b.width
+      return play(card, [
+        { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${scale})`, clipPath: `inset(0 0 ${Math.max(0, b.height - a.height / scale)}px 0 round ${26 / scale}px)` },
+        { transform: 'none', clipPath: 'inset(0 0 0 0 round 26px)' }
+      ])
+    }).filter(Boolean)
+    const calm = { duration: opening ? 420 : 240, easing: 'ease', fill: 'both' }
+    runs.push(play(page.current.querySelector('.lineup-page-art'), [{ opacity: 0 }, { opacity: 1 }], calm))
+    for (const each of page.current.querySelectorAll('[data-rest]')) {
+      runs.push(play(each, [{ opacity: 0, filter: 'blur(10px)', transform: quiet ? 'none' : 'translateY(18px)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }],
+        { ...calm, delay: opening ? 90 : 0 }))
+    }
+    return Promise.all(runs.map((run) => run.finished)).then(() => { if (opening) runs.forEach((run) => run.cancel()) }, () => {})
+  }
+  const hide = (yes) => { for (const card of Object.values(from)) if (card) card.style.visibility = yes ? 'hidden' : '' }
+  useLayoutEffect(() => {
+    hide(true)
+    fly(true)
+    return () => hide(false)
+  }, [])
+
+  const close = () => {
+    if (leaving.current) return
+    leaving.current = true
+    fly(false).then(onClose)
+  }
+  const box = useModal(close)
+  useLayer(close)
+
+  const list = (key) => {
+    const players = football
+      ? [...lineup[key]].sort((a, b) => LIST_ORDER.indexOf(a.position) - LIST_ORDER.indexOf(b.position))
+      : lineup[key]
+    return html`
+      <div class="row-stack change" key=${key}>
+        ${players.map((player, i) => html`
+          <${RowCard} key=${player.id} index=${i} name=${player.name} avatarUrl=${player.avatarUrl} onClick=${() => onPlayer(player.id)}
+                      accessory=${football ? html`<${PositionTag} position=${player.position} />` : null} />
+        `)}
+      </div>`
+  }
 
   return html`
-    <div class="lineup-page ${closing ? 'is-closing' : ''}" role="dialog" aria-modal="true" aria-label="التشكيلة">
-      <img class="lineup-page-art" src=${art} alt="" aria-hidden="true" />
-      <div class="lineup-page-bar">
-        <span style="width:44px"></span>
+    <div class="lineup-page ${wide ? 'is-wide' : ''}" ref=${(node) => { page.current = node; box.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="التشكيلة">
+      <div class="lineup-page-art"><img src=${art} alt="" /></div>
+      <div class="lineup-page-bar" data-rest>
+        <button class="glass-circle" onClick=${close} aria-label="إغلاق"><${Icon.close} /></button>
         <h2>التشكيلة</h2>
-        <button class="glass-circle" onClick=${() => dismiss()} aria-label="إغلاق"><${Icon.close} /></button>
+        <span></span>
       </div>
       <div class="lineup-page-body">
-        <div class="change" key=${side}>
-          <${TeamCard} side=${current} players=${lineup[side]} sport=${sport} expanded=${true} large=${true}
-                       onSwitch=${() => setSide(other.key)} />
+        <div class="lineup-teams">
+          ${shown.map((each) => html`
+            <div class=${wide ? '' : 'change'} key=${each.key}>
+              <${TeamCard} side=${each} players=${lineup[each.key]} sport=${sport} expanded=${true} thoughts=${thoughts} onThought=${openThought}
+                           onSwitch=${wide ? null : () => { click(0.5); setSide(otherOf(side).key) }} />
+            </div>`)}
         </div>
-        <div class="section-label">القائمة</div>
-        <div class="row-stack change" key=${`list-${side}`}>
-          ${players.map((player, i) => html`
-            <${RowCard} key=${player.id} index=${i} name=${player.name} avatarUrl=${player.avatarUrl}
-                        accessory=${football ? html`<${PositionTag} position=${player.position} />` : null} />
-          `)}
+        ${talk.talk && html`
+          <div data-rest>
+            <${TalkSection} talk=${talk.talk} me=${me} face=${face} canWrite=${canWrite} isOwner=${isOwner}
+                            onCompose=${() => setWriting(true)} onOpen=${openThought}
+                            onVerdict=${async (verdict) => setToast(await talk.judge(verdict))} />
+          </div>`}
+        <div class="lineup-lists" data-rest>
+          ${shown.map((each) => html`
+            <div key=${wide ? each.key : 'list'}>
+              <div class="section-label">${wide ? each.name : 'القائمة'}</div>
+              ${list(each.key)}
+            </div>`)}
         </div>
       </div>
+
+      ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
+      ${opened && html`
+        <${ThoughtSheet} talk=${talk.talk} authorId=${opened} me=${me} face=${face} canWrite=${canWrite} actions=${talk}
+                         onEdit=${() => setWriting(true)} onClose=${() => setOpened(null)} />`}
+      ${writing && html`
+        <${ThoughtComposer} existing=${talk.talk?.thoughts.find((each) => each.user_id === me.id)?.body} onSave=${talk.say} onClose=${() => setWriting(false)} />`}
     </div>
   `
 }

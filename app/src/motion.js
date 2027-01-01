@@ -8,29 +8,39 @@ import { useState, useCallback, useEffect } from '../vendor/preact.js'
 export const reduceMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/// The app's spring with no bounce in it, as a curve an animation made in code
+/// can follow.
+export const SETTLE = (() => {
+  const points = Array.from({ length: 31 }, (_, i) => { const x = (i / 30) * 9.4; return (1 - (1 + x) * Math.exp(-x)).toFixed(4) })
+  const curve = `linear(${points.join(',')},1)`
+  return globalThis.CSS?.supports?.('transition-timing-function', curve) ? curve : 'cubic-bezier(0.22, 1, 0.36, 1)'
+})()
+
 /// How long a sheet, drawer or toast is given to leave. Matches the exit
 /// keyframes in styles.css.
 export const EXIT_MS = 240
 
-/// Runs a route change inside a View Transition, so the old screen and the new
-/// one are cross-faded and any matching `view-transition-name` — the poster
-/// card and the event's artwork share one — morphs between them, which is what
-/// `.navigationTransition(.zoom(sourceID:))` does on the phone.
+/// Runs a route change inside a View Transition.
 ///
-/// `direction` tells the stylesheet which way a push should travel: 'forward'
-/// slides the incoming screen in from the leading edge, 'back' reverses it.
+/// `direction` tells the stylesheet how the two screens trade places. 'forward'
+/// slides the incoming one in from the leading edge and 'back' reverses it.
+/// 'zoom' grows a card of Home into its page and 'unzoom' takes the page back
+/// into it, which is what `.navigationTransition(.zoom(sourceID:))` does on the
+/// phone.
 export function withTransition(direction, change) {
   if (reduceMotion() || !document.startViewTransition) {
     change()
     return
   }
-  document.documentElement.dataset.nav = direction
+  const root = document.documentElement
+  root.style.setProperty('--scrolled', `${window.scrollY}px`)
+  root.dataset.nav = direction
   const transition = document.startViewTransition(change)
   // A transition that is skipped — a hidden tab, or a second navigation
   // starting on top of this one — rejects all three of its promises. That is a
   // normal outcome, not an error, so each is caught rather than left to
   // surface as an unhandled rejection.
-  const done = () => { delete document.documentElement.dataset.nav }
+  const done = () => { delete root.dataset.nav; root.style.removeProperty('--scrolled') }
   transition.ready?.catch(() => {})
   transition.updateCallbackDone?.catch(() => {})
   transition.finished.then(done, done)
@@ -72,9 +82,13 @@ export function useChangeKey(value) {
   return key
 }
 
-/// Which event's artwork the last zoom was anchored to. Home hands its card
-/// the shared name on the way out; on the way back the same card takes it
-/// again, so the page collapses into the card it grew from.
+/// Which card of Home the last page grew out of. On the way back the page
+/// collapses into the same card.
 let zoomedEvent = null
-export const setZoomedEvent = (id) => { zoomedEvent = id }
 export const isZoomed = (id) => zoomedEvent != null && zoomedEvent === id
+export function zoomFrom(card, id) {
+  document.querySelector('.is-zoomed')?.classList.remove('is-zoomed')
+  card.classList.add('is-zoomed')
+  document.documentElement.style.setProperty('--corner', getComputedStyle(card).borderTopLeftRadius)
+  zoomedEvent = id
+}

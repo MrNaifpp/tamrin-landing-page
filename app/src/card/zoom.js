@@ -1,17 +1,11 @@
 import { html, useLayoutEffect, useRef } from '../../vendor/preact.js'
 import { PlayerCard, CARD_RATIO } from './art.js'
 import { Icon, Over, useModal } from '../ui.js'
-import { reduceMotion } from '../motion.js'
+import { reduceMotion, SETTLE } from '../motion.js'
+import { useLayer } from '../router.js'
 
 /// The card opened large out of the small one it was: PlayerCardZoomPresenter.
 /// Only the card moves; what is behind it darkens on the same clock.
-
-/// The app's spring with no bounce in it, as a curve CSS can follow.
-const SETTLE = (() => {
-  const points = Array.from({ length: 31 }, (_, i) => { const x = (i / 30) * 9.4; return (1 - (1 + x) * Math.exp(-x)).toFixed(4) })
-  const curve = `linear(${points.join(',')},1)`
-  return globalThis.CSS?.supports?.('transition-timing-function', curve) ? curve : 'cubic-bezier(0.22, 1, 0.36, 1)'
-})()
 
 export const CardZoom = (props) => html`<${Over}><${Zoomed} ...${props} /><//>`
 
@@ -48,6 +42,7 @@ function Zoomed({ from, card, portrait, rect, edit, onClose }) {
     run(false, 560).catch(() => {}).then(() => { onClose(); then?.() })
   }
   const box = useModal(() => close())
+  useLayer(() => close())
 
   return html`
     <div class="zoom" ref=${(node) => { layer.current = node; box.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="البطاقة">

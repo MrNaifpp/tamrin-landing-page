@@ -49,7 +49,7 @@ export async function resumeCardPayment(eventId) {
 
   sessionStorage.removeItem(PENDING_KEY)
   // Leave a clean address behind: a reload must not verify twice.
-  history.replaceState(null, '', location.pathname + location.hash)
+  history.replaceState(history.state, '', location.pathname + location.hash)
 
   if (params.get('status') === 'failed') {
     return { status: 'failed', reason: 'status', message: params.get('message') }

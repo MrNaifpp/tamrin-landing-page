@@ -4,7 +4,7 @@ import { goBack } from '../router.js'
 import { Spinner, Icon, MemberAvatar, sportOf } from '../ui.js'
 import { useBarColor } from '../chrome.js'
 import { parseDate, arabicDay, arabicTime, cleanAmount, counted, NOUNS } from '../format.js'
-import { directionsUrl } from './event.js'
+import { DirectionsMenu, hasDirections } from '../directions.js'
 import { PlayerSheet } from './player.js'
 
 /// ExerciseDetailsOverlayPage — «تفاصيل التمرين», opened from the exercise
@@ -40,7 +40,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
 
   const bar = html`
     <div class="team-bar">
-      <button class="glass-circle" onClick=${goBack} aria-label="إغلاق تفاصيل التمرين"><${Icon.close} /></button>
+      <button class="glass-circle" onClick=${() => goBack()} aria-label="إغلاق تفاصيل التمرين"><${Icon.close} /></button>
       <h2 class="truncate">تفاصيل التمرين</h2>
       <span style="width:44px"></span>
     </div>
@@ -69,7 +69,6 @@ export function TeamScreen({ workspaceId, eventId, session }) {
     : null
   const share = Number(plan?.price_per_person ?? plan?.total_price ?? 0)
   const venue = plan?.location?.trim() ?? ''
-  const hasDirections = Boolean(venue) || plan?.latitude != null
 
   return html`
     <div class="app">
@@ -89,15 +88,14 @@ export function TeamScreen({ workspaceId, eventId, session }) {
                 <${Stat} icon=${html`<${Icon.people} />`}
                          value=${counted(plan.max_participants ?? 0, NOUNS.player)} title="سعة التمرين" />
               </div>
-              ${hasDirections
+              ${hasDirections(plan)
                 ? html`
-                    <a class="info-row" href=${directionsUrl(plan)} target="_blank" rel="noopener"
-                       aria-label=${venue ? `الاتجاهات إلى ${venue}` : 'الاتجاهات'}>
+                    <${DirectionsMenu} event=${plan} class="info-row">
                       <span class="info-mark"><${Icon.court} /></span>
                       <span class="label">الملعب</span>
-                      <span class="value truncate">${venue || 'غير محدد'}</span>
+                      <span class="value truncate">${venue || 'الموقع على الخريطة'}</span>
                       <span class="chev"><${Icon.chevronStart} /></span>
-                    </a>
+                    <//>
                   `
                 : html`
                     <div class="info-row">

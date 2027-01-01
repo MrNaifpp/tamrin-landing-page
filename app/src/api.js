@@ -280,14 +280,28 @@ export const withdrawRegistrationRequest = (eventId) =>
 /// EventService.getMyFeed makes on the phone.
 export const getMyFeed = () => rpc('get_my_feed')
 
-export const getWorkspacePastEvents = (workspaceId, limit = 60) =>
-  rpc('get_workspace_past_events', { p_workspace_id: workspaceId, p_limit: limit })
+export const getWorkspacePastEvents = (workspaceId, { before, offset = 0, limit = 60 }) =>
+  rpc('get_workspace_past_events', { p_workspace_id: workspaceId, p_before: before, p_limit: limit, p_offset: offset })
 
 // ── Lineup ────────────────────────────────────────────────────────────────
 
 /// The split, once the organizer publishes it. Null for anyone without a seat
 /// and for a draft — a player never sees a lineup that is still being made.
 export const getEventLineup = (eventId) => rpc('get_event_lineup', { p_event_id: eventId })
+
+/// «خواطر التشكيلة». Every one of these answers with the whole conversation,
+/// or null for someone who may not take part in it.
+export const getLineupTalk = (eventId) => rpc('get_lineup_talk', { p_event_id: eventId })
+export const setLineupThought = (eventId, body) => rpc('set_lineup_thought', { p_event_id: eventId, p_body: body })
+export const reactToLineupThought = (eventId, authorId, emoji) =>
+  rpc('react_to_lineup_thought', { p_event_id: eventId, p_author_id: authorId, p_emoji: emoji })
+export const replyToLineupThought = (eventId, authorId, body) =>
+  rpc('reply_to_lineup_thought', { p_event_id: eventId, p_author_id: authorId, p_body: body })
+export const deleteLineupReply = (replyId) => rpc('delete_lineup_thought_reply', { p_reply_id: replyId })
+export const setLineupVerdict = (eventId, verdict) => rpc('set_lineup_verdict', { p_event_id: eventId, p_verdict: verdict })
+
+/// The map link the organizer pasted for this date's venue, or null.
+export const getEventMapLink = (eventId) => rpc('get_event_map_link', { p_event_id: eventId })
 
 // ── Card payments (Moyasar) ───────────────────────────────────────────────
 
