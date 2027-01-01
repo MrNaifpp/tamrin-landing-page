@@ -2083,6 +2083,8 @@ button.choice:active { transform: scale(0.98); }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* Standing still, a ring that turns says it has stuck. */
+  .spinner, .card-spin, .card-spin::before { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none !important; }
