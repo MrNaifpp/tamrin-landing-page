@@ -26,8 +26,11 @@ const SPORT_ICONS = { soccer: Icon.soccer, volleyball: Icon.volleyball }
 /// making his card does not lose the name he was typing.
 let aside = null
 
-const photoOf = (profile) => ({ kind: profile.avatar_url ? (isCardPhoto(profile.avatar_url) ? 'card' : 'mine') : 'none', url: profile.avatar_url ?? null, kept: true })
-const draftOf = (profile) => ({ name: profile.name ?? '', positions: {}, place: hometownOf(profile), photo: photoOf(profile), sport: null })
+/// A draft holds only what he touched. The rest is read from his profile as it
+/// is now: it may be newer than the page, when he has changed it in the app or
+/// his card has just lent it a picture.
+const UNTOUCHED = { positions: {}, sport: null }
+const photoOf = (profile) => ({ kind: profile.avatar_url ? (isCardPhoto(profile.avatar_url) ? 'card' : 'mine') : 'none', url: profile.avatar_url ?? null })
 const samePlace = (a, b) => a === b || (a && b && a.name === b.name && a.lat === b.lat && a.lon === b.lon)
 
 export function SettingsScreen({ session, profile, onProfile }) {
@@ -35,7 +38,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
   useTitle(t('حسابي'))
   const user = session.user.id
   const mine = useMine(user, profile)
-  const [draft, setDraft] = useState(() => (aside?.user === user ? aside.draft : draftOf(profile)))
+  const [draft, setDraft] = useState(() => (aside?.user === user ? aside.draft : UNTOUCHED))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
   const [toast, setToast] = useState(null)
@@ -44,14 +47,15 @@ export function SettingsScreen({ session, profile, onProfile }) {
   const [cardPhoto, setCardPhoto] = useState(null)
   const thumb = useRef(null)
   /// The border of the place he picked, looked up while he goes on.
-  const border = useRef(null)
+  const border = useRef(aside?.user === user ? aside.border : null)
   const change = (part) => setDraft((now) => ({ ...now, ...part }))
 
   const worn = useWornCard(user, profile)
   const sport = draft.sport ?? (mine.ready ? mine.first : 'soccer')
   const { positions, positionPrompt } = RATING_SPORTS[sport]
   const positionIn = (each) => draft.positions[each] ?? mine.positionIn(each)
-  const name = draft.name.trim()
+  const written = draft.name ?? profile.name ?? '', name = written.trim()
+  const place = draft.place === undefined ? hometownOf(profile) : draft.place
   const card = mine.card(sport, { position: positionIn(sport) })
 
   // The picture his card offers, for the menu on his own.
@@ -64,7 +68,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
     return () => { live = false }
   }, [user, profile.player_card_url])
 
-  const open = (route) => { aside = { user, draft }; navigate(route) }
+  const open = (route) => { aside = { user, draft, border: border.current }; navigate(route) }
   const editCard = () => open({ name: 'player-card', sport })
   const leave = () => { aside = null; goBack() }
   // Coming back from one of them picks the draft up; going anywhere else
@@ -92,14 +96,16 @@ export function SettingsScreen({ session, profile, onProfile }) {
     setMessage(null)
     try {
       const columns = {}
-      if (name !== profile.name) columns.name = name
+      if (draft.name !== undefined && name !== profile.name) columns.name = name
       if (draft.positions.soccer && draft.positions.soccer !== profile.postion) columns.postion = draft.positions.soccer
-      if (!samePlace(draft.place, hometownOf(profile))) {
+      // The same place picked again is for the border it was saved without.
+      const from = hometownOf(profile), isSame = samePlace(draft.place, from)
+      if (draft.place !== undefined && !(isSame && (!from || from.border))) {
         // A border that is slow to come is left behind rather than waited for:
         // the map lights his region without it.
         const found = border.current?.place === draft.place
           ? await Promise.race([border.current.found, new Promise((done) => setTimeout(done, 5000))]) : null
-        Object.assign(columns, hometownColumns(draft.place && { ...draft.place, border: found ?? null }))
+        if (!isSame || found) Object.assign(columns, hometownColumns(draft.place && { ...draft.place, border: found ?? null }))
       }
       if (Object.keys(columns).length) { await updateProfile(user, columns); onProfile(columns) }
       for (const [each, position] of Object.entries(draft.positions)) {
@@ -112,7 +118,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
     }
     try {
       const { photo } = draft
-      if (!photo.kept) {
+      if (photo) {
         if (photo.kind === 'none') { await takeDown(session, { cardToo: photo.cardToo }); onProfile({ avatar_url: null }) }
         else onProfile({ avatar_url: await putUp(session, photo.jpeg, { fromCard: photo.kind === 'card' }) })
       }
@@ -150,19 +156,19 @@ export function SettingsScreen({ session, profile, onProfile }) {
             ${message && html`<div class="notice notice-error" role="alert">${message}</div>`}
 
             <div class="mine-who">
-              <${AvatarPicker} name=${name} photo=${draft.photo} cardPhoto=${cardPhoto} turnedDown=${turnedDown(session)}
+              <${AvatarPicker} name=${name} photo=${draft.photo ?? photoOf(profile)} cardPhoto=${cardPhoto} turnedDown=${turnedDown(session)}
                                onPhoto=${(photo) => change({ photo })}
                                onUnreadable=${() => setToast(t('تعذّر فتح الصورة. جرّب صورة ثانية.'))} />
-              <input class="text-field" value=${draft.name} placeholder="الاسم" aria-label="الاسم" autocomplete="name" maxlength="60"
+              <input class="text-field" value=${written} placeholder="الاسم" aria-label="الاسم" autocomplete="name" maxlength="60"
                      enterkeyhint="done" onInput=${(event) => change({ name: event.target.value })} />
             </div>
 
             <div>
               <span class="field-label" id="place-label">من وين طال عمرك؟</span>
-              <button type="button" class="text-field place-field ${draft.place ? '' : 'is-empty'}" aria-labelledby="place-label place-value" onClick=${() => setPlacing(true)}>
+              <button type="button" class="text-field place-field ${place ? '' : 'is-empty'}" aria-labelledby="place-label place-value" onClick=${() => setPlacing(true)}>
                 <${Icon.pin} />
-                <span class="truncate" id="place-value">${draft.place?.name ?? t('القرية أو المحافظة أو المدينة')}</span>
-                ${draft.place && html`<small>${regionLabel(draft.place.region)}</small>`}
+                <span class="truncate" id="place-value">${place?.name ?? t('القرية أو المحافظة أو المدينة')}</span>
+                ${place && html`<small>${regionLabel(place.region)}</small>`}
               </button>
             </div>
 
@@ -200,7 +206,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
       </div>
 
       ${zoomed && html`<${CardZoom} from=${thumb} card=${card} portrait=${worn.portrait} rect=${worn.rect} edit=${editCard} onClose=${() => setZoomed(false)} />`}
-      ${placing && html`<${HometownSheet} place=${draft.place} onPick=${(place) => { setPlacing(false); pickPlace(place) }}
+      ${placing && html`<${HometownSheet} place=${place} onPick=${(place) => { setPlacing(false); pickPlace(place) }}
                           onRemove=${() => { setPlacing(false); pickPlace(null) }} onClose=${() => setPlacing(false)} />`}
       ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
     </div>

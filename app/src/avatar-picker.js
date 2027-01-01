@@ -10,7 +10,8 @@ import { click } from './haptics.js'
 /// the one his card was made from, or none. ProfileSettingsView's avatarPicker.
 ///
 /// What he does here is a draft. `photo` is the picture as it will be once he
-/// saves: { kind: 'kept' | 'mine' | 'card' | 'none', url, jpeg }.
+/// saves: { kind: 'mine' | 'card' | 'none', url, jpeg }, with no jpeg while it is
+/// the one he has.
 
 /// A file he picked that is waiting to be framed: { image, close }.
 export function AvatarPicker({ name, photo, cardPhoto, turnedDown, onPhoto, onUnreadable, size = 56 }) {
