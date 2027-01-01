@@ -291,6 +291,8 @@ function Shelf({ events, front, poster, onFront, onRefresh }) {
   }, [])
 
   const onScroll = () => {
+    // A list let go of mid-flight is still told that it moved.
+    if (!list.current) return
     const cards = [...list.current.children]
     // Measured from the first card, since the stack starts under the header.
     const top = list.current.scrollTop + (cards[0]?.offsetTop ?? 0) + 80
@@ -336,7 +338,9 @@ function WideShelf({ events, front, poster, onFront, onPoint }) {
   const wheel = useRef({ sum: 0, still: 0 })
 
   const read = () => {
-    const node = row.current, cards = [...node.children]
+    const node = row.current
+    if (!node) return
+    const cards = [...node.children]
     // The first one that is whole at the end he reads from.
     const box = node.getBoundingClientRect()
     const first = cards.findIndex((card) => {
@@ -525,6 +529,7 @@ function PastArchive({ past, events, artFor, onOpen, onMonth }) {
   useLayoutEffect(() => { if (ready && list.current) list.current.scrollTop = place.pastTop }, [ready])
 
   const read = () => {
+    if (!list.current) return
     place.pastTop = list.current.scrollTop
     // One steady line through the page decides, the same going down or up.
     const line = innerHeight * 0.42

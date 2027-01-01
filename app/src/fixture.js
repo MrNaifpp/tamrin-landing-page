@@ -12,11 +12,11 @@
 // it. `?demo=new` is the same walk by someone signing in for the first time,
 // and `?demo=nominee` by someone the organizer has just named, who has neither
 // a card nor a place; `nominee-card` and `nominee-place` miss only that one.
-// `?demo=card` is by someone who made his card before, and `?demo=login` starts
-// before signing in: any address and any six digits but 000000 get in, and
-// signing out leads back there. Invite links to try at `/join/<code>`:
-// DEMOOPENJOIN lets him in, DEMOAPPROVAL asks its admin, DEMODECLINED was told
-// no, and DEMO-VOLL is a group he is already in.
+// `?demo=card` is by someone who made his card before and has two portraits to
+// choose from, and `?demo=login` starts before signing in: any address and any
+// six digits but 000000 get in, and signing out leads back there. Invite links
+// to try at `/join/<code>`: DEMOOPENJOIN lets him in, DEMOAPPROVAL asks its
+// admin, DEMODECLINED was told no, and DEMO-VOLL is a group he is already in.
 
 import { t } from './words.js'
 import { RATING_SPORTS, overallFor } from './sports.js'

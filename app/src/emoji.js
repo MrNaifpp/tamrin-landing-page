@@ -126,7 +126,7 @@ export function EmojiSheet({ title, offered, selected, onPick, onClose }) {
 
   // The group being looked at is the last whose name has come up to the top.
   const look = () => {
-    if (jumping.current) return
+    if (jumping.current || !list.current) return
     const top = list.current.getBoundingClientRect().top + 30
     const on = [...list.current.querySelectorAll('section')].filter((each) => each.getBoundingClientRect().top <= top).at(-1)
     if (on && on.dataset.key !== current) setCurrent(on.dataset.key)

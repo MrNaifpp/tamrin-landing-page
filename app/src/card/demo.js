@@ -7,8 +7,15 @@ import { demoAuth } from '../fixture.js'
 
 const SECONDS = 9
 const TRIES = 3
-const jobs = []
 const made = new Map()
+
+/// Someone who made his card before this visit took two tries at it, and the
+/// server still holds both. He wears the later one.
+const HOUR = 3_600_000
+const nameOf = (number) => `de300000-0000-4000-8000-00000000000${number}`
+const jobs = demoAuth.profile()?.player_card_url
+  ? [1, 0].map((take, i) => ({ id: nameOf(i + 1), path: `demo/${nameOf(i + 1)}.png`, status: 'done', seen: true, take, startedAt: 0, finishedAt: Date.now() - (2 - i) * HOUR }))
+  : []
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 /// `tamrin.demo.portrait` in this tab's storage sets another wait, or `fail`
@@ -33,7 +40,7 @@ export const demoPortraits = {
   async start() {
     await wait(500)
     if (left() <= 0) return { none: true }
-    const job = { id: `de300000-0000-4000-8000-00000000000${jobs.length + 1}`, status: 'running', startedAt: Date.now(), take: jobs.length % 3 }
+    const job = { id: nameOf(jobs.length + 1), status: 'running', startedAt: Date.now(), take: jobs.length % 3 }
     jobs.push(job)
     return { jobId: job.id, attemptsLeft: left() }
   },
@@ -42,7 +49,7 @@ export const demoPortraits = {
     const job = jobs.at(-1) && settle(jobs.at(-1))
     return job && job.status !== 'failed' && !job.seen ? job : null
   },
-  async keptResults() { return [] },
+  async keptResults() { return jobs.map(settle).filter((job) => job.status === 'done') },
   async result({ id }) {
     const job = jobs.find((each) => each.id === id)
     job.seen = true

@@ -357,7 +357,7 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
   const shown = useRef(first)
   const onScroll = () => {
     const nearest = place()
-    if (nearest === shown.current) return
+    if (nearest === undefined || nearest === shown.current) return
     shown.current = nearest
     setFront(nearest)
     model.forget()

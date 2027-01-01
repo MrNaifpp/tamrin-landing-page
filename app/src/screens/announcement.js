@@ -90,7 +90,9 @@ function Pages({ session, profile, onDone }) {
     if (next !== step) row.scrollTo({ left: row.children[next].offsetLeft - row.children[0].offsetLeft, behavior: reduceMotion() ? 'auto' : 'smooth' })
   }
   const scrolled = () => {
-    const row = pages.current, at = Math.round(Math.abs(row.scrollLeft) / row.clientWidth)
+    const row = pages.current
+    if (!row) return
+    const at = Math.round(Math.abs(row.scrollLeft) / row.clientWidth)
     if (at !== step) setStep(at)
   }
   // Turned on its side or widened, it stays on the page he is on.
