@@ -1,4 +1,5 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { PlayerCard } from '../card/art.js'
 import { CardAlbum, useAlbum } from '../card/album.js'
 import { CardAssembly } from '../card/assembly.js'
@@ -45,14 +46,14 @@ const untilAsked = (ms, signal) => new Promise((resolve, reject) => {
 const gaveUp = (failure) => failure?.name === 'AbortError'
 
 const FAILED = {
-  open: 'تعذّر فتح الصورة. جرّب صورة أخرى أصغر من 25 ميجابايت.',
-  send: 'تعذّر إرسال الصورة. تأكد من الاتصال وحاول مرة ثانية.',
-  fetch: 'تعذّر تحميل صورتك. تأكد من الاتصال وحاول مرة ثانية.',
-  make: 'ما قدرنا نجهّز صورتك، والمحاولة ما انحسبت. جرّب مرة ثانية.',
-  keep: 'تعذّر حفظ البطاقة على جهازك. حاول مرة ثانية.',
-  publish: 'حُفظت البطاقة على جهازك، وباقي توصل لفريقك. تأكد من الاتصال وحاول مرة ثانية.',
-  handOver: 'تعذّر حفظ بطاقتك. تأكد من الاتصال وحاول مرة ثانية.',
-  share: 'تعذّر تجهيز الصورة. حاول مرة أخرى.'
+  open: t('تعذّر فتح الصورة. جرّب صورة أخرى أصغر من 25 ميجابايت.'),
+  send: t('تعذّر إرسال الصورة. تأكد من الاتصال وحاول مرة ثانية.'),
+  fetch: t('تعذّر تحميل صورتك. تأكد من الاتصال وحاول مرة ثانية.'),
+  make: t('ما قدرنا نجهّز صورتك، والمحاولة ما انحسبت. جرّب مرة ثانية.'),
+  keep: t('تعذّر حفظ البطاقة على جهازك. حاول مرة ثانية.'),
+  publish: t('حُفظت البطاقة على جهازك، وباقي توصل لفريقك. تأكد من الاتصال وحاول مرة ثانية.'),
+  handOver: t('تعذّر حفظ بطاقتك. تأكد من الاتصال وحاول مرة ثانية.'),
+  share: t('تعذّر تجهيز الصورة. حاول مرة أخرى.')
 }
 
 /// `step` is set where the card is one step of a longer flow (flow.js). The page
@@ -288,11 +289,11 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
 
   const canGoBack = album.shots.length > 0 && (stage === 'saved' || stage === 'photo')
   const title = {
-    opening: album.shots.length || profile.player_card_url ? 'بطاقتك' : 'أنشئ بطاقتك',
-    photo: album.shots.length ? 'صورة جديدة' : 'أنشئ بطاقتك',
-    processing: firstEver ? 'أنشئ بطاقتك' : 'صورة جديدة',
-    result: album.savedId && !step ? 'تعديل البطاقة' : 'بطاقتك جاهزة',
-    saved: 'معاينة بطاقتك'
+    opening: album.shots.length || profile.player_card_url ? t('بطاقتك') : t('أنشئ بطاقتك'),
+    photo: album.shots.length ? t('صورة جديدة') : t('أنشئ بطاقتك'),
+    processing: firstEver ? t('أنشئ بطاقتك') : t('صورة جديدة'),
+    result: album.savedId && !step ? t('تعديل البطاقة') : t('بطاقتك جاهزة'),
+    saved: t('معاينة بطاقتك')
   }[stage]
   useTitle(title, Boolean(step))
 
@@ -344,12 +345,12 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
           <input ref=${picker} type="file" accept="image/*" hidden
                  onChange=${(event) => { const [file] = event.target.files; event.target.value = ''; begin(file) }} />
           <button class="card-action" onClick=${() => picker.current.click()}>اختر صورة</button>
-          <p class="card-tries">${attemptsLeft ? `المحاولات المتبقية: ${attemptsLeft}` : ' '}</p>`}
+          <p class="card-tries">${attemptsLeft ? t`المحاولات المتبقية: ${attemptsLeft}` : ' '}</p>`}
         ${isSpent && step && html`<button class="card-action" onClick=${step.finished}>متابعة</button>`}
-        ${stage === 'result' && html`<button class="card-action" onClick=${save} disabled=${publishing} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'حفظ'}</button>`}
+        ${stage === 'result' && html`<button class="card-action" onClick=${save} disabled=${publishing} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : t('حفظ')}</button>`}
         ${stage === 'saved' && (unsent
           ? html`<button class="card-action" onClick=${publish}>أرسلها لفريقك</button>`
-          : html`<button class="card-action" onClick=${leave} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'تم'}</button>`)}
+          : html`<button class="card-action" onClick=${leave} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : t('تم')}</button>`)}
       </footer>
 
       ${asksExit && html`
@@ -394,9 +395,9 @@ function Waiting({ since, inFlow }) {
   const elapsed = Math.max(0, Math.floor((Date.now() - since) / 1000))
   return html`
     <div class="card-wait-words">
-      <p class="change" role="status" key=${elapsed < 45}>${elapsed < 45 ? 'نصمّم صورتك بإضاءة الاستوديو…' : 'اللمسات الأخيرة…'}</p>
-      <p class="small">${elapsed} ثانية · عادةً أقل من 10 ثواني</p>
-      <p class="small">${inFlow ? 'تقدر تطلع من الموقع، وبتلقى صورتك هنا لما ترجع.' : 'تقدر تقفل الصفحة، وبتلقى صورتك هنا لما تفتحها.'}</p>
+      <p class="change" role="status" key=${elapsed < 45}>${elapsed < 45 ? t('نصمّم صورتك بإضاءة الاستوديو…') : t('اللمسات الأخيرة…')}</p>
+      <p class="small">${t`${elapsed} ثانية · عادةً أقل من 10 ثواني`}</p>
+      <p class="small">${inFlow ? t('تقدر تطلع من الموقع، وبتلقى صورتك هنا لما ترجع.') : t('تقدر تقفل الصفحة، وبتلقى صورتك هنا لما تفتحها.')}</p>
     </div>
   `
 }
@@ -417,8 +418,8 @@ function SavedStep({ card, album, isGuess, onToast }) {
     try {
       if (!work.ready) { setBusy(destination.key); await work.done }
       const how = await send(work.ready, destination)
-      if (how === 'again') onToast('الصورة جاهزة، اضغط مرة ثانية.')
-      if (how === 'saved') onToast('نزلت الصورة على جهازك.')
+      if (how === 'again') onToast(t('الصورة جاهزة، اضغط مرة ثانية.'))
+      if (how === 'saved') onToast(t('نزلت الصورة على جهازك.'))
     } catch { onToast(FAILED.share) } finally { setBusy(null) }
   }
 

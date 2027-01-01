@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, isEnglish, t } from '../words.js'
 import { getRating, submitRating } from '../api.js'
 import { ON_ITS_SIDE, Icon, MemberAvatar, PositionTag, Sheet, useDark, useMedia } from '../ui.js'
 import { reduceMotion, useDismissible } from '../motion.js'
@@ -22,10 +23,10 @@ import { useSpoken } from '../title.js'
 /// registeredBy, joinedAt }, and `sport` the group's.
 
 const REFUSALS = {
-  is_self: 'ما تقدر تقيّم نفسك.',
-  not_a_member: 'هذا اللاعب ما عاد عضوًا في المجموعة.',
-  position_required: 'لازم يحدد اللاعب مركزه قبل التقييم.',
-  out_of_range: 'قيم التقييم لازم تكون بين 0 و 100.'
+  is_self: t('ما تقدر تقيّم نفسك.'),
+  not_a_member: t('هذا اللاعب ما عاد عضوًا في المجموعة.'),
+  position_required: t('لازم يحدد اللاعب مركزه قبل التقييم.'),
+  out_of_range: t('قيم التقييم لازم تكون بين 0 و 100.')
 }
 
 export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClose }) {
@@ -84,7 +85,7 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
   }
 
   const key = draft && attributes[draft.step]?.key
-  useSpoken(draft ? attributes[draft.step]?.title ?? 'تقييمك' : held ? null : status.title)
+  useSpoken(draft ? attributes[draft.step]?.title ?? t('تقييمك') : held ? null : status.title)
   const shown = draft ? attributes.slice(0, draft.reached + 1).map((each) => each.key) : null
   const card = {
     name: player.name, position: positionText, sport,
@@ -123,9 +124,9 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
   const facts = html`
     ${(player.seatNumber || player.joinedAt || (worn.has && player.registeredBy)) && html`
       <div class="facts">
-        ${player.seatNumber && html`<${Fact} icon=${Icon.flag} caption=${isMe ? 'ترتيبك في التسجيل' : 'ترتيبه في التسجيل'} value=${ordinal(player.seatNumber)} />`}
-        ${worn.has && player.registeredBy && html`<${Fact} icon=${Icon.person} caption=${isMe ? 'سجّلك' : 'سجّله'} value=${player.registeredBy} />`}
-        ${player.joinedAt && html`<${Fact} icon=${Icon.clock} caption=${isMe ? 'سجّلت يوم' : 'سجّل يوم'}
+        ${player.seatNumber && html`<${Fact} icon=${Icon.flag} caption=${isMe ? t('ترتيبك في التسجيل') : t('ترتيبه في التسجيل')} value=${ordinal(player.seatNumber)} />`}
+        ${worn.has && player.registeredBy && html`<${Fact} icon=${Icon.person} caption=${isMe ? t('سجّلك') : t('سجّله')} value=${player.registeredBy} />`}
+        ${player.joinedAt && html`<${Fact} icon=${Icon.clock} caption=${isMe ? t('سجّلت يوم') : t('سجّل يوم')}
             value=${`${arabicDate(parseDate(player.joinedAt))} · ${arabicTime(parseDate(player.joinedAt))}`} />`}
       </div>`}
     ${onRemove && html`<button class="way-out is-danger" onClick=${() => dismiss(onRemove)}>إزالة اللاعب من التمرين</button>`}`
@@ -187,24 +188,26 @@ const pick = (from, attributes) => (from ? Object.fromEntries(attributes.map(({ 
 function statusOf({ rating, hasAverage, shows, loading, failed, canRate, position }) {
   const people = (ofMe) => {
     const n = rating.ratings_count
-    return n === 1 ? (ofMe ? 'لاعب قيّمك' : 'لاعب قيّمه') : `${n <= 10 ? 'لاعبين' : 'لاعب'} ${ofMe ? 'قيّموك' : 'قيّموه'}`
+    if (n === 1) return ofMe ? t('لاعب قيّمك') : t('لاعب قيّمه')
+    if (n <= 10) return ofMe ? t('لاعبين قيّموك') : t('لاعبين قيّموه')
+    return ofMe ? t('لاعب قيّموك') : t('لاعب قيّموه')
   }
   const action = rating?.has_rated
-    ? { action: 'عدّل تقييمك', actionIcon: Icon.sliders }
-    : { action: 'قيّم اللاعب', actionIcon: Icon.star }
+    ? { action: t('عدّل تقييمك'), actionIcon: Icon.sliders }
+    : { action: t('قيّم اللاعب'), actionIcon: Icon.star }
   if (hasAverage && shows) {
-    const words = [bandLabel(rating.average.overall), canRate && rating.mine && `تقييمك: ${rating.mine.overall}`]
+    const words = [bandLabel(rating.average.overall), canRate && rating.mine && t`تقييمك: ${rating.mine.overall}`]
     return { raters: rating.ratings_count, title: people(!canRate), detail: words.filter(Boolean).join(' · '), ...action }
   }
-  if (loading) return { icon: Icon.people, title: 'التقييم', detail: 'نجيب تقييمه…', ...action }
-  if (!rating && failed) return { icon: Icon.exclamation, title: 'تعذّر جلب التقييم', detail: 'تحقق من اتصالك وحاول مرة ثانية.', ...action }
-  if (canRate && !position) return { icon: Icon.exclamation, title: 'المركز مطلوب', detail: 'لازم يحدد اللاعب مركزه قبل ما يبدأ التقييم.', ...action }
+  if (loading) return { icon: Icon.people, title: t('التقييم'), detail: t('نجيب تقييمه…'), ...action }
+  if (!rating && failed) return { icon: Icon.exclamation, title: t('تعذّر جلب التقييم'), detail: t('تحقق من اتصالك وحاول مرة ثانية.'), ...action }
+  if (canRate && !position) return { icon: Icon.exclamation, title: t('المركز مطلوب'), detail: t('لازم يحدد اللاعب مركزه قبل ما يبدأ التقييم.'), ...action }
   if (!hasAverage) {
     return canRate
-      ? { icon: Icon.people, title: 'ما قيّمه أحد، كن الأول', ...action }
-      : { icon: Icon.people, title: 'باقي ما قُيم', detail: 'ما وصلك أي تقييم إلى الآن. تظهر النتيجة هنا بدون أسماء المقيمين.', ...action }
+      ? { icon: Icon.people, title: t('ما قيّمه أحد، كن الأول'), ...action }
+      : { icon: Icon.people, title: t('باقي ما قُيم'), detail: t('ما وصلك أي تقييم إلى الآن. تظهر النتيجة هنا بدون أسماء المقيمين.'), ...action }
   }
-  return { raters: rating.ratings_count, title: people(false), action: 'قيّمه وتنفتح لك أرقامه', actionIcon: Icon.lockOpen }
+  return { raters: rating.ratings_count, title: people(false), action: t('قيّمه وتنفتح لك أرقامه'), actionIcon: Icon.lockOpen }
 }
 
 const StatusText = ({ status, counted }) => html`
@@ -222,7 +225,7 @@ function Crest({ value, size = 74 }) {
   if (value == null) return html`<span class="crest is-locked" style=${`--side:${size}px`} role="img" aria-label="التقييم مقفل"><${Icon.lock} /></span>`
   const tint = bandColor(value, tone)
   return html`
-    <span class="crest" role="img" aria-label=${`التقييم الإجمالي ${value}`}
+    <span class="crest" role="img" aria-label=${t`التقييم الإجمالي ${value}`}
           style=${`--side:${size}px;color:${bandInk(value, tone)};background:linear-gradient(${tint}, color-mix(in srgb, ${tint} 72%, transparent))`}>
       <b>${value}</b><small>الإجمالي</small>
     </span>
@@ -239,7 +242,7 @@ function AttributeGrid({ attributes, scores, onPick }) {
           <span>${title}${onPick && html`<${Icon.pencil} />`}<b>${value}</b></span>
           <i><i style=${`width:max(3px, ${value}%);background:${bandColor(value, tone)}`}></i></i>`
         return onPick
-          ? html`<button class="attribute-bar is-way" key=${key} onClick=${() => onPick(i)} aria-label=${`${title}: ${value}، تعديل`}>${inside}</button>`
+          ? html`<button class="attribute-bar is-way" key=${key} onClick=${() => onPick(i)} aria-label=${t`${title}: ${value}، تعديل`}>${inside}</button>`
           : html`<div class="attribute-bar" key=${key} role="img" aria-label=${`${title}: ${value}`}>${inside}</div>`
       })}
     </div>
@@ -273,7 +276,7 @@ function RatingPanel({ box, player, sport, position, draft, onDraft, rating, ove
     try {
       const answer = await submit(scores)
       if (answer?.status === 'saved') { onFinish(answer.rating); return }
-      setError(REFUSALS[answer?.status] ?? 'تعذر إكمال العملية. حاول مرة أخرى.')
+      setError(REFUSALS[answer?.status] ?? t('تعذر إكمال العملية. حاول مرة أخرى.'))
     } catch (failure) { setError(failure.message) }
     setBusy(false)
   }
@@ -292,7 +295,7 @@ function RatingPanel({ box, player, sport, position, draft, onDraft, rating, ove
   useEffect(() => { box.current.querySelector(attribute ? '.ruler' : '.blue-button')?.focus({ preventScroll: true }) }, [step])
 
   return html`
-    <form class="rate ${attribute ? '' : 'is-result'}" ref=${box} onSubmit=${advance} onKeyDown=${key} aria-label=${`تقييم ${player.name}`}>
+    <form class="rate ${attribute ? '' : 'is-result'}" ref=${box} onSubmit=${advance} onKeyDown=${key} aria-label=${t`تقييم ${player.name}`}>
       <header>
         <div class="hstack" style="gap:8px">
           <strong class="truncate">${player.name}</strong>
@@ -302,7 +305,7 @@ function RatingPanel({ box, player, sport, position, draft, onDraft, rating, ove
         </div>
         <div class="hstack" style="gap:12px">
           <div class="rate-track" aria-hidden="true">${attributes.map((each, i) => html`<i key=${each.key} class=${i <= step ? 'is-on' : ''}></i>`)}</div>
-          <span class="rate-count">${attribute ? `${step + 1} من ${attributes.length}` : 'النتيجة'}</span>
+          <span class="rate-count">${attribute ? t`${step + 1} من ${attributes.length}` : t('النتيجة')}</span>
         </div>
       </header>
 
@@ -330,7 +333,7 @@ function RatingPanel({ box, player, sport, position, draft, onDraft, rating, ove
       <footer>
         ${step > 0 && html`<button type="button" class="rate-back" disabled=${busy} onClick=${() => { click(0.4); go(step - 1) }} aria-label="رجوع"><${Icon.back} /></button>`}
         <button class="blue-button" ref=${next} disabled=${busy} aria-busy=${busy}>
-          ${attribute ? (step === attributes.length - 1 ? 'شوف النتيجة' : 'التالي') : busy ? html`<span class="card-spin"></span> يُحفظ…` : 'قدّم التقييم'}
+          ${attribute ? (step === attributes.length - 1 ? t('شوف النتيجة') : t('التالي')) : busy ? html`<span class="card-spin"></span> يُحفظ…` : t('قدّم التقييم')}
         </button>
       </footer>
     </form>
@@ -355,6 +358,7 @@ function OutlierSheet({ outlier, onSend, onClose }) {
 }
 
 function ordinal(n) {
+  if (isEnglish) return `${n}${{ one: 'st', two: 'nd', few: 'rd' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(n)] ?? 'th'}`
   const names = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر']
   return names[n - 1] ?? `رقم ${n}`
 }

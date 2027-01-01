@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from '../vendor/preact.js'
+import { language, t } from './words.js'
 import { cheerMatchAward, getMatchAward, nominateMatchAward, voteMatchAward } from './api.js'
 import { regionLabel } from './places.js'
 import { firstName } from './format.js'
@@ -18,10 +19,10 @@ export const CHEERS = ['👏', '🔥', '🐐', '💪', '😂', '❤️']
 export const OFFERED = [...CHEERS, '👑', '🏆', '🥇', '⭐', '💯', '🎯', '🚀', '🫡', '🤩', '😎', '🙌', '🎉']
 
 const FAILED = {
-  load: 'تعذّر تحميل رجل المباراة. حاول مجددًا.',
-  name: 'تعذّر نشر الترشيحات. حدّث القائمة وحاول مجددًا.',
-  vote: 'تعذّر حفظ صوتك. قد يكون التصويت انتهى؛ حدّث الصفحة وحاول مجددًا.',
-  cheer: 'تعذّر إرسال التهنئة. حاول مجددًا.'
+  load: t('تعذّر تحميل رجل المباراة. حاول مجددًا.'),
+  name: t('تعذّر نشر الترشيحات. حدّث القائمة وحاول مجددًا.'),
+  vote: t('تعذّر حفظ صوتك. قد يكون التصويت انتهى؛ حدّث الصفحة وحاول مجددًا.'),
+  cheer: t('تعذّر إرسال التهنئة. حاول مجددًا.')
 }
 
 // ── What an award says ────────────────────────────────────────────────────
@@ -37,9 +38,9 @@ const isShort = (player) => Boolean(player.needsCard || player.needsPlace)
 
 /// «باقي بطاقته»: what a nominee has not finished, or null when he is ready.
 export function missingText(player, isMe) {
-  const [card, place] = isMe ? ['بطاقتك', 'منطقتك'] : ['بطاقته', 'منطقته']
   if (!isShort(player)) return null
-  return `باقي ${[player.needsCard && card, player.needsPlace && place].filter(Boolean).join(' و')}`
+  if (isMe) return player.needsCard && player.needsPlace ? t('باقي بطاقتك ومنطقتك') : player.needsCard ? t('باقي بطاقتك') : t('باقي منطقتك')
+  return player.needsCard && player.needsPlace ? t('باقي بطاقته ومنطقته') : player.needsCard ? t('باقي بطاقته') : t('باقي منطقته')
 }
 
 /// Whose details the vote waits for: «بيانات فهد وخالد», and «بياناتك» for my
@@ -48,8 +49,8 @@ export function missingDetails(players, meId) {
   const short = players.filter(isShort)
   if (!short.length) return null
   const others = short.filter((player) => player.userId !== meId).map((player) => firstName(player.name))
-  const theirs = others.length ? `بيانات ${new Intl.ListFormat('ar', { type: 'conjunction' }).format(others)}` : null
-  return [others.length < short.length && 'بياناتك', theirs].filter(Boolean).join(' و')
+  const theirs = others.length ? t`بيانات ${new Intl.ListFormat(language, { type: 'conjunction' }).format(others)}` : null
+  return [others.length < short.length && t('بياناتك'), theirs].filter(Boolean).join(t(' و'))
 }
 
 /// The next change is the server's to make, and it may not say so: a vote that
@@ -195,7 +196,7 @@ export function useAward(eventId, me, wanted) {
           draft.cheers = (draft.cheers ?? []).filter((each) => each !== mine)
           draft.myCheer = emoji || words ? { emoji: emoji ?? null, note: words } : null
           if (draft.myCheer) {
-            draft.cheers.unshift({ userId: me.id, name: mine?.name ?? me.name ?? 'أنت', avatarURL: mine?.avatarURL ?? me.avatar ?? null, ...draft.myCheer, updatedAt: new Date().toISOString() })
+            draft.cheers.unshift({ userId: me.id, name: mine?.name ?? me.name ?? t('أنت'), avatarURL: mine?.avatarURL ?? me.avatar ?? null, ...draft.myCheer, updatedAt: new Date().toISOString() })
           }
         }
       })

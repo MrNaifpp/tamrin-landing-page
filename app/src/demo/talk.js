@@ -1,6 +1,8 @@
 /// The lineup's thoughts with no server behind them: a conversation already
 /// under way, and every call answered with the whole of it, as the RPCs do.
 
+import { t } from '../words.js'
+
 const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString()
 const EMOJI = ['🔥', '😂', '💪', '👍']
 const talks = {}
@@ -24,7 +26,7 @@ function talkOf(world, eventId) {
   return talks[eventId]
 }
 
-const LOUD = 'تعذر إكمال العملية. حاول مرة أخرى.'
+const LOUD = t('تعذر إكمال العملية. حاول مرة أخرى.')
 
 /// Undefined for a call that is not one of these.
 export function talkRpc(name, params, world) {

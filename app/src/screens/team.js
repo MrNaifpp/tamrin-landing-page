@@ -1,4 +1,5 @@
-import { html, useCallback, useEffect, useState } from '../../vendor/preact.js'
+import { useCallback, useEffect, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { getWorkspace, getWorkspaceEvents, getEventById, leaveWorkspace } from '../api.js'
 import { goBack, goHome } from '../router.js'
 import { done, FitLine, Icon, Menu, RowCard, Toast, sportOf, useWide } from '../ui.js'
@@ -46,7 +47,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
   }, [readGroup, eventId])
 
   const group = detail?.workspace ?? known?.workspaces.find(({ id }) => id === workspaceId) ?? null
-  useTitle(group?.name ? `تفاصيل ${group.name}` : 'تفاصيل التمرين')
+  useTitle(group?.name ? t`تفاصيل ${group.name}` : t('تفاصيل التمرين'))
   const isOwner = group?.owner_id === userId
   const art = plan && group ? artOf(plan, sportOf(group), { over: isPast(plan) }) : null
   useBarColor(art ? { art, dim: 0.31, end: 'foot' } : '.team')
@@ -73,13 +74,13 @@ export function TeamScreen({ workspaceId, eventId, session }) {
     }
     success()
     forgetFeed()
-    place.toast = done(`خرجت من ${group.name}`)
+    place.toast = done(t`خرجت من ${group.name}`)
     goHome()
   }
 
   const venueRow = html`
     <span class="info-mark"><${Icon.court} /></span>
-    <span class="info-words"><small>الملعب</small><${FitLine}>${venue || (hasDirections(plan ?? {}) ? 'الموقع على الخريطة' : 'غير محدد')}<//></span>
+    <span class="info-words"><small>الملعب</small><${FitLine}>${venue || (hasDirections(plan ?? {}) ? t('الموقع على الخريطة') : t('غير محدد'))}<//></span>
   `
 
   return html`
@@ -91,7 +92,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
           <h2 class="truncate" aria-level="1">تفاصيل التمرين</h2>
           ${group && !isOwner && detail
             ? html`<${Menu} class="glass-circle" label="خيارات التمرين" items=${[
-                { title: 'الخروج من التمرين', icon: Icon.exit, danger: true, onSelect: () => setAsks(true) }
+                { title: t('الخروج من التمرين'), icon: Icon.exit, danger: true, onSelect: () => setAsks(true) }
               ]}>${leaving ? html`<span class="spinner spinner-small"></span>` : html`<${Icon.more} />`}<//>`
             : html`<span class="bar-gap"></span>`}
         </header>
@@ -104,7 +105,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
                 <div class="stat-grid">
                   <${Stat} icon=${Icon.calendar} title="يوم التمرين" value=${arabicDay(startAt)} />
                   <${Stat} icon=${Icon.clock} title="وقت التمرين" value=${`${arabicTime(startAt)} – ${arabicTime(endAt)}`} />
-                  <${Stat} icon=${Icon.person} title="قطة كل لاعب" value=${share === 0 ? 'مجاني' : `${cleanAmount(share)} ر.س`} />
+                  <${Stat} icon=${Icon.person} title="قطة كل لاعب" value=${share === 0 ? t('مجاني') : t`${cleanAmount(share)} ر.س`} />
                   <${Stat} icon=${Icon.people} title="سعة التمرين" value=${counted(plan.max_participants ?? 0, NOUNS.player)} />
                 </div>
                 ${hasDirections(plan)
@@ -125,12 +126,12 @@ export function TeamScreen({ workspaceId, eventId, session }) {
                 ? html`
                     <div class="member-grid">
                       ${members.map((member, at) => html`
-                        <${RowCard} key=${member.user_id} index=${Math.min(2 + at, 10)} name=${member.display_name ?? 'عضو'} avatarUrl=${member.avatar_url}
-                          subtitle=${member.is_owner ? 'مشرف التمرين' : 'عضو'}
+                        <${RowCard} key=${member.user_id} index=${Math.min(2 + at, 10)} name=${member.display_name ?? t('عضو')} avatarUrl=${member.avatar_url}
+                          subtitle=${member.is_owner ? t('مشرف التمرين') : t('عضو')}
                           accessory=${member.is_owner ? html`<span class="crown"><${Icon.crown} /></span>` : null}
                           onClick=${() => setPlayer({
                             userId: member.user_id,
-                            name: member.display_name ?? 'عضو',
+                            name: member.display_name ?? t('عضو'),
                             avatarUrl: member.avatar_url,
                             cardUrl: member.player_card_url,
                             position: member.postion
@@ -152,10 +153,10 @@ export function TeamScreen({ workspaceId, eventId, session }) {
         </div>
       </div>
 
-      ${asks && html`<${ConfirmSheet} title=${`الخروج من «${group.name}»؟`}
+      ${asks && html`<${ConfirmSheet} title=${t`الخروج من «${group.name}»؟`}
         message=${group.join_policy === 'approval'
-          ? 'ستغادر المجموعة بالكامل، وتختفي تمارينها من عندك. الرجوع لها يحتاج موافقة المشرف.'
-          : 'ستغادر المجموعة بالكامل، وتختفي تمارينها من عندك. تقدر ترجع للمجموعة برمز الدعوة.'}
+          ? t('ستغادر المجموعة بالكامل، وتختفي تمارينها من عندك. الرجوع لها يحتاج موافقة المشرف.')
+          : t('ستغادر المجموعة بالكامل، وتختفي تمارينها من عندك. تقدر ترجع للمجموعة برمز الدعوة.')}
         confirm="الخروج من التمرين" onConfirm=${leave} onClose=${() => setAsks(false)} />`}
       ${player && html`<${PlayerSheet} player=${player} workspaceId=${workspaceId} sport=${sportOf(group)} meId=${userId} onClose=${() => setPlayer(null)} />`}
       ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}

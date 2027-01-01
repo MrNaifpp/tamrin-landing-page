@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useCallback } from '../../vendor/preact.js'
+import { useState, useEffect, useCallback } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import {
   getEventById, getEventParticipants, getEventPaymentDestination, getMyWorkspaces,
   getEventLineup, createCardPayment, cardPaymentsEnabled, removeMyGuest,
@@ -133,7 +134,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
       switch (answer?.status) {
         case 'ready': setQuote(answer); setSheet('card'); break
         case 'recipient_not_onboarded': setSheet('pay'); break
-        case 'event_closed': flash('أُغلق التسجيل لهذا الموعد.'); break
+        case 'event_closed': flash(t('أُغلق التسجيل لهذا الموعد.')); break
         default: await refresh()
       }
     } catch (failure) {
@@ -147,7 +148,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   /// Settled, it has nothing left to do here, and Home says where it went.
   const settle = useCallback((message) => {
     if (event && isPast(event)) {
-      place.toast = done('انتقل التمرين إلى الماضية')
+      place.toast = done(t('انتقل التمرين إلى الماضية'))
       goBack()
     } else if (message) flash(done(message))
   }, [event])
@@ -160,7 +161,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
         // Back from the bank's 3-D Secure page: settle before anything else.
         const returned = await resumeCardPayment(record.id).catch(() => null)
         if (returned) {
-          flash(verifyMessage(returned) ?? done('دُفعت القطة وتأكد مقعدك'))
+          flash(verifyMessage(returned) ?? done(t('دُفعت القطة وتأكد مقعدك')))
           await refresh()
           return
         }
@@ -240,7 +241,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   const lineup = !cancelled ? resolveLineup(lineupRecord, roster) : null
 
   const refundNotice = isPaid
-    ? (started ? 'بدأ التمرين، فلن يُسترجع المبلغ.' : 'ما دفعته بالبطاقة يُسترجع إليها. التحويل البنكي يُرتَّب مع المشرف.')
+    ? (started ? t('بدأ التمرين، فلن يُسترجع المبلغ.') : t('ما دفعته بالبطاقة يُسترجع إليها. التحويل البنكي يُرتَّب مع المشرف.'))
     : null
 
   const checking = !loaded && needsApproval(event)
@@ -254,11 +255,11 @@ export function EventScreen({ eventId, entry, session, profile }) {
 
   /// Where he stands, for who hears the page: the piece that shows it is a new
   /// one each time it changes.
-  const standing = Array.isArray(roster) && !checking && !past && !isOwner && (myWait ? 'أنت في قائمة الانتظار'
-    : mine ? (declared ? 'بانتظار تأكيد الدفع' : settled ? 'مكانك محفوظ، والقطة مدفوعة' : 'مكانك محفوظ')
-      : myRequest === 'pending' ? 'طلبك عند المشرف' : 'لست مسجلًا في هذا الموعد')
+  const standing = Array.isArray(roster) && !checking && !past && !isOwner && (myWait ? t('أنت في قائمة الانتظار')
+    : mine ? (declared ? t('بانتظار تأكيد الدفع') : settled ? t('مكانك محفوظ، والقطة مدفوعة') : t('مكانك محفوظ'))
+      : myRequest === 'pending' ? t('طلبك عند المشرف') : t('لست مسجلًا في هذا الموعد'))
 
-  const nameOf = (row) => row.display_name ?? row.guest_name ?? 'لاعب'
+  const nameOf = (row) => row.display_name ?? row.guest_name ?? t('لاعب')
 
   function openPlayer(row, seatNumber) {
     const adder = row.added_by ? roster.find((each) => each.user_id === row.added_by && !each.guest_name) : null
@@ -270,7 +271,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
       cardUrl: row.player_card_url,
       position: row.player_position,
       seatNumber,
-      registeredBy: !row.user_id ? (row.added_manually ? 'المشرف' : adder ? nameOf(adder) : null) : null,
+      registeredBy: !row.user_id ? (row.added_manually ? t('المشرف') : adder ? nameOf(adder) : null) : null,
       joinedAt: row.joined_at,
       removable: !row.user_id && row.added_by === userId && !row.added_manually && !past
     })
@@ -295,7 +296,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
     setBusy(true)
     try {
       await removeMyGuest(row.participant_id)
-      flash(done(`أُزيل ${nameOf(row)} وتحرر مقعده`))
+      flash(done(t`أُزيل ${nameOf(row)} وتحرر مقعده`))
       await refresh()
     } catch (failure) {
       flash(failure.message)
@@ -331,7 +332,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
       </button>
       <h2 class="truncate" aria-hidden=${wide || !scrolled}>${event.name}</h2>
       <button class="glass-circle" disabled=${!event.workspace_id} onClick=${openDetails}
-              aria-label="تفاصيل التمرين" title="تفاصيل التمرين" aria-description=${asking ? 'فيه طلبات انضمام تنتظرك' : undefined}>
+              aria-label="تفاصيل التمرين" title="تفاصيل التمرين" aria-description=${asking ? t('فيه طلبات انضمام تنتظرك') : undefined}>
         <${Icon.details} />
         ${asking > 0 && html`<i class="attention"></i>`}
       </button>
@@ -392,7 +393,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
     <div class="enter" style="--i:2">
       <${DirectionsMenu} event=${event} class="link-row">
         <${Icon.directions} />
-        <span class="truncate">${event.location?.trim() || 'الاتجاهات'}</span>
+        <span class="truncate">${event.location?.trim() || t('الاتجاهات')}</span>
         <span class="chev"><${Icon.chevronStart} /></span>
       <//>
     </div>
@@ -402,7 +403,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
     <div class="card enter" style="--i:3">
       <div class="progress-head">
         <span class="label">المسجلون في الموعد</span>
-        <span class="value change" key=${seats.length}>${roster ? `${seats.length} من ${capacity || seats.length}` : ''}</span>
+        <span class="value change" key=${seats.length}>${roster ? t`${seats.length} من ${capacity || seats.length}` : ''}</span>
       </div>
       <div class="progress-track" role="progressbar" aria-label="المسجلون في الموعد"
            aria-valuemin="0" aria-valuemax=${capacity || seats.length} aria-valuenow=${seats.length}>
@@ -459,7 +460,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
               }))}
             </div>
           `
-        : html`<div class="empty-roster">${past || cancelled ? 'ما سجّل أحد في هذا الموعد.' : 'كن أول المسجلين.'}</div>`}
+        : html`<div class="empty-roster">${past || cancelled ? t('ما سجّل أحد في هذا الموعد.') : t('كن أول المسجلين.')}</div>`}
     ${waiting.length > 0 && html`
       <div class="section-label">قائمة الانتظار</div>
       <div class="section-hint">أول ما يعتذر أحد، ينحجز المكان لأول واحد بالقائمة تلقائيًا.</div>
@@ -468,7 +469,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
           index: at,
           // The first in the queue is told so, and a guest waiting there
           // still says whose guest he is.
-          subtitle: [at === 0 && 'التالي على الدور', registeredBy(person, roster)].filter(Boolean).join(' · ') || null,
+          subtitle: [at === 0 && t('التالي على الدور'), registeredBy(person, roster)].filter(Boolean).join(' · ') || null,
           accessory: html`<span class="queue-number">${at + 1}</span>`
         }))}
       </div>
@@ -534,14 +535,14 @@ export function EventScreen({ eventId, entry, session, profile }) {
 
       ${sheet === 'card' && quote && html`
         <${CardPaymentSheet} event=${event} quote=${quote} onChanged=${refresh} onClose=${() => { setSheet(null); setQuote(null) }}
-          onPaid=${() => { setSheet(null); setQuote(null); settle('دُفعت القطة وتأكد مقعدك') }} />`}
+          onPaid=${() => { setSheet(null); setQuote(null); settle(t('دُفعت القطة وتأكد مقعدك')) }} />`}
 
       ${sheet === 'notify' && html`
-        <${NotifySheet} onClose=${() => setSheet(null)} onEnabled=${() => flash(done('فعّلنا التنبيهات'))} onFailed=${flash} />`}
+        <${NotifySheet} onClose=${() => setSheet(null)} onEnabled=${() => flash(done(t('فعّلنا التنبيهات')))} onFailed=${flash} />`}
 
       ${sheet === 'decline' && html`
         <${DeclineSheet} eventId=${event.id} refundNotice=${refundNotice} onChanged=${refresh} onClose=${() => setSheet(null)}
-          onDone=${() => { setSheet(null); flash(done('سُجّل اعتذارك عن الموعد')) }} />`}
+          onDone=${() => { setSheet(null); flash(done(t('سُجّل اعتذارك عن الموعد'))) }} />`}
 
       ${player &&
       html`<${PlayerSheet}
@@ -558,7 +559,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
       ${removing &&
       html`<${ConfirmSheet}
         title="إزالة اللاعب؟"
-        message=${`سيُزال ${nameOf(removing)} من قائمة «${event.name}» ويتحرر مقعده.${isPaid && !started ? ' وما دفعته عنه بالبطاقة يُسترجع إليها.' : ''}`}
+        message=${t`سيُزال ${nameOf(removing)} من قائمة «${event.name}» ويتحرر مقعده.${isPaid && !started ? t(' وما دفعته عنه بالبطاقة يُسترجع إليها.') : ''}`}
         confirm="إزالة"
         cancel="تراجع"
         onClose=${() => setRemoving(null)}
@@ -571,9 +572,9 @@ export function EventScreen({ eventId, entry, session, profile }) {
 /// Who put a guest on the list, and nothing for anyone who registered himself.
 function registeredBy(person, roster) {
   if (person.user_id) return null
-  if (person.added_manually) return 'سجّله المشرف'
+  if (person.added_manually) return t('سجّله المشرف')
   const name = roster.find((row) => row.user_id === person.added_by && !row.guest_name)?.display_name
-  return name ? `سجّله ${name}` : null
+  return name ? t`سجّله ${name}` : null
 }
 
 /// A member sees one payment mark on other rows: a transfer waiting on the

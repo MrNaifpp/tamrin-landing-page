@@ -1,4 +1,5 @@
-import { html, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from '../../vendor/preact.js'
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from '../../vendor/preact.js'
+import { html, isEnglish, t } from '../words.js'
 import { navigate } from '../router.js'
 import { done, Spinner, Trouble, TroubleNote, Icon, Sheet, Toast, MemberAvatar, fadeInImage, TwoLines, useArtTone, useWide } from '../ui.js'
 import { useDismissible, zoomFrom, isZoomed, reduceMotion } from '../motion.js'
@@ -22,7 +23,7 @@ import { CardAnnouncement, hasSeenCardAnnouncement } from './announcement.js'
 import { warmMine } from '../mine.js'
 import { useTitle } from '../title.js'
 
-const UPCOMING = 'القادمة', PAST = 'الماضية'
+const UPCOMING = t('القادمة'), PAST = t('الماضية')
 
 /// DesignerHomeView. One stack of every exercise from every group the person
 /// is in, nearest first: there is no group drawer. The title flips the stack
@@ -46,7 +47,7 @@ export function HomeScreen({ session, profile }) {
   // What was already here when he left is simply there when he is back.
   const [arrives, setArrives] = useState(!feed)
   const wide = useWide()
-  useTitle(showsPast ? 'التمارين الماضية' : 'التمارين القادمة')
+  useTitle(showsPast ? t('التمارين الماضية') : t('التمارين القادمة'))
 
   const load = useCallback(async () => {
     try {
@@ -139,7 +140,7 @@ export function HomeScreen({ session, profile }) {
 
   const joinSheet = joining && html`<${JoinByCodeSheet}
     onClose=${() => setJoining(false)}
-    onJoined=${async (name) => { setJoining(false); setToast(done(name ? `انضممت إلى ${name}` : 'انضممت للتمرين')); await load() }}
+    onJoined=${async (name) => { setJoining(false); setToast(done(name ? t`انضممت إلى ${name}` : t('انضممت للتمرين'))); await load() }}
   />`
 
   if (!workspaces.length) {
@@ -176,7 +177,7 @@ export function HomeScreen({ session, profile }) {
         <header class="home-header">
           <div class="home-topbar">
             <h1><button class="shelf-title" onClick=${toggle}
-                    title=${showsPast ? 'يعرض التمارين القادمة' : 'يعرض التمارين الماضية'}>
+                    title=${showsPast ? t('يعرض التمارين القادمة') : t('يعرض التمارين الماضية')}>
               <span class=${arrives ? 'blur-in' : ''} key=${showsPast}>${showsPast ? PAST : UPCOMING}</span>
               <span class="shelf-chev"><${Icon.upDown} /></span>
             </button></h1>
@@ -336,8 +337,12 @@ function WideShelf({ events, front, poster, onFront, onPoint }) {
 
   const read = () => {
     const node = row.current, cards = [...node.children]
-    const edge = node.getBoundingClientRect().right - 40
-    const first = cards.findIndex((card) => card.getBoundingClientRect().right <= edge + 8)
+    // The first one that is whole at the end he reads from.
+    const box = node.getBoundingClientRect()
+    const first = cards.findIndex((card) => {
+      const { left, right } = card.getBoundingClientRect()
+      return isEnglish ? left >= box.left + 32 : right <= box.right - 32
+    })
     const room = node.scrollWidth - node.clientWidth
     const gone = Math.abs(node.scrollLeft)
     setEnds({ before: gone > 8, after: room - gone > 8 })
@@ -351,10 +356,10 @@ function WideShelf({ events, front, poster, onFront, onPoint }) {
     read()
   }, [columns, events.length])
 
-  // Right to left: onward is towards a smaller scrollLeft.
+  // Right to left, onward is towards a smaller scrollLeft.
   const step = (by) => {
     const card = row.current.children[0]
-    row.current.scrollBy({ left: -by * (card.offsetWidth + GAP), behavior: reduceMotion() ? 'instant' : 'smooth' })
+    row.current.scrollBy({ left: (isEnglish ? by : -by) * (card.offsetWidth + GAP), behavior: reduceMotion() ? 'instant' : 'smooth' })
   }
 
   useEffect(() => {
@@ -377,7 +382,7 @@ function WideShelf({ events, front, poster, onFront, onPoint }) {
   }, [])
 
   const onKey = (event) => {
-    const by = { ArrowLeft: 1, ArrowRight: -1 }[event.key]
+    const by = { ArrowLeft: isEnglish ? -1 : 1, ArrowRight: isEnglish ? 1 : -1 }[event.key]
     const at = [...row.current.children].indexOf(document.activeElement)
     if (!by || at < 0) return
     event.preventDefault()
@@ -412,8 +417,8 @@ function PosterCard({ event, art, roster, me, isOwner, asking = 0, index = 0, di
       class="poster enter ${dimmed ? 'is-dimmed' : ''} ${isZoomed(event.id) ? 'is-zoomed' : ''}"
       style=${`--i:${index};--tint:${tint}`}
       onClick=${onOpen}
-      aria-label=${`${event.name}، ${arabicDay(startAt)}، الساعة ${arabicTime(startAt)}`}
-      aria-description=${`${seated.length} من ${event.max_participants || seated.length} مسجلين${isOwner && asking > 0 ? `، ${counted(asking, NOUNS.joinRequest)}` : ''}`}
+      aria-label=${t`${event.name}، ${arabicDay(startAt)}، الساعة ${arabicTime(startAt)}`}
+      aria-description=${t`${seated.length} من ${event.max_participants || seated.length} مسجلين${isOwner && asking > 0 ? t`، ${counted(asking, NOUNS.joinRequest)}` : ''}`}
     >
       <img class="fade-img" ref=${fadeInImage} src=${art} alt="" loading=${index > 2 ? 'lazy' : 'eager'} />
       <img class="poster-blur" src=${smallArt(art)} alt="" aria-hidden="true" loading="lazy" />
@@ -445,7 +450,7 @@ function AvatarCluster({ eventId, seated, me }) {
 
   return html`
     <span class="avatar-cluster" style=${`width:${layout.width}px;height:${layout.height}px`}
-          aria-label=${`المسجلون: ${counted(seated.length, NOUNS.player)}`}>
+          aria-label=${t`المسجلون: ${counted(seated.length, NOUNS.player)}`}>
       ${people.map((person, i) => {
         const spot = layout.spots[i]
         // His own picture as he has it now, not as the shelf last read it.
@@ -453,7 +458,7 @@ function AvatarCluster({ eventId, seated, me }) {
         return html`
           <span class="cluster-avatar" key=${person.participant_id}
                 style=${`width:${spot.size}px;height:${spot.size}px;left:${spot.x - spot.size / 2}px;top:${spot.y - spot.size / 2}px;--i:${i}`}>
-            <${MemberAvatar} name=${person.display_name ?? person.guest_name ?? 'لاعب'} url=${url} size=${spot.size} />
+            <${MemberAvatar} name=${person.display_name ?? person.guest_name ?? t('لاعب')} url=${url} size=${spot.size} />
           </span>
         `
       })}
@@ -601,7 +606,7 @@ function ArchiveCard({ event, art, index, onOpen }) {
   const { tint } = useArtTone(art)
   return html`
     <button class="archive-card enter ${isZoomed(event.id) ? 'is-zoomed' : ''}" style=${`--i:${Math.min(index, 8)};--tint:${tint}`} onClick=${onOpen}
-            aria-label=${`${event.name}، ${archiveWhen(startAt)}`} title="يفتح تفاصيل التمرين">
+            aria-label=${t`${event.name}، ${archiveWhen(startAt)}`} title="يفتح تفاصيل التمرين">
       <img class="fade-img" ref=${fadeInImage} src=${art} alt="" loading="lazy" />
       <span class="poster-tint"></span>
       <span class="archive-foot">
@@ -711,15 +716,15 @@ function JoinByCodeSheet({ onClose, onJoined }) {
             <div class="code-group change" key="pending">
               <span class="code-wait"><${Icon.hourglass} /></span>
               <span class="choice-words"><strong>طلبك عند المشرف</strong><small>تدخل المجموعة أول ما يقبلك.</small></span>
-              <button type="button" class="link-button is-danger" disabled=${Boolean(busy)} onClick=${invite.withdraw}>${busy === 'withdraw' ? 'لحظة…' : 'اسحب الطلب'}</button>
+              <button type="button" class="link-button is-danger" disabled=${Boolean(busy)} onClick=${invite.withdraw}>${busy === 'withdraw' ? t('لحظة…') : t('اسحب الطلب')}</button>
             </div>`
           : request === 'declined' ? html`<p class="code-note change" key="declined"><${Icon.xmarkCircle} /> المشرف ما قبل طلبك.</p>`
           : invite.asks && html`<p class="code-note change" key="asks"><${Icon.clockPerson} /> الانضمام لهذه المجموعة بموافقة المشرف</p>`}
         ${(invite.trouble || invite.error) && html`<p class="code-note is-wrong change" role="alert">${invite.trouble
-          ?? (invite.error.cause?.message === 'Invalid invite link' ? 'الرمز غير صحيح. تأكد منه وحاول مرة ثانية.' : invite.error.message)}</p>`}
+          ?? (invite.error.cause?.message === 'Invalid invite link' ? t('الرمز غير صحيح. تأكد منه وحاول مرة ثانية.') : invite.error.message)}</p>`}
         <button class="solid-button" disabled=${!code || Boolean(busy) || Boolean(invite.error)} aria-busy=${busy === 'join'}>
           ${busy === 'join' ? html`<span class="card-spin" aria-label="لحظة…"></span>`
-            : preview?.is_member ? 'أنت عضو بالفعل' : request ? 'إغلاق' : invite.asks ? 'اطلب الانضمام' : 'الانضمام للتمرين'}
+            : preview?.is_member ? t('أنت عضو بالفعل') : request ? t('إغلاق') : invite.asks ? t('اطلب الانضمام') : t('الانضمام للتمرين')}
         </button>
       </form>
     <//>

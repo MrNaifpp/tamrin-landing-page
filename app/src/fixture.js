@@ -18,6 +18,7 @@
 // DEMOOPENJOIN lets him in, DEMOAPPROVAL asks its admin, DEMODECLINED was told
 // no, and DEMO-VOLL is a group he is already in.
 
+import { t } from './words.js'
 import { RATING_SPORTS, overallFor } from './sports.js'
 import { talkRpc } from './demo/talk.js'
 import { awardBonus, awardOptions, awardRpc, seedAwards } from './demo/award.js'
@@ -390,7 +391,7 @@ function guardDebt(eventId) {
   const owed = events.find((e) => e.workspace_id === target.workspace_id && e.id !== eventId &&
     !e.cancelled_at && isOver(e) && myPending(e.id).length)
   if (!owed) return
-  const error = new Error('عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.')
+  const error = new Error(t('عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.'))
   error.paymentOwedEventId = owed.id
   throw error
 }
@@ -400,9 +401,9 @@ const opensLater = (e) => Boolean(e.registration_opens_at) && new Date(e.registr
 /// guard_registration_settings: the seat guard's refusals on guests and the
 /// waiting list, raised and translated the way api.js translates the server's.
 const GUARD_MESSAGES = {
-  registration_not_open: 'التسجيل في هذا الموعد لم يفتح بعد.',
-  guests_not_allowed: 'تسجيل الضيوف موقف في هذا التمرين.',
-  approval_required: 'التسجيل في هذا التمرين بموافقة المشرف.'
+  registration_not_open: t('التسجيل في هذا الموعد لم يفتح بعد.'),
+  guests_not_allowed: t('تسجيل الضيوف موقف في هذا التمرين.'),
+  approval_required: t('التسجيل في هذا التمرين بموافقة المشرف.')
 }
 function guardSettings(e, { guests = false } = {}) {
   const code = opensLater(e) ? 'registration_not_open'
@@ -441,7 +442,7 @@ export const demoAuth = {
   async signIn(token) {
     await pause(700)
     refuse('sign_in')
-    if (token === '000000') throw new Error('الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزًا جديدًا.')
+    if (token === '000000') throw new Error(t('الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزًا جديدًا.'))
     sessionStorage.removeItem(OUT_KEY)
     tell?.(SESSION)
     return SESSION
@@ -456,7 +457,7 @@ export const demoAuth = {
 /// `tamrin.demo.fail`: those come back as a lost connection, so what a page
 /// says then can be tried too.
 function refuse(name) {
-  if ((sessionStorage.getItem('tamrin.demo.fail') ?? '').split(',').includes(name)) throw new Error('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.')
+  if ((sessionStorage.getItem('tamrin.demo.fail') ?? '').split(',').includes(name)) throw new Error(t('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'))
 }
 
 // ── Being let into a group ────────────────────────────────────────────────
@@ -471,7 +472,7 @@ const DOORS = {
 function invited(code) {
   const group = workspaces.find(({ invite_code: own }) => own === code)
   const door = DOORS[code] ?? (group && { group })
-  if (!door) throw Object.assign(new Error('رابط الدعوة غير صالح.'), { cause: { message: 'Invalid invite link' } })
+  if (!door) throw Object.assign(new Error(t('رابط الدعوة غير صالح.')), { cause: { message: 'Invalid invite link' } })
   return door
 }
 /// workspace_join_requests, the member's own: pending | declined.

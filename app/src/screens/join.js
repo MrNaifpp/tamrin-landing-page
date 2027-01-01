@@ -1,6 +1,7 @@
-import { html, useEffect, useState } from '../../vendor/preact.js'
+import { useEffect, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { navigate } from '../router.js'
-import { done, Spinner, Icon } from '../ui.js'
+import { done, Icon, OtherLanguage, Spinner } from '../ui.js'
 import { BarEdges, useBarColor } from '../chrome.js'
 import { counted, NOUNS } from '../format.js'
 import { forgetFeed, place } from '../feed.js'
@@ -28,8 +29,8 @@ export function JoinScreen({ code, session, onSignIn }) {
   // invitation is still one, and signing in is what opens it.
   const isInvalid = invite.error?.cause?.message === 'Invalid invite link'
   const unnamed = !session && invite.error && !isInvalid
-  const preview = unnamed ? { name: 'دعوة إلى تمرين' } : invite.preview
-  useTitle(invite.preview ? `دعوة إلى ${invite.preview.name}` : 'دعوة')
+  const preview = unnamed ? { name: t('دعوة إلى تمرين') } : invite.preview
+  useTitle(invite.preview ? t`دعوة إلى ${invite.preview.name}` : t('دعوة'))
 
   const home = () => navigate({ name: 'home' }, { replace: true, direction: 'forward' })
   async function act() {
@@ -43,7 +44,7 @@ export function JoinScreen({ code, session, onSignIn }) {
       return
     }
     forgetFeed()
-    place.toast = done(`انضممت إلى ${preview.name}`)
+    place.toast = done(t`انضممت إلى ${preview.name}`)
     home()
   }
 
@@ -61,7 +62,7 @@ export function JoinScreen({ code, session, onSignIn }) {
             </div>
             <footer class="invite-foot">
               ${!isInvalid && html`<button class="card-action" onClick=${invite.read}>إعادة المحاولة</button>`}
-              <button class=${isInvalid ? 'card-action' : 'invite-quiet'} onClick=${home}>${session ? 'الرئيسية' : 'تسجيل الدخول'}</button>
+              <button class=${isInvalid ? 'card-action' : 'invite-quiet'} onClick=${home}>${session ? t('الرئيسية') : t('تسجيل الدخول')}</button>
             </footer>`}
         </div>
       </div>
@@ -72,15 +73,16 @@ export function JoinScreen({ code, session, onSignIn }) {
     <div class="app is-wide">
       <div class="invite-page" role="main">
         <${BarEdges} foot="rgb(26, 77, 59)" />
+        ${!session && html`<${OtherLanguage} />`}
         <div class="invite-main enter">
           ${preview.id ? html`<${GroupBadge} id=${preview.id} name=${preview.name} />` : html`<span class="invite-mark"><${Icon.link} /></span>`}
           <h1>${preview.name}</h1>
-          <p>${preview.is_member ? 'أنت عضو في هذا التمرين' : preview.owner_name ? `دعاك ${preview.owner_name} للانضمام` : 'دُعيت للانضمام'}</p>
+          <p>${preview.is_member ? t('أنت عضو في هذا التمرين') : preview.owner_name ? t`دعاك ${preview.owner_name} للانضمام` : t('دُعيت للانضمام')}</p>
           ${preview.member_count > 0 && html`<small>${counted(preview.member_count, NOUNS.member)}</small>`}
           <div class="invite-state" aria-live="polite">
             ${request
               ? html`<div class="invite-request change" key=${request}>${request === 'pending'
-                  ? html`<strong><${Icon.hourglass} /> طلبك عند المشرف</strong><span>${hears ? 'يوصلك تنبيه أول ما يقبلك المشرف.' : 'افتح نفس الرابط بعدين، وتشوف وين وصل طلبك.'}</span>`
+                  ? html`<strong><${Icon.hourglass} /> طلبك عند المشرف</strong><span>${hears ? t('يوصلك تنبيه أول ما يقبلك المشرف.') : t('افتح نفس الرابط بعدين، وتشوف وين وصل طلبك.')}</span>`
                   : html`<strong>المشرف ما قبل طلبك.</strong>`}</div>`
               : invite.asks && html`<div class="invite-note change" key="asks"><${Icon.clockPerson} /> الانضمام لهذه المجموعة بموافقة المشرف</div>`}
           </div>
@@ -89,13 +91,13 @@ export function JoinScreen({ code, session, onSignIn }) {
           ${invite.trouble && html`<p class="invite-trouble" role="alert">${invite.trouble}</p>`}
           <button class="card-action" disabled=${Boolean(busy)} aria-busy=${busy === 'join'} onClick=${request ? home : act}>
             ${busy === 'join' ? html`<span class="card-spin" aria-label="لحظة…"></span>`
-              : html`<span class="change" key=${request ?? 'ask'}>${request ? 'إغلاق'
-                  : preview.is_member ? 'فتح التمرين'
-                  : !session ? 'سجّل الدخول للانضمام'
-                  : invite.asks ? 'اطلب الانضمام' : 'انضمام'}</span>`}
+              : html`<span class="change" key=${request ?? 'ask'}>${request ? t('إغلاق')
+                  : preview.is_member ? t('فتح التمرين')
+                  : !session ? t('سجّل الدخول للانضمام')
+                  : invite.asks ? t('اطلب الانضمام') : t('انضمام')}</span>`}
           </button>
           ${request === 'pending'
-            ? html`<button class="invite-quiet" disabled=${Boolean(busy)} onClick=${invite.withdraw}>${busy === 'withdraw' ? 'نسحب الطلب…' : 'اسحب الطلب'}</button>`
+            ? html`<button class="invite-quiet" disabled=${Boolean(busy)} onClick=${invite.withdraw}>${busy === 'withdraw' ? t('نسحب الطلب…') : t('اسحب الطلب')}</button>`
             : !request && session && !preview.is_member && html`<button class="invite-quiet" onClick=${home}>ليس الآن</button>`}
         </footer>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from '../vendor/preact.js'
+import { t } from './words.js'
 import { getMyWorkspaces, getMySports, getRating, setMySport, removeMySport } from './api.js'
 import { RATED_SPORTS, exactPosition, isRated, neutralScores, overallFor } from './sports.js'
 import { sportOf } from './ui.js'
@@ -85,7 +86,7 @@ export function useMine(user, profile) {
       const average = summary?.average
       const tried = average && position !== summary.position && exactPosition(position, sport)
       return {
-        name: String(name ?? profile?.name ?? '').trim() || 'لاعب',
+        name: String(name ?? profile?.name ?? '').trim() || t('لاعب'),
         sport,
         position: position ?? '',
         scores: average ?? neutralScores(sport),

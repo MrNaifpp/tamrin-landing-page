@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { declineEvent } from '../api.js'
 import { Icon, Sheet } from '../ui.js'
 import { useDismissible } from '../motion.js'
@@ -10,12 +11,12 @@ import { SheetTrouble } from './register.js'
 /// an optional reason. Giving up a seat frees it for someone else, so the
 /// commitment is deliberate: it takes a slide, not a tap.
 const REASONS = [
-  { code: null, title: 'بدون سبب' },
-  { code: 'traveling', title: 'مسافر' },
-  { code: 'tired', title: 'تعبان' },
-  { code: 'injured', title: 'مصاب' },
-  { code: 'commitment', title: 'لدي ارتباط' },
-  { code: 'other', title: 'أخرى', isFree: true }
+  { code: null, title: t('بدون سبب') },
+  { code: 'traveling', title: t('مسافر') },
+  { code: 'tired', title: t('تعبان') },
+  { code: 'injured', title: t('مصاب') },
+  { code: 'commitment', title: t('لدي ارتباط') },
+  { code: 'other', title: t('أخرى'), isFree: true }
 ]
 const REASON_MAX = 500
 
@@ -66,7 +67,7 @@ function ReasonSheet({ eventId, onChanged, onBack, onDone }) {
 
   return html`
     <${Sheet} title="سبب الاعتذار" tone="auto" busy=${busy} onClose=${onBack} closing=${closing}
-      leave="رجوع" action=${{ title: 'تأكيد الاعتذار', run: submit, isDanger: true }}>
+      leave="رجوع" action=${{ title: t('تأكيد الاعتذار'), run: submit, isDanger: true }}>
       <form class="sheet-form" onSubmit=${(event) => { event.preventDefault(); submit() }}>
         <p class="sheet-hint">تحب تضيف سبب اعتذارك؟ اختياري، ويساعد المشرف يرتب الموعد.</p>
         <label class="sheet-pick">

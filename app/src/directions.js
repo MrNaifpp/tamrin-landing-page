@@ -1,4 +1,5 @@
-import { html, useState, useEffect } from '../vendor/preact.js'
+import { useState, useEffect } from '../vendor/preact.js'
+import { html, t } from './words.js'
 import { getEventMapLink } from './api.js'
 import { Icon, Menu } from './ui.js'
 import { click } from './haptics.js'
@@ -47,9 +48,9 @@ export function DirectionsMenu({ event, class: extra, children }) {
 
   const venue = event.location?.trim()
   return html`
-    <${Menu} class=${extra} label=${venue ? `الاتجاهات إلى ${venue}` : 'الاتجاهات'} items=${[
-      { title: 'هدهد', icon: Icon.hudhud, href: hudhudUrl(event, link), onSelect: click },
-      { title: 'خرائط قوقل', icon: Icon.googleMaps, href: googleMapsUrl(event), onSelect: click }
+    <${Menu} class=${extra} label=${venue ? t`الاتجاهات إلى ${venue}` : t('الاتجاهات')} items=${[
+      { title: t('هدهد'), icon: Icon.hudhud, href: hudhudUrl(event, link), onSelect: click },
+      { title: t('خرائط قوقل'), icon: Icon.googleMaps, href: googleMapsUrl(event), onSelect: click }
     ]}>${children}<//>
   `
 }

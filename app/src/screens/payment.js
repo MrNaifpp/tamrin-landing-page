@@ -1,4 +1,5 @@
-import { html, useEffect, useState } from '../../vendor/preact.js'
+import { useEffect, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { declareEventPayment } from '../api.js'
 import { FitLine, Icon, RowCard, Sheet, providerOf } from '../ui.js'
 import { cleanAmount, counted, NOUNS, isPast } from '../format.js'
@@ -40,8 +41,8 @@ export function PaymentSheet({ event, destination, mine, myGuests, onChanged, on
       const status = (await declareEventPayment(event.id, method.payment_method_id))?.status
       if (['declared', 'nothing_due', 'free_event'].includes(status)) { success(); setDone(true); onChanged(); return }
       setError(status === 'payment_method_required' || status === 'event_terms_changed'
-        ? 'تغيّرت وسائل الدفع لهذا الموعد. أغلق النافذة وافتحها مجددًا.'
-        : 'تعذر تسجيل التحويل.')
+        ? t('تغيّرت وسائل الدفع لهذا الموعد. أغلق النافذة وافتحها مجددًا.')
+        : t('تعذر تسجيل التحويل.'))
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -64,7 +65,7 @@ export function PaymentSheet({ event, destination, mine, myGuests, onChanged, on
         <div class="pay-done change" key="done">
           <span class="pay-seal"><${isCash ? Icon.banknoteFill : Icon.check} /></span>
           <h3>سُجّل تحويلك</h3>
-          <p>${!isCash ? 'طلبك الآن بانتظار تأكيد وصول القطة من المشرف' : past ? 'سُجّل سدادك للمشرف، وينتظر تأكيده' : 'تسدد للمشرف في الملعب، وينتظر تأكيده'}</p>
+          <p>${!isCash ? t('طلبك الآن بانتظار تأكيد وصول القطة من المشرف') : past ? t('سُجّل سدادك للمشرف، وينتظر تأكيده') : t('تسدد للمشرف في الملعب، وينتظر تأكيده')}</p>
           <button class="action action-prominent" onClick=${finish}>تم</button>
         </div>
       <//>
@@ -85,7 +86,7 @@ export function PaymentSheet({ event, destination, mine, myGuests, onChanged, on
                       onClick=${() => { click(); setPicked(each) }} />`)}
                 </div>
                 <div class="pay-sum"><span>المبلغ المطلوب</span><strong>${cleanAmount(amount)} ر.س</strong></div>`
-            : html`<p class="pay-none">${destination ? 'لم يضف المشرف وسيلة دفع لهذا الموعد بعد.' : 'تعذر تحميل وسيلة الدفع'}</p>`}
+            : html`<p class="pay-none">${destination ? t('لم يضف المشرف وسيلة دفع لهذا الموعد بعد.') : t('تعذر تحميل وسيلة الدفع')}</p>`}
         </div>
       <//>
     `
@@ -111,7 +112,7 @@ export function PaymentSheet({ event, destination, mine, myGuests, onChanged, on
           ? html`<p class="pay-waits"><${Icon.clockFill} /> بانتظار تأكيد المشرف</p>`
           : html`
               <button class="action pay-action" aria-busy=${busy} disabled=${busy} onClick=${declare}>
-                ${busy ? html`<span class="card-spin" aria-label="لحظة…"></span>` : !isCash ? 'حوّلت المبلغ' : past ? 'سددت للمشرف' : 'سأسدد في الملعب'}
+                ${busy ? html`<span class="card-spin" aria-label="لحظة…"></span>` : !isCash ? t('حوّلت المبلغ') : past ? t('سددت للمشرف') : t('سأسدد في الملعب')}
               </button>`}
       </div>
     <//>
@@ -129,14 +130,14 @@ const Mark = ({ provider, size }) => {
 function Account({ title, shown, value, copied, onError }) {
   const [told, setTold] = useState(0)
   async function copy() {
-    try { await navigator.clipboard.writeText(value) } catch { onError(`تعذر نسخ ${title}. انسخه يدويًا.`); return }
+    try { await navigator.clipboard.writeText(value) } catch { onError(t`تعذر نسخ ${title}. انسخه يدويًا.`); return }
     success()
     const now = Date.now()
     setTold(now)
     setTimeout(() => setTold((last) => (last === now ? 0 : last)), 1600)
   }
   return html`
-    <button type="button" class="pay-field" onClick=${copy} aria-label=${`نسخ ${title} ${shown}`}>
+    <button type="button" class="pay-field" onClick=${copy} aria-label=${t`نسخ ${title} ${shown}`}>
       <span class="two-lines"><small class="change" key=${Boolean(told)} role="status">${told ? copied : title}</small><bdi dir="ltr"><${FitLine}>${shown}<//></bdi></span>
       <span class="pay-copy ${told ? 'is-copied' : ''}"><${told ? Icon.check : Icon.copy} /></span>
     </button>
@@ -148,9 +149,9 @@ const phone = (number) => String(number).replace(/^\+966(5\d{2})(\d{3})(\d{3})$/
 
 /// The row's second line: where the money goes, all but its end covered.
 function summary(method) {
-  if (method.provider === 'cash') return 'الدفع عند الحضور'
-  if (method.mobile_number) return `رقم الجوال •••• ${String(method.mobile_number).slice(-4)}`
+  if (method.provider === 'cash') return t('الدفع عند الحضور')
+  if (method.mobile_number) return t`رقم الجوال •••• ${String(method.mobile_number).slice(-4)}`
   if (method.iban) return `IBAN •••• ${compact(method.iban).slice(-4)}`
-  if (method.account_number) return `رقم الحساب •••• ${String(method.account_number).slice(-4)}`
-  return 'تحويل بنكي'
+  if (method.account_number) return t`رقم الحساب •••• ${String(method.account_number).slice(-4)}`
+  return t('تحويل بنكي')
 }

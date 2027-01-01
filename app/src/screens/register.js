@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { getEventById, getEventParticipants, joinWaitlist, registerEventGuestOnly, registerEventGuests, registerEventSeat } from '../api.js'
 import { navigate } from '../router.js'
 import { Icon, MemberAvatar, Sheet } from '../ui.js'
@@ -17,22 +18,22 @@ const NAME_MAX = 60
 
 /// What the server's refusals mean, worded as the app words them.
 const REFUSALS = {
-  request_declined: 'لم يُقبل طلبك لهذا الموعد.',
-  registration_not_open: 'التسجيل في هذا الموعد لم يفتح بعد.',
-  guests_not_allowed: 'تسجيل الضيوف موقف في هذا التمرين.',
-  registration_closed: 'التسجيل مقفل لهذا الموعد.',
-  registration_closed_full: 'اكتمل العدد، وما فيه قائمة انتظار لهذا الموعد.',
-  not_published: 'لم يُنشر هذا الموعد بعد.',
-  cancelled: 'هذا الموعد متخطى.',
-  event_terms_changed: 'غيّر المشرف مبلغ الموعد. أغلق النافذة وافتحها مجددًا لمراجعة المبلغ الجديد.',
-  seats_full: 'المقاعد المتبقية لا تكفي لكل الضيوف.',
-  not_registered: 'لازم يكون تسجيلك مؤكد قبل إضافة ضيوف.',
-  self_already_registered: 'أنت مسجل في الموعد. استخدم «سجّل معك أحد» لإضافة ضيوف.',
-  self_registration_pending: 'طلب تسجيلك ما زال بانتظار التأكيد. انتظر حسمه قبل تسجيل ضيف بدونك.',
-  empty_guests: 'أضف اسم لاعب واحد على الأقل.',
-  duplicate_name: 'فيه لاعب مسجل بنفس الاسم. ميّزه باسم العائلة أو رقم.',
-  pending_guest_request: 'عندك طلب ضيوف بانتظار تأكيد المشرف. انتظر تأكيده قبل إضافة طلب جديد.',
-  creator_missing_payment_method: 'لم يضف المشرف وسيلة دفع لهذا الموعد بعد.'
+  request_declined: t('لم يُقبل طلبك لهذا الموعد.'),
+  registration_not_open: t('التسجيل في هذا الموعد لم يفتح بعد.'),
+  guests_not_allowed: t('تسجيل الضيوف موقف في هذا التمرين.'),
+  registration_closed: t('التسجيل مقفل لهذا الموعد.'),
+  registration_closed_full: t('اكتمل العدد، وما فيه قائمة انتظار لهذا الموعد.'),
+  not_published: t('لم يُنشر هذا الموعد بعد.'),
+  cancelled: t('هذا الموعد متخطى.'),
+  event_terms_changed: t('غيّر المشرف مبلغ الموعد. أغلق النافذة وافتحها مجددًا لمراجعة المبلغ الجديد.'),
+  seats_full: t('المقاعد المتبقية لا تكفي لكل الضيوف.'),
+  not_registered: t('لازم يكون تسجيلك مؤكد قبل إضافة ضيوف.'),
+  self_already_registered: t('أنت مسجل في الموعد. استخدم «سجّل معك أحد» لإضافة ضيوف.'),
+  self_registration_pending: t('طلب تسجيلك ما زال بانتظار التأكيد. انتظر حسمه قبل تسجيل ضيف بدونك.'),
+  empty_guests: t('أضف اسم لاعب واحد على الأقل.'),
+  duplicate_name: t('فيه لاعب مسجل بنفس الاسم. ميّزه باسم العائلة أو رقم.'),
+  pending_guest_request: t('عندك طلب ضيوف بانتظار تأكيد المشرف. انتظر تأكيده قبل إضافة طلب جديد.'),
+  creator_missing_payment_method: t('لم يضف المشرف وسيلة دفع لهذا الموعد بعد.')
 }
 /// Answers that mean the page behind is out of date: the organizer changed the
 /// settings, or answered the request, since it loaded.
@@ -64,14 +65,14 @@ function useRegistration({ me, destination, onChanged, onDone }) {
     try {
       const status = (await call())?.status
       if (TAKEN.has(status)) { success(); await onChanged(); dismiss(onDone); return }
-      setError(REFUSALS[status] ?? 'تعذر إكمال التسجيل.')
+      setError(REFUSALS[status] ?? t('تعذر إكمال التسجيل.'))
       if (STALE.has(status)) onChanged()
     } catch (failure) {
       if (failure.paymentOwedEventId) {
         const id = failure.paymentOwedEventId
         const [held, rows] = await Promise.all([getEventById(id), getEventParticipants(id)].map((each) => each.catch(() => null)))
         const unsettled = (rows ?? []).filter((row) => (row.user_id === me || row.added_by === me) && row.payment_status === 'pending')
-        setOwed({ id, title: held?.name ?? 'تمرين سابق', isSent: unsettled.length > 0 && unsettled.every((row) => row.payment_declared_at) })
+        setOwed({ id, title: held?.name ?? t('تمرين سابق'), isSent: unsettled.length > 0 && unsettled.every((row) => row.payment_declared_at) })
         return
       }
       setError(failure.message)
@@ -84,8 +85,8 @@ function useRegistration({ me, destination, onChanged, onDone }) {
   const debt = owed && html`
     <${ConfirmSheet} tone="auto" kind="action-blue"
       ...${owed.isSent
-        ? { title: 'باقي تأكيد المشرف', confirm: 'تفاصيل الدفع', cancel: 'حسنًا', message: `قطتك في ${owed.title} بانتظار تأكيد المشرف. أول ما يأكدها تقدر تسجّل.` }
-        : { title: 'عليك قطة سابقة', confirm: 'ادفع الآن', cancel: 'لاحقًا', message: `ما دفعت قطتك في ${owed.title}. ادفعها عشان تقدر تسجّل.` }}
+        ? { title: t('باقي تأكيد المشرف'), confirm: t('تفاصيل الدفع'), cancel: t('حسنًا'), message: t`قطتك في ${owed.title} بانتظار تأكيد المشرف. أول ما يأكدها تقدر تسجّل.` }
+        : { title: t('عليك قطة سابقة'), confirm: t('ادفع الآن'), cancel: t('لاحقًا'), message: t`ما دفعت قطتك في ${owed.title}. ادفعها عشان تقدر تسجّل.` }}
       onConfirm=${() => navigate({ name: 'event', eventId: owed.id, entry: 'pay' })}
       onClose=${() => setOwed(null)} />`
   return { closing, dismiss, busy, error, setError, send, debt }
@@ -95,7 +96,7 @@ export const SheetTrouble = ({ children }) => children && html`
   <p class="sheet-trouble change" role="alert"><${Icon.exclamation} /><span>${children}</span></p>`
 
 const clip = (text) => [...text].slice(0, NAME_MAX).join('')
-const PLACEHOLDER = 'مثلًا: خالد العتيبي'
+const PLACEHOLDER = t('مثلًا: خالد العتيبي')
 
 /// «سجّل في الموعد»: his own seat, and anyone he brings.
 export function RegisterSheet({ event, me, profile, destination, onChanged, onClose, onDone }) {
@@ -112,7 +113,7 @@ export function RegisterSheet({ event, me, profile, destination, onChanged, onCl
   const named = takesGuests ? guests.map((guest) => guest.trim()).filter(Boolean) : []
   const ready = takesSeat || named.length > 0
   const startAt = parseDate(event.start_date)
-  const name = profile?.name || 'أنا'
+  const name = profile?.name || t('أنا')
 
   const fields = useRef([])
   const [fresh, setFresh] = useState(null) // the field just added takes the keyboard
@@ -140,11 +141,11 @@ export function RegisterSheet({ event, me, profile, destination, onChanged, onCl
   const face = html`
     <${MemberAvatar} name=${name} url=${profile?.avatar_url} />
     <span class="two-lines"><strong class="truncate">${name}</strong>
-      ${chooses && html`<small class="change" key=${picked}>${picked ? 'مقعدك محجوز' : 'اضغط لتحجز مقعدك'}</small>`}</span>`
+      ${chooses && html`<small class="change" key=${picked}>${picked ? t('مقعدك محجوز') : t('اضغط لتحجز مقعدك')}</small>`}</span>`
 
   return html`
-    <${Sheet} title="سجّل في الموعد" subtitle=${`يوم ${arabicDay(startAt)}، الساعة ${arabicTime(startAt)}`} tone="auto" busy=${busy} onClose=${onClose} closing=${closing}
-      leave="إلغاء" action=${{ title: 'تسجيل', run: submit, ready }}>
+    <${Sheet} title="سجّل في الموعد" subtitle=${t`يوم ${arabicDay(startAt)}، الساعة ${arabicTime(startAt)}`} tone="auto" busy=${busy} onClose=${onClose} closing=${closing}
+      leave="إلغاء" action=${{ title: t('تسجيل'), run: submit, ready }}>
       <form class="sheet-form" onSubmit=${(submitted) => { submitted.preventDefault(); document.activeElement?.blur() }}>
         ${chooses
           ? html`<button type="button" class="seat-card" aria-pressed=${picked} disabled=${busy} onClick=${pick}>${face}<span class="seat-tick">${picked && html`<${Icon.check} />`}</span></button>`
@@ -166,7 +167,7 @@ export function RegisterSheet({ event, me, profile, destination, onChanged, onCl
               </div>`
           : html`
               <button type="button" class="sheet-row" disabled=${busy} onClick=${addGuest}>
-                <${Icon.personPlus} /> <span class="change" key=${picked}>${picked ? 'بسجل معي أحد' : 'سجّل ضيف بدونك'}</span>
+                <${Icon.personPlus} /> <span class="change" key=${picked}>${picked ? t('بسجل معي أحد') : t('سجّل ضيف بدونك')}</span>
               </button>`)}
         <${SheetTrouble}>${error}<//>
       </form>
@@ -186,7 +187,7 @@ export function CompanionSheet({ event, me, destination, onChanged, onClose, onD
 
   return html`
     <${Sheet} title="سجّل معك أحد" subtitle="أضف لاعبًا يحضر معك في هذا الموعد" tone="auto" busy=${busy} onClose=${onClose} closing=${closing}
-      leave="إلغاء" action=${{ title: 'إضافة', run: submit, ready: Boolean(typed) }}>
+      leave="إلغاء" action=${{ title: t('إضافة'), run: submit, ready: Boolean(typed) }}>
       <form class="sheet-form" onSubmit=${(submitted) => { submitted.preventDefault(); submit() }}>
         <div>
           <label class="field-label" for="companion">اسم اللاعب</label>

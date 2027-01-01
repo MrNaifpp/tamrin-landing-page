@@ -78,6 +78,12 @@
 }
 
 [dir='ltr'] { --toward-end: to right; }
+/* The way the page reads: what slides in from the side comes from that one. */
+:root { --way: -1; --from: right; }
+:root[dir='ltr'] { --way: 1; --from: left; }
+:root[dir='ltr'] .turns { scale: -1 1; }
+/* What somebody wrote runs by its own letters, but lines up with the page. */
+:is(.thought-said, .talk-list, .cheer-said) [dir='auto'] { text-align: var(--from); }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -200,17 +206,20 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
 .home-header {
   /* Over the shelf, not above it: cards travel under the header and the
      reveal mask below dissolves them into the backdrop, which is the header's
-     whole background. Leading (the physical right) 30, trailing 24. */
+     whole background. */
   position: absolute;
   top: 0;
   inset-inline: 0;
   z-index: 5;
-  padding: calc(18px + env(safe-area-inset-top, 0px)) 30px 46px 24px;
+  padding-block: calc(18px + env(safe-area-inset-top, 0px)) 46px;
+  padding-inline: 30px 24px;
   pointer-events: none;
 }
 .home-header .home-topbar > * { pointer-events: auto; }
 .home-topbar { display: flex; align-items: center; gap: 14px; }
 .home-topbar h1 { display: flex; font-size: inherit; }
+/* What stands between the two ends takes no gap of its own. */
+.home-topbar > .grow { margin-inline-start: -14px; }
 
 /* The section title is the toggle between the stack and the archive. */
 .shelf-title {
@@ -224,6 +233,9 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
 }
 .shelf-title .blur-in { display: inline-block; }
+/* «Upcoming» is longer than «القادمة»: on a narrow phone it gives way first. */
+:root[dir='ltr'] .shelf-title { font-size: min(34px, 8.6vw); }
+@media (max-width: 380px) { :root[dir='ltr'] .home-header { padding-inline: 24px 20px; } }
 /* `.blurReplace`: the word gives way to the other one. */
 .blur-in { animation: blur-in 0.42s var(--smooth) both; }
 @keyframes blur-in { from { opacity: 0; filter: blur(10px); transform: scale(0.94); } }
@@ -451,7 +463,7 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
 .supervisor-tag {
   position: absolute;
   top: 20px;
-  left: 20px;
+  inset-inline-end: 20px;
   height: 44px;
   padding: 0 18px;
   border-radius: 999px;
@@ -466,7 +478,7 @@ button, label, [role='button'], [role='slider'], [role='switch'] { -webkit-user-
   border: 0.5px solid var(--glass-line);
 }
 
-.supervisor-tag.is-first { left: auto; right: 20px; padding: 0 15px; }
+.supervisor-tag.is-first { inset-inline: 20px auto; padding: 0 15px; }
 .supervisor-tag.is-first svg { width: 17px; height: 17px; }
 /* On a pale sky: the light glass, with dark type. */
 .supervisor-tag.is-pale { background: rgba(255, 255, 255, 0.52); color: var(--ink); border-color: rgba(255, 255, 255, 0.5); }
@@ -1345,6 +1357,7 @@ button.choice:active { transform: scale(0.98); }
 /* ── Auth (LoginOnbord / LoginView / LoginOTPView / SignupView) ────────── */
 
 .auth {
+  position: relative;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -1370,6 +1383,9 @@ button.choice:active { transform: scale(0.98); }
 .auth-hero .ball:nth-child(3n) { animation-duration: 8s; animation-delay: -5s; }
 @keyframes ball-float { to { transform: translateY(-10px) rotate(6deg); } }
 .auth-copy { position: relative; text-align: center; padding-bottom: 24px; }
+/* The other language, out of the way in the corner. */
+.other-language { position: absolute; z-index: 2; top: calc(14px + env(safe-area-inset-top)); inset-inline-end: calc(8px + env(safe-area-inset-right)); min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 500; color: rgba(0, 0, 0, 0.5); }
+.invite-page > .other-language { color: rgba(255, 255, 255, 0.72); }
 .auth-copy .kicker { font-size: 15px; color: #737373; }
 .auth-copy h1 { margin: 6px 0 0; font-size: 28px; font-weight: 700; color: #000; line-height: 1.45; }
 .auth-copy h1 span { color: #59b873; }
@@ -1437,6 +1453,7 @@ button.choice:active { transform: scale(0.98); }
 /* ── An invite (JoinWorkspaceView) ─────────────────────────────────────── */
 
 .invite-page {
+  position: relative;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -1643,6 +1660,9 @@ button.choice:active { transform: scale(0.98); }
 /* Four positions make one line, six make two: never three and a stray. */
 .position-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .position-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); }
+/* In English the four are longer, and a narrow phone holds them only smaller, or in two lines. */
+@media (max-width: 400px) { :root[dir='ltr'] .position-grid:has(> :nth-child(4):last-child) > .chip { padding: 0 6px; font-size: 13px; } }
+@media (max-width: 365px) { :root[dir='ltr'] .position-grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, 1fr); } }
 
 .nav-row {
   display: flex;
@@ -1690,17 +1710,21 @@ button.choice:active { transform: scale(0.98); }
 .menu.opens-left { right: auto; left: 0; transform-origin: top left; }
 .menu.opens-up.opens-left { transform-origin: bottom left; }
 @keyframes menu-in { from { opacity: 0; transform: scale(0.86); } }
-.menu [role='menuitem'] { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 18px; font-size: 16px; font-weight: 500; text-align: start; white-space: nowrap; color: inherit; text-decoration: none; }
-.menu [role='menuitem']:focus-visible, .menu [role='menuitem']:active { background: var(--field, rgba(255, 255, 255, 0.1)); outline: none; }
+.menu [role^='menuitem'] { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 14px; border-radius: 18px; font-size: 16px; font-weight: 500; text-align: start; white-space: nowrap; color: inherit; text-decoration: none; }
+.menu [role^='menuitem']:focus-visible, .menu [role^='menuitem']:active { background: var(--field, rgba(255, 255, 255, 0.1)); outline: none; }
 .menu svg { flex: none; width: 20px; height: 20px; opacity: 0.8; }
 .menu .is-danger { color: var(--red, var(--danger)); }
+.menu-on { margin-inline-start: auto; display: grid; }
+.menu-on svg { width: 15px; height: 15px; opacity: 1; }
 
 /* «الإعدادات» */
 .settings-list { display: flex; flex-direction: column; gap: 26px; max-width: 480px; margin: 0 auto; padding-top: 8px; }
 .settings-list h3 { padding: 0 4px; font-size: 13px; }
 .rows { border-radius: 22px; background: var(--raised); overflow: hidden; }
 .row { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 10px 18px; cursor: pointer; }
-.row + .row { border-top: 0.5px solid var(--hairline); }
+.row + .row, .row + .menu-host > .row { border-top: 0.5px solid var(--hairline); }
+button.row { width: 100%; text-align: start; }
+.row .chev { flex: none; color: var(--faint); }
 .row:has(:disabled) { cursor: default; }
 .row-icon { flex: none; width: 26px; display: grid; place-items: center; color: var(--tint); }
 .row-words { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.45; }
@@ -1839,7 +1863,7 @@ button.choice:active { transform: scale(0.98); }
   .settings-page .text-field.place-field:hover, .settings-page .chip:not([aria-pressed='true']):hover,
   .sport-tag:not(.is-on):hover, .way-out:not(.is-danger):hover { background: var(--field-hover); }
   .nav-row:hover, .row:not(:has(:disabled)):hover { background: color-mix(in srgb, var(--raised) 60%, var(--field)); }
-  .menu [role='menuitem']:hover { background: var(--field, rgba(255, 255, 255, 0.1)); }
+  .menu [role^='menuitem']:hover { background: var(--field, rgba(255, 255, 255, 0.1)); }
   .link-button:hover { background: color-mix(in srgb, var(--tint) 10%, transparent); }
   .way-out.is-danger:hover { filter: brightness(0.97); }
   .zoom-close:hover, .zoom-edit:hover { background: rgba(100, 100, 102, 0.7); }
@@ -1973,16 +1997,16 @@ button.choice:active { transform: scale(0.98); }
 }
 
 @keyframes screen-in-forward {
-  from { transform: translateX(-26%); opacity: 0.4; }
+  from { transform: translateX(calc(var(--way) * 26%)); opacity: 0.4; }
 }
 @keyframes screen-out-forward {
-  to { transform: translateX(10%); opacity: 0.5; }
+  to { transform: translateX(calc(var(--way) * -10%)); opacity: 0.5; }
 }
 @keyframes screen-in-back {
-  from { transform: translateX(14%); opacity: 0.5; }
+  from { transform: translateX(calc(var(--way) * -14%)); opacity: 0.5; }
 }
 @keyframes screen-out-back {
-  to { transform: translateX(-24%); opacity: 0.4; }
+  to { transform: translateX(calc(var(--way) * 24%)); opacity: 0.4; }
 }
 
 /* While one turns into the other Safari's bars have only the page's own colour
@@ -2116,7 +2140,10 @@ button.choice:active { transform: scale(0.98); }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* None at all, and not a very short one: that would give every property of
+       every element a transition, and what is measured right after a change
+       would be what it was before it. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   /* Standing still, a ring that turns says it has stuck. */
@@ -2610,7 +2637,8 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .pay-checks { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 44px 0 64px; font-size: 17px; font-weight: 700; }
 
 .pay-card { display: flex; flex-direction: column; gap: 10px; align-self: stretch; }
-.pay-card .sheet-field { background: rgba(255, 255, 255, 0.09); color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+.pay-card .sheet-field { background: rgba(255, 255, 255, 0.09); color: #fff; text-align: start; font-variant-numeric: tabular-nums; }
+[dir='rtl'] .pay-card .sheet-field { text-align: right; }
 .pay-card .sheet-field::placeholder { color: rgba(255, 255, 255, 0.4); }
 .pay-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pay-card > small { text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.45); }
@@ -3297,6 +3325,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 /* The face sits low in its own line, so its middle is lifted to the page's. */
 .walkout-word, .walkout-number { position: absolute; inset: 0 0 0.287em; display: grid; place-content: center; text-align: center; color: #fff; font-weight: 700; line-height: 1.3; white-space: nowrap; will-change: transform, opacity; }
 .walkout-word { direction: rtl; }
+:root[dir='ltr'] :is(.walkout-place-name, .walkout-place-region, .walkout-word) { direction: ltr; }
 .walkout-number { font-variant-numeric: tabular-nums; text-shadow: 0 0 30px rgba(255, 255, 255, 0.25); }
 .walkout-credit { position: absolute; top: var(--credit); inset-inline: 20px; margin: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; opacity: 0; transition: opacity 0.6s var(--smooth); pointer-events: none; }
 .walkout-credit.is-in { opacity: 1; }
@@ -3355,7 +3384,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .cheer-row { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; background: rgba(255, 255, 255, 0.07); }
 .cheer-said { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: start; }
 .cheer-said small { font-size: 13px; color: rgba(255, 255, 255, 0.6); }
-.cheer-said b { font-size: 17px; line-height: 1.5; text-align: start; overflow-wrap: anywhere; }
+.cheer-said b { font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
 .cheer-emoji { font-size: 24px; line-height: 1; }
 .cheer-remove { width: 36px; height: 36px; display: grid; place-items: center; color: var(--danger); }
 
@@ -3400,6 +3429,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .flow-words { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 28px; text-align: center; }
 .flow-words small { max-width: 100%; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
 .flow-words h1 { margin: 0; font-size: min(27px, 6.9vw); font-weight: 700; line-height: 1.3; white-space: nowrap; }
+:root[dir='ltr'] .flow-words h1 { white-space: normal; text-wrap: balance; }
 .flow-words p { margin: 0; max-width: 400px; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.66); text-wrap: balance; }
 .flow-art { container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
 .flow-art .assembly { width: min(260px, 42dvh); width: min(260px, (100cqh - 28px) * 0.7273); }
@@ -3440,7 +3470,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .is-voted .vote-card { transform: translateX(calc(var(--side) * var(--w) * 0.52)) translateY(16px) rotate(calc(var(--side) * 7deg)) scale(0.82); filter: brightness(0.66); }
 .is-voted .vote-card.is-middle { transform: scale(1.04); filter: none; }
 @keyframes vote-deal { from { opacity: 0; translate: 0 70px; } }
-.vote-mark { position: absolute; bottom: -15px; left: 50%; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: var(--success); transform: translateX(-50%); animation: pop-in 0.5s var(--bouncy) both; }
+.vote-mark { white-space: nowrap; position: absolute; bottom: -15px; left: 50%; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: var(--success); transform: translateX(-50%); animation: pop-in 0.5s var(--bouncy) both; }
 .vote-mark svg { width: 13px; height: 13px; }
 
 /* One step fades into the next on the same ground; the card and the button
@@ -3476,8 +3506,8 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
   .poster-location { font-size: 13px; }
   .empty-poster { padding-bottom: 20px; gap: 4px; }
   .empty-poster h2 { font-size: 23px; }
-  .supervisor-tag { top: 12px; left: 12px; height: 34px; padding: 0 12px; font-size: 12px; }
-  .supervisor-tag.is-first { right: 12px; padding: 0 11px; }
+  .supervisor-tag { top: 12px; inset-inline-end: 12px; height: 34px; padding: 0 12px; font-size: 12px; }
+  .supervisor-tag.is-first { inset-inline: 12px auto; padding: 0 11px; }
 
   /* A date */
   .event-pinned { --list: clamp(290px, 43vw, 440px); }

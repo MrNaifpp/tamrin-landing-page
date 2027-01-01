@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Builds app/assets/map/places.json, the towns and villages «من وين طال عمرك؟»
 looks through as he types, and copies the regions' outlines beside it.
+places-en.json has the same places' English names, one for each and in the same
+order, empty where the map has none: only who reads the site in English gets it.
 
     python3 tools/build-places.py <overpass answer.json> <SaudiRegions.json>
 
@@ -31,13 +33,18 @@ CALLED = {'مكة': 'مكة المكرمة', 'جيزان': 'جازان', 'ضبا
 KEPT = {'قرية العليا'}
 
 # Known places the map draws as areas and not as points.
-MORE = [('village', 'sa-11', 'ذي عين', 19.931, 41.443), ('village', 'sa-11', 'بني كبير', 19.932, 41.568),
-        ('village', 'sa-10', 'المجمع', 17.764, 43.966), ('village', 'sa-12', 'النبك أبو قصر', 30.294, 38.701),
-        ('district', 'sa-05', 'اللسيب', 26.26, 43.938), ('town', 'sa-04', 'العديد', 22.26, 53.519)]
+MORE = [('village', 'sa-11', 'ذي عين', 19.931, 41.443, 'Dhi Ain'), ('village', 'sa-11', 'بني كبير', 19.932, 41.568, 'Bani Kabir'),
+        ('village', 'sa-10', 'المجمع', 17.764, 43.966, 'Al Mujamma'), ('village', 'sa-12', 'النبك أبو قصر', 30.294, 38.701, 'An Nabk Abu Qasr'),
+        ('district', 'sa-05', 'اللسيب', 26.26, 43.938, 'Al Lusayb'), ('town', 'sa-04', 'العديد', 22.26, 53.519, 'Al Udayd')]
 
 # Governorates known by a name their main town does not carry: at that town.
 ALSO = {'الخرج': 'السيح', 'الأفلاج': 'ليلى', 'بلقرن': 'سبت العلايا', 'الحرث': 'الخوبة', 'بني مالك': 'الدائر',
         'القرى': 'الأطاولة', 'العرضيات': 'نمرة', 'وادي الفرع': None}
+ALSO_IN_ENGLISH = {'الخرج': 'Al Kharj', 'الأفلاج': 'Al Aflaj', 'بلقرن': 'Balqarn', 'الحرث': 'Al Harth', 'بني مالك': 'Bani Malik',
+                   'القرى': 'Al Qura', 'العرضيات': 'Al Ardiyat'}
+# As English writes them, where the map has another way.
+IN_ENGLISH = {'الرياض': 'Riyadh', 'مكة المكرمة': 'Makkah', 'المدينة المنورة': 'Madinah', 'جدة': 'Jeddah', 'جازان': 'Jazan', 'الطائف': 'Taif',
+              'حائل': 'Hail', 'نجران': 'Najran', 'الباحة': 'Al Bahah', 'عرعر': 'Arar', 'سكاكا': 'Sakaka', 'الخبر': 'Al Khobar', 'الظهران': 'Dhahran'}
 
 MARKS = re.compile('[\u064b-\u0652\u0670\u0640\u200c-\u200f\u202a-\u202e]')
 NOT_A_HOME = re.compile(r'(^|\s)(ال|لل)?(مخطط|مصنع|محطة|سكن|مجمع|إسكان|اسكان|مزرعة|مزارع|استراحة|استراحات|شركة|مستشفى|جامعة|قاعدة|مطار|مشروع|'
@@ -52,6 +59,14 @@ def clean(name):
     name = re.sub(r'(^|\s)[اأ]بو ?(?=\S)', r'\1أبو ', name)
     name = re.sub(r'(^|\s)[اأ]م (?=\S)', r'\1أم ', name)
     return CALLED.get(name, name)
+
+
+def english(name):
+    name = re.sub(r'\s+', ' ', re.split(r'[/(,;]', name or '')[0].replace('’', "'").replace('`', "'")).strip()
+    name = re.sub(r'(?i) (city|village|governorate|district|dist\.?|neighbou?rhood|hijrah?|province)$', '', name)
+    if not re.fullmatch(r"[A-Za-z\u00c0-\u024f\u1e00-\u1eff'’ .-]{2,40}", name):
+        return ''
+    return name if any(c.isupper() for c in name) else name.title()
 
 
 def plain(name):
@@ -97,15 +112,18 @@ def main(answer, outlines):
             continue
         region = region_of(regions, node['lat'], node['lon'])
         if region:
-            found.append((KINDS[tags['place']], region, name, node['lat'], node['lon']))
+            found.append((KINDS[tags['place']], region, name, node['lat'], node['lon'], IN_ENGLISH.get(name) or english(tags.get('name:en'))))
 
     order = ['city', 'town', 'village', 'district']
     found.sort(key=lambda row: order.index(row[0]))
     kept, by_name = [], {}
     for row in found:
         # One place is often drawn twice, as a village and as its first hamlet.
+        row = list(row)
         twins = by_name.setdefault(plain(row[2]), [])
-        if any(km((row[3], row[4]), (twin[3], twin[4])) < (12 if row[0] != 'district' else 3) for twin in twins):
+        twin = next((twin for twin in twins if km((row[3], row[4]), (twin[3], twin[4])) < (12 if row[0] != 'district' else 3)), None)
+        if twin:
+            twin[5] = twin[5] or row[5]
             continue
         twins.append(row)
         kept.append(row)
@@ -113,16 +131,19 @@ def main(answer, outlines):
             seats.setdefault(row[2], row)
     for name, seat in ALSO.items():
         if seat and seat in seats and name not in seats:
-            kept.append(('town', *seats[seat][1:2], name, *seats[seat][3:]))
+            kept.append(('town', *seats[seat][1:2], name, *seats[seat][3:5], ALSO_IN_ENGLISH[name]))
 
-    book = {}
-    for kind, region, name, lat, lon in sorted(kept, key=lambda row: (order.index(row[0]), row[1], row[2])):
+    book, called = {}, {}
+    for kind, region, name, lat, lon, other in sorted(kept, key=lambda row: (order.index(row[0]), row[1], row[2])):
         book.setdefault(kind, {}).setdefault(region, []).append(f'{name},{round(lat * 1000)},{round(lon * 1000)}')
+        called.setdefault(kind, {}).setdefault(region, []).append(other)
     OUT.mkdir(parents=True, exist_ok=True)
     source = '© OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright)'
     text = json.dumps({'source': source, **{kind: {r: ';'.join(rows) for r, rows in per.items()} for kind, per in book.items()}},
                       ensure_ascii=False, separators=(',', ':'))
     (OUT / 'places.json').write_text(text)
+    (OUT / 'places-en.json').write_text(json.dumps({'source': source, **{kind: {r: ';'.join(rows) for r, rows in per.items()} for kind, per in called.items()}},
+                                                   ensure_ascii=False, separators=(',', ':')))
     (OUT / 'regions.json').write_text(json.dumps({'source': source, **{k: v for k, v in json.loads(Path(outlines).read_text()).items() if k != 'source'}},
                                                  ensure_ascii=False, separators=(',', ':')))
     print({kind: sum(len(rows) for rows in per.values()) for kind, per in book.items()}, len(text.encode()), 'bytes')

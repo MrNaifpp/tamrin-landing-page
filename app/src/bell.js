@@ -1,4 +1,5 @@
-import { html, useEffect, useRef } from '../vendor/preact.js'
+import { useEffect, useRef } from '../vendor/preact.js'
+import { html } from './words.js'
 import { reduceMotion } from './motion.js'
 
 /// NotificationBell, drawn by the same numbers as on the phone. Its opening is

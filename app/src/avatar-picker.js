@@ -1,4 +1,5 @@
-import { html, useEffect, useRef, useState } from '../vendor/preact.js'
+import { useEffect, useRef, useState } from '../vendor/preact.js'
+import { html, t } from './words.js'
 import { Icon, MemberAvatar, Menu, Sheet } from './ui.js'
 import { useDismissible } from './motion.js'
 import { openImage, avatarFrom } from './card/picture.js'
@@ -42,10 +43,10 @@ export function AvatarPicker({ name, photo, cardPhoto, turnedDown, onPhoto, onUn
              onChange=${(event) => { const [file] = event.target.files; event.target.value = ''; read(file) }} />
       ${photo.url || cardPhoto
         ? html`
-          <${Menu} class="avatar-face" label=${photo.url ? 'صورة الحساب، خيارات' : 'إضافة صورة الحساب'} items=${[
-            { title: 'اختر صورة', icon: Icon.photo, onSelect: choose },
-            cardPhoto && photo.kind !== 'card' && { title: 'استخدم صورة البطاقة', icon: Icon.cardPerson, onSelect: () => onPhoto({ kind: 'card', jpeg: cardPhoto.jpeg, url: cardPhoto.url }) },
-            photo.url && { title: 'حذف الصورة', icon: Icon.trash, danger: true, onSelect: remove }
+          <${Menu} class="avatar-face" label=${photo.url ? t('صورة الحساب، خيارات') : t('إضافة صورة الحساب')} items=${[
+            { title: t('اختر صورة'), icon: Icon.photo, onSelect: choose },
+            cardPhoto && photo.kind !== 'card' && { title: t('استخدم صورة البطاقة'), icon: Icon.cardPerson, onSelect: () => onPhoto({ kind: 'card', jpeg: cardPhoto.jpeg, url: cardPhoto.url }) },
+            photo.url && { title: t('حذف الصورة'), icon: Icon.trash, danger: true, onSelect: remove }
           ]}>${face}<//>`
         : html`<button type="button" class="avatar-face" onClick=${choose} aria-label="إضافة صورة الحساب">${face}</button>`}
       ${framing && html`<${AvatarFraming} ...${framing}
@@ -134,7 +135,7 @@ function AvatarFraming({ image, url, onDone, onClose }) {
 
   return html`
     <${Sheet} title="صورتك" tone="auto" closing=${closing} onClose=${onClose}
-      leave="إلغاء" action=${{ title: 'تم', run: done }} busy=${busy}>
+      leave="إلغاء" action=${{ title: t('تم'), run: done }} busy=${busy}>
       <div class="framing">
         <div class="framing-field" ref=${field} tabindex="0" role="application" aria-label="حرّك الصورة داخل الدائرة بالأسهم"
              onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onKeyDown=${key}>

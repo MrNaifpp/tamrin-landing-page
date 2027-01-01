@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useRef } from '../../vendor/preact.js'
+import { useLayoutEffect, useRef } from '../../vendor/preact.js'
+import { html } from '../words.js'
 import { PlayerCard, CARD_RATIO } from './art.js'
 import { Icon, Over, useModal } from '../ui.js'
 import { barsLeave, BarVeil } from '../chrome.js'

@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { getEventById, getMatchAward, updateProfile } from '../api.js'
 import { countdown } from '../award.js'
 import { markBegun, stepsBegun, useNominee } from '../nominee.js'
@@ -163,14 +164,14 @@ const Page = ({ later, words, art, action, busy, onAction, under }) => html`
 // ── Opening ───────────────────────────────────────────────────────────────
 
 const WAITING_FOR = {
-  both: 'خطوتين وينزل التصويت للفريق: بطاقتك، ثم المنطقة اللي أنت منها.',
-  card: 'باقي بطاقتك، وبعدها ينزل التصويت للفريق.',
-  place: 'باقي المنطقة اللي أنت منها، وبعدها ينزل التصويت للفريق.'
+  both: t('خطوتين وينزل التصويت للفريق: بطاقتك، ثم المنطقة اللي أنت منها.'),
+  card: t('باقي بطاقتك، وبعدها ينزل التصويت للفريق.'),
+  place: t('باقي المنطقة اللي أنت منها، وبعدها ينزل التصويت للفريق.')
 }
 const ALREADY_OUT = {
-  both: 'التصويت بدأ. كمّل بطاقتك ومنطقتك وتظهر للفريق على طول.',
-  card: 'التصويت بدأ. كمّل بطاقتك وتظهر للفريق على طول.',
-  place: 'التصويت بدأ. حدّد منطقتك عشان يبدأ منها إعلانك لو فزت.'
+  both: t('التصويت بدأ. كمّل بطاقتك ومنطقتك وتظهر للفريق على طول.'),
+  card: t('التصويت بدأ. كمّل بطاقتك وتظهر للفريق على طول.'),
+  place: t('التصويت بدأ. حدّد منطقتك عشان يبدأ منها إعلانك لو فزت.')
 }
 
 /// Why he is here, what is left, and how long he has. The card under it is his
@@ -188,9 +189,9 @@ function Opening({ todo, released, card, worn, onBegin, onLeave }) {
   const time = released ? null
     : now < new Date(todo.deadline).getTime() ? html`باقي لك <bdi>${countdown(todo.deadline, now)}</bdi>`
       : now < new Date(todo.opensAt).getTime() ? html`ينزل التصويت بعد <bdi>${countdown(todo.opensAt, now)}</bdi> حتى لو ما كمّلت`
-        : 'ينزل التصويت خلال لحظات'
+        : t('ينزل التصويت خلال لحظات')
   return html`
-    <${Page} later=${released ? onLeave : null} action=${todo.needsCard ? 'سوّ بطاقتك' : 'حدّد منطقتك'} onAction=${onBegin}
+    <${Page} later=${released ? onLeave : null} action=${todo.needsCard ? t('سوّ بطاقتك') : t('حدّد منطقتك')} onAction=${onBegin}
       words=${html`<small class="truncate">${todo.title}</small><h1>أنت مرشّح لرجل المباراة 🏆</h1><p>${(released ? ALREADY_OUT : WAITING_FOR)[left]}</p>`}
       art=${drawn && html`<${CardAssembly} card=${card} portrait=${worn.portrait} rect=${worn.rect} />`}
       under=${time && html`<p role="timer">${time}</p>`} />
@@ -244,7 +245,7 @@ function PlacePage({ step, user, profile, onProfile }) {
       onProfile(columns)
     } catch {
       setHadTrouble(true)
-      setError('تعذّر حفظ مكانك. تأكد من الاتصال وحاول مرة ثانية.')
+      setError(t('تعذّر حفظ مكانك. تأكد من الاتصال وحاول مرة ثانية.'))
       setSaving(false)
       return
     }
@@ -268,7 +269,7 @@ function PlacePage({ step, user, profile, onProfile }) {
       <footer class="card-foot">
         ${error && html`<p class="card-message" role="alert">${error}</p>`}
         <button class="card-action" disabled=${busy} aria-busy=${busy} onClick=${() => (place ? save() : setPicking(true))}>
-          ${busy ? html`<span class="card-spin" aria-label=${saving ? 'نحفظ…' : 'نجهّز الخريطة…'}></span>` : place ? 'حفظ' : 'اختر مكانك'}
+          ${busy ? html`<span class="card-spin" aria-label=${saving ? t('نحفظ…') : t('نجهّز الخريطة…')}></span>` : place ? t('حفظ') : t('اختر مكانك')}
         </button>
         <div class="flow-under">${place && !busy && html`<button onClick=${() => setPicking(true)}>تغيير المكان</button>`}</div>
       </footer>
@@ -324,17 +325,17 @@ function Dive({ place }) {
     }, () => {})
     return () => { live = false; cancelAnimationFrame(frame); clearTimeout(thud) }
   }, [size, place])
-  return html`<div class="flow-dive" ref=${host} dir="ltr" role="img" aria-label=${place ? `خريطة ${place.title}` : 'خريطة السعودية'}></div>`
+  return html`<div class="flow-dive" ref=${host} dir="ltr" role="img" aria-label=${place ? t`خريطة ${place.title}` : t('خريطة السعودية')}></div>`
 }
 
 // ── Done ──────────────────────────────────────────────────────────────────
 
 const ENDINGS = {
-  vote: ['جاهز، والتصويت بدأ 🎉', 'بطاقتك قدّام الفريق الحين. بالتوفيق!'],
-  voting: ['جاهز، والتصويت بدأ 🎉', 'بطاقتك قدّام الفريق الحين. بالتوفيق!'],
-  waiting: ['كذا أنت جاهز ✨', 'ينزل التصويت أول ما يكمّل بقية المرشحين.'],
-  saved: ['كذا أنت جاهز ✨', 'بياناتك محفوظة.'],
-  unfinished: ['باقي شيء واحد', 'ما قدرنا نكمّل بياناتك كلها. ينزل التصويت بعد شوي حتى لو بقي منها شيء.']
+  vote: [t('جاهز، والتصويت بدأ 🎉'), t('بطاقتك قدّام الفريق الحين. بالتوفيق!')],
+  voting: [t('جاهز، والتصويت بدأ 🎉'), t('بطاقتك قدّام الفريق الحين. بالتوفيق!')],
+  waiting: [t('كذا أنت جاهز ✨'), t('ينزل التصويت أول ما يكمّل بقية المرشحين.')],
+  saved: [t('كذا أنت جاهز ✨'), t('بياناتك محفوظة.')],
+  unfinished: [t('باقي شيء واحد'), t('ما قدرنا نكمّل بياناتك كلها. ينزل التصويت بعد شوي حتى لو بقي منها شيء.')]
 }
 
 /// What came of it: his finished card with his place under it, and the vote.
@@ -347,7 +348,7 @@ function Done({ ending, card, worn, place, voting, onCheck, onVote, onClose }) {
   }, [ending])
   const [title, detail] = ENDINGS[ending], votes = ending === 'vote'
   return html`
-    <${Page} action=${votes ? 'صوّت الحين' : 'تم'} busy=${voting} onAction=${votes ? onVote : onClose}
+    <${Page} action=${votes ? t('صوّت الحين') : t('تم')} busy=${voting} onAction=${votes ? onVote : onClose}
       words=${html`<h1 class="change" key=${title}>${title}</h1><p class="change" key=${detail}>${detail}</p>`}
       art=${html`
         <div class="flow-card"><${PlayerCard} card=${card} portrait=${worn.portrait} rect=${worn.rect} /></div>

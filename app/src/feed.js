@@ -1,4 +1,5 @@
 import { useEffect, useState } from '../vendor/preact.js'
+import { t } from './words.js'
 import { getMyFeed, getWorkspacePastEvents } from './api.js'
 import { sportOf } from './ui.js'
 import { dealShelf } from './session-art.js'
@@ -92,8 +93,8 @@ export async function loadPast() {
       ? { before, offset: value.length, done: value.length < PAGE }
       : kept?.pages[groups[i].id]])),
     error: !failed ? null : failed === groups.length
-      ? 'تعذر تحميل التمارين الماضية الآن. حاول مرة أخرى.'
-      : 'تعذر تحديث بعض التمارين الماضية.'
+      ? t('تعذر تحميل التمارين الماضية الآن. حاول مرة أخرى.')
+      : t('تعذر تحديث بعض التمارين الماضية.')
   }
   tell()
 }
@@ -120,8 +121,8 @@ export async function loadMorePast() {
     pages,
     error: past.error,
     moreError: !failed ? null : failed === targets.length
-      ? 'تعذر تحميل المزيد من التمارين الماضية الآن. حاول مرة أخرى.'
-      : 'تعذر تحميل المزيد لبعض التمارين الماضية.'
+      ? t('تعذر تحميل المزيد من التمارين الماضية الآن. حاول مرة أخرى.')
+      : t('تعذر تحميل المزيد لبعض التمارين الماضية.')
   }
   tell()
 }

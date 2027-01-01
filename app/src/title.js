@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from '../vendor/preact.js'
+import { t } from './words.js'
 
 /// What the tab is called, and what a screen reader is told without having to
 /// look for it.
 
-const BRAND = 'تمرين'
+const BRAND = t('تمرين')
 /// Every page on screen that has a name, the one on top last.
 const pages = []
 let told = null

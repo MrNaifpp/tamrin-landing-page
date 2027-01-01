@@ -1,4 +1,5 @@
 import { DEMO } from './fixture.js'
+import { isEnglish, language, t, word } from './words.js'
 
 /// Where he is from, as small as he wants to say it: a village, a town, a
 /// neighbourhood. Hometown.swift and HometownBoundaryLookup.swift.
@@ -26,7 +27,7 @@ const LABELS = {
   'sa-06': 'حائل', 'sa-07': 'تبوك', 'sa-08': 'الحدود الشمالية', 'sa-09': 'جازان', 'sa-10': 'نجران', 'sa-11': 'الباحة',
   'sa-12': 'الجوف', 'sa-14': 'عسير'
 }
-export const regionLabel = (id) => LABELS[id] ?? null
+export const regionLabel = (id) => (LABELS[id] ? word(LABELS[id]) : null)
 
 /// Even-odd across every ring, so islands count and holes do not.
 export function inRings(rings, lon, lat) {
@@ -61,20 +62,32 @@ const SAME = { 'جيزان': 'جازان', 'الحسا': 'الاحسا' }
 /// And without its «ال», as it is often typed.
 const bare = (name) => name.replace(/(^| )ال(?=\S\S)/g, '$1')
 
+/// An English name, as it is compared: «Al-Khobar», «Khobar».
+const latin = (name) => name.normalize('NFD').replace(/[\u0300-\u036f'‘’ʿʾ`]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim()
+  .replace(/(^| )(al|ad|adh|an|ar|as|ash|at|ath|az) (?=\S)/g, '$1')
+/// And what is left of it however it is spelt: «Buraydah» and «Buraidah»,
+/// «Unaizah» and «Onaizah», «Jeddah» and «Jiddah».
+const sounds = (name) => name.replace(/[gqc]/g, 'k').replace(/dh|th/g, (two) => two[0]).replace(/[aeiouyw ]|h$|h(?= )/g, '').replace(/(.)\1+/g, '$1')
+
 const RANK = { city: 0, town: 1, village: 2, district: 3 }
 let list = null
 
+/// In English each place goes by its English name, where the map has one.
 async function places() {
   if (list) return list
-  const book = await file('places.json')
+  const [book, english] = await Promise.all([file('places.json'), isEnglish ? file('places-en.json').catch(() => null) : null])
   const all = []
   for (const [kind, rank] of Object.entries(RANK)) {
     for (const [region, rows] of Object.entries(book[kind] ?? {})) {
-      for (const row of rows.split(';')) {
+      const called = english?.[kind]?.[region]?.split(';')
+      rows.split(';').forEach((row, i) => {
         const [name, lat, lon] = row.split(',')
-        const plain = normal(name)
-        all.push({ name, lat: lat / 1000, lon: lon / 1000, region, kind, rank, plain, bare: bare(plain) })
-      }
+        const plain = normal(name), other = called?.[i] ? latin(called[i]) : ''
+        all.push({
+          name: called?.[i] || name, lat: lat / 1000, lon: lon / 1000, region, kind, rank, plain, bare: bare(plain),
+          latin: other, sounds: sounds(other)
+        })
+      })
     }
   }
   return (list = all)
@@ -97,31 +110,46 @@ function about(place, all) {
     if (distance < least && town.name !== place.name) { least = distance; closest = town }
   }
   if (!closest || least > (place.kind === 'district' ? 45 : 90)) return label
-  const where = place.kind === 'district' ? `حي في ${closest.name}` : `قرب ${closest.name}`
-  return closest.name === label ? where : `${where}، ${label}`
+  const where = place.kind === 'district' ? t`حي في ${closest.name}` : t`قرب ${closest.name}`
+  return closest.name === label ? where : t`${where}، ${label}`
+}
+
+/// How near a name is to what he typed in Latin letters, or null for not at all.
+function latinScore(place, asked, heard) {
+  if (!place.latin) return null
+  if (place.latin === asked) return 0
+  if (place.latin.startsWith(asked)) return 2
+  if (asked.length > 1 && place.latin.includes(` ${asked}`)) return 3
+  if (asked.length > 3 && heard.length > 1 && place.sounds === heard) return 1
+  if (asked.length > 3 && heard.length > 2 && place.sounds.startsWith(heard)) return 4
+  if (asked.length > 2 && place.rank < 2 && latin(regionLabel(place.region)).startsWith(asked)) return 5
+  return null
 }
 
 /// The places whose name he may be typing, the likeliest first.
 export async function findPlaces(query, limit = 24) {
   const first = normal(query), asked = SAME[first] ?? first, loose = bare(asked)
+  const typed = latin(query), heard = sounds(typed)
   if (!asked) return []
   const all = await places()
   const hits = []
   for (const place of all) {
-    let score
-    if (place.plain === asked) score = 0
+    let score = typed ? latinScore(place, typed, heard) : null
+    if (score != null) { /* by its English name */ }
+    else if (place.plain === asked) score = 0
     else if (place.bare === loose) score = 1
     else if (place.plain.startsWith(asked) || place.bare.startsWith(loose)) score = 2
     else if (loose.length > 1 && place.bare.includes(` ${loose}`)) score = 3
     else if (loose.length > 2 && place.bare.includes(loose)) score = 4
     // A whole region's name: the towns in it.
-    else if (loose.length > 2 && place.rank < 2 && bare(normal(regionLabel(place.region))).startsWith(loose)) score = 5
+    else if (loose.length > 2 && place.rank < 2 && bare(normal(LABELS[place.region] ?? '')).startsWith(loose)) score = 5
     else continue
     // A town he may mean comes before a village with exactly those letters
     // only when it also starts with them.
     hits.push({ place, order: score * 4 + place.rank + (score > 1 ? Math.min(3, place.bare.length / 12) : 0) })
   }
-  hits.sort((a, b) => a.order - b.order || a.place.plain.length - b.place.plain.length || a.place.plain.localeCompare(b.place.plain, 'ar'))
+  const by = typed ? 'latin' : 'plain'
+  hits.sort((a, b) => a.order - b.order || a.place[by].length - b.place[by].length || a.place[by].localeCompare(b.place[by], language))
   return hits.slice(0, limit).map(({ place }) => ({
     id: `${place.name}${place.lat}${place.lon}`,
     name: place.name, lat: place.lat, lon: place.lon, region: place.region, about: about(place, all)
@@ -130,7 +158,9 @@ export async function findPlaces(query, limit = 24) {
 
 // ── OpenStreetMap ─────────────────────────────────────────────────────────
 
-/// At most one question a second, as its usage policy asks.
+const ARABIC = /[\u0600-\u06FF]/
+/// At most one question a second, as its usage policy asks. It answers with the
+/// names in the language he reads, unless he wrote one in Arabic.
 let next = 0
 async function ask(path, query) {
   const slot = Math.max(Date.now(), next)
@@ -139,7 +169,7 @@ async function ask(path, query) {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), 8000)
   try {
-    const answer = await fetch(`https://nominatim.openstreetmap.org${path}?${new URLSearchParams({ ...query, format: 'jsonv2', 'accept-language': 'ar' })}`, { signal: stop.signal })
+    const answer = await fetch(`https://nominatim.openstreetmap.org${path}?${new URLSearchParams({ ...query, format: 'jsonv2', 'accept-language': isEnglish && !ARABIC.test(query.q ?? '') ? 'en' : 'ar' })}`, { signal: stop.signal })
     if (!answer.ok) throw new Error(`map ${answer.status}`)
     return await answer.json()
   } finally { clearTimeout(timer) }
@@ -151,7 +181,7 @@ export async function searchMap(query) {
   if (!name) return []
   if (DEMO) {
     await new Promise((resolve) => setTimeout(resolve, 700))
-    return [{ id: `demo-${name}`, name, lat: 26.2, lon: 43.79, region: 'sa-05', about: 'قرب الرس، القصيم' }]
+    return [{ id: `demo-${name}`, name, lat: 26.2, lon: 43.79, region: 'sa-05', about: t`${t`قرب ${word('الرس')}`}، ${regionLabel('sa-05')}` }]
   }
   const rows = await ask('/search', { q: name, countrycodes: 'sa', featureType: 'settlement', limit: '12' })
   const all = await places().catch(() => [])
@@ -160,7 +190,7 @@ export async function searchMap(query) {
     const lat = Number(row.lat), lon = Number(row.lon)
     const region = await regionAt(lat, lon)
     if (!region || !row.name) continue
-    const place = { name: clean(row.name).replace(/^(محافظة|مركز|قرية|هجرة) (?=\S)/, ''), lat, lon, region, kind: 'village', rank: 2 }
+    const place = { name: clean(row.name).replace(/^(محافظة|مركز|قرية|هجرة) (?=\S)/, '').replace(/ (Governorate|Province|Region|Municipality)$/i, ''), lat, lon, region, kind: 'village', rank: 2 }
     if (found.some((each) => each.name === place.name && near(each, place) < 5)) continue
     found.push({ id: `map-${row.osm_type}${row.osm_id}`, ...place, about: about(place, all) })
   }

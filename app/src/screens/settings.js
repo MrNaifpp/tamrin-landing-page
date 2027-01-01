@@ -1,4 +1,5 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t, word } from '../words.js'
 import { updateProfile } from '../api.js'
 import { goBack, navigate } from '../router.js'
 import { Icon, Menu, Toast } from '../ui.js'
@@ -31,7 +32,7 @@ const samePlace = (a, b) => a === b || (a && b && a.name === b.name && a.lat ===
 
 export function SettingsScreen({ session, profile, onProfile }) {
   useBarColor('.settings-page')
-  useTitle('حسابي')
+  useTitle(t('حسابي'))
   const user = session.user.id
   const mine = useMine(user, profile)
   const [draft, setDraft] = useState(() => (aside?.user === user ? aside.draft : draftOf(profile)))
@@ -77,12 +78,12 @@ export function SettingsScreen({ session, profile, onProfile }) {
 
   async function addSport(added) {
     change({ sport: added })
-    try { await mine.savePosition(added, null) } catch { change({ sport: 'soccer' }); setToast('تعذّرت إضافة الرياضة. حاول مرة ثانية.') }
+    try { await mine.savePosition(added, null) } catch { change({ sport: 'soccer' }); setToast(t('تعذّرت إضافة الرياضة. حاول مرة ثانية.')) }
   }
   async function dropSport(dropped) {
     const { [dropped]: _, ...positions } = draft.positions
     change({ sport: 'soccer', positions })
-    try { await mine.remove(dropped) } catch { setToast('تعذّرت إزالة الرياضة. حاول مرة ثانية.') }
+    try { await mine.remove(dropped) } catch { setToast(t('تعذّرت إزالة الرياضة. حاول مرة ثانية.')) }
   }
 
   async function save() {
@@ -116,7 +117,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
         else onProfile({ avatar_url: await putUp(session, photo.jpeg, { fromCard: photo.kind === 'card' }) })
       }
     } catch {
-      setMessage('حُفظت بياناتك، وتعذّر حفظ الصورة. تأكد من الاتصال وحاول مرة ثانية.')
+      setMessage(t('حُفظت بياناتك، وتعذّر حفظ الصورة. تأكد من الاتصال وحاول مرة ثانية.'))
       setBusy(false)
       return
     }
@@ -130,19 +131,19 @@ export function SettingsScreen({ session, profile, onProfile }) {
         <header class="sheet-bar">
           <button onClick=${leave}>إلغاء</button>
           <h2 aria-level="1">حسابي</h2>
-          <button class="is-strong" disabled=${!name || busy} aria-busy=${busy} onClick=${save}>${busy ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'حفظ'}</button>
+          <button class="is-strong" disabled=${!name || busy} aria-busy=${busy} onClick=${save}>${busy ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : t('حفظ')}</button>
         </header>
 
         <main class="mine">
           <section class="mine-card enter">
             <button class="mine-thumb" ref=${thumb} onClick=${() => (worn.has ? setZoomed(true) : editCard())}
-                    aria-label=${worn.has ? `تكبير بطاقة ${card.name}` : 'أنشئ بطاقتك'}>
+                    aria-label=${worn.has ? t`تكبير بطاقة ${card.name}` : t('أنشئ بطاقتك')}>
               <span class="mine-drift"><span class="mine-drift">
                 <${PlayerCard} card=${card} portrait=${worn.portrait} rect=${worn.rect} stir=${sport} decorative />
                 <span class="mine-sheen"></span>
               </span></span>
             </button>
-            <button class="link-button" onClick=${editCard}>${worn.has ? 'تعديل البطاقة' : 'أنشئ بطاقتك'}</button>
+            <button class="link-button" onClick=${editCard}>${worn.has ? t('تعديل البطاقة') : t('أنشئ بطاقتك')}</button>
           </section>
 
           <form class="mine-form enter" style="--i:1" onSubmit=${(event) => { event.preventDefault(); save() }}>
@@ -151,7 +152,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
             <div class="mine-who">
               <${AvatarPicker} name=${name} photo=${draft.photo} cardPhoto=${cardPhoto} turnedDown=${turnedDown(session)}
                                onPhoto=${(photo) => change({ photo })}
-                               onUnreadable=${() => setToast('تعذّر فتح الصورة. جرّب صورة ثانية.')} />
+                               onUnreadable=${() => setToast(t('تعذّر فتح الصورة. جرّب صورة ثانية.'))} />
               <input class="text-field" value=${draft.name} placeholder="الاسم" aria-label="الاسم" autocomplete="name" maxlength="60"
                      enterkeyhint="done" onInput=${(event) => change({ name: event.target.value })} />
             </div>
@@ -160,7 +161,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
               <span class="field-label" id="place-label">من وين طال عمرك؟</span>
               <button type="button" class="text-field place-field ${draft.place ? '' : 'is-empty'}" aria-labelledby="place-label place-value" onClick=${() => setPlacing(true)}>
                 <${Icon.pin} />
-                <span class="truncate" id="place-value">${draft.place?.name ?? 'القرية أو المحافظة أو المدينة'}</span>
+                <span class="truncate" id="place-value">${draft.place?.name ?? t('القرية أو المحافظة أو المدينة')}</span>
                 ${draft.place && html`<small>${regionLabel(draft.place.region)}</small>`}
               </button>
             </div>
@@ -173,7 +174,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
                       <${SPORT_ICONS[each]} /> ${RATING_SPORTS[each].title}
                     </button>
                     ${each === sport && !mine.fromGroup(each) && html`
-                      <button type="button" class="sport-drop" aria-label=${`إزالة ${RATING_SPORTS[each].title}`} onClick=${() => dropSport(each)}><${Icon.close} /></button>`}
+                      <button type="button" class="sport-drop" aria-label=${t`إزالة ${RATING_SPORTS[each].title}`} onClick=${() => dropSport(each)}><${Icon.close} /></button>`}
                   </span>`)}
                 ${mine.ready && mine.addable.length > 0 && html`
                   <${Menu} class="sport-add" items=${mine.addable.map((each) => ({ title: RATING_SPORTS[each].title, icon: SPORT_ICONS[each], onSelect: () => addSport(each) }))}>
@@ -185,7 +186,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
                 <div class="position-grid" role="group" aria-labelledby="position-label">
                   ${positions.map((each) => html`
                     <button type="button" class="chip" key=${each} aria-pressed=${exactPosition(positionIn(sport), sport) === each}
-                            onClick=${() => { click(); change({ positions: { ...draft.positions, [sport]: each } }) }}>${each}</button>`)}
+                            onClick=${() => { click(); change({ positions: { ...draft.positions, [sport]: each } }) }}>${word(each)}</button>`)}
                 </div>
               </div>
             </div>

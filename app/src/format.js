@@ -1,6 +1,7 @@
-// Arabic wording, Western digits — the same rule the app formats against
-// (Locale.tamrin in DesignSystem.swift). Every number on screen is 0123456789.
-const LOCALE = 'ar-SA-u-nu-latn-ca-gregory'
+import { LOCALE, isEnglish, t } from './words.js'
+
+// The language's own wording, Western digits in both: the same rule the app
+// formats against (Locale.tamrin). Every number on screen is 0123456789.
 
 const dayFormatter = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' })
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' })
@@ -12,6 +13,7 @@ export function parseDate(raw) {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+const COMMA = isEnglish ? ', ' : '، '
 export const arabicDay = (date) => (date ? dayFormatter.format(date) : '')
 export const arabicDate = (date) => (date ? dateFormatter.format(date) : '')
 /// The time never lets go of its «ص» or «م» where a line breaks.
@@ -20,23 +22,24 @@ export const arabicTime = (date) => (date ? timeFormatter.format(date).replace(/
 /// «يوم الأربعاء، 12 أغسطس · 9:00 م»
 export function fullWhen(date) {
   if (!date) return ''
-  return `${arabicDay(date)}، ${arabicDate(date)} · ${arabicTime(date)}`
+  return `${arabicDay(date)}${COMMA}${arabicDate(date)} · ${arabicTime(date)}`
 }
 
 /// A noun in the three forms Arabic needs to agree with a number, mirroring
-/// ArabicNoun in Sirr/Extensions/ArabicCount.swift.
+/// ArabicNoun in Sirr/Extensions/ArabicCount.swift. `one` is for a feminine
+/// noun, where «واحد» has to agree. English counts the plain way.
 export const NOUNS = {
-  player: { singular: 'لاعب', dual: 'لاعبين', plural: 'لاعبين' },
-  member: { singular: 'عضو', dual: 'عضوان', plural: 'أعضاء' },
-  seat: { singular: 'مقعد', dual: 'مقعدين', plural: 'مقاعد' },
-  session: { singular: 'موعد', dual: 'موعدين', plural: 'مواعيد' },
-  joinRequest: { singular: 'طلب انضمام', dual: 'طلبين انضمام', plural: 'طلبات انضمام' }
+  player: { singular: 'لاعب', dual: 'لاعبين', plural: 'لاعبين', english: ['player', 'players'] },
+  member: { singular: 'عضو', dual: 'عضوان', plural: 'أعضاء', english: ['member', 'members'] },
+  session: { singular: 'موعد', dual: 'موعدين', plural: 'مواعيد', english: ['session', 'sessions'] },
+  joinRequest: { singular: 'طلب انضمام', dual: 'طلبين انضمام', plural: 'طلبات انضمام', english: ['join request', 'join requests'] }
 }
 
 /// 1 → «لاعب واحد», 2 → «لاعبين», 3–10 → «3 لاعبين», 11+ → «11 لاعب».
 export function counted(value, noun) {
   const n = Number(value) || 0
-  if (n === 1) return `${noun.singular} واحد`
+  if (isEnglish) return `${n} ${noun.english[n === 1 ? 0 : 1]}`
+  if (n === 1) return noun.one ?? `${noun.singular} واحد`
   if (n === 2) return noun.dual
   const lastTwo = Math.abs(n) % 100
   return lastTwo >= 3 && lastTwo <= 10 ? `${n} ${noun.plural}` : `${n} ${noun.singular}`
@@ -71,21 +74,9 @@ export function firstName(name) {
 /// Two letters for an avatar with no photo behind it.
 export function initials(name) {
   const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean)
-  if (!parts.length) return '؟'
+  if (!parts.length) return t('؟')
   if (parts.length === 1) return parts[0].slice(0, 2)
   return `${parts[0][0]}${parts[1][0]}`
-}
-
-/// How long until the whistle, for the card badge. Past events read «انتهى».
-export function relativeWhen(date) {
-  if (!date) return ''
-  const diffMs = date.getTime() - Date.now()
-  if (diffMs <= 0) return 'جارٍ الآن'
-  const hours = Math.round(diffMs / 3_600_000)
-  if (hours < 1) return `بعد ${counted(Math.max(1, Math.round(diffMs / 60_000)), { singular: 'دقيقة', dual: 'دقيقتين', plural: 'دقائق' })}`
-  if (hours < 24) return `بعد ${counted(hours, { singular: 'ساعة', dual: 'ساعتين', plural: 'ساعات' })}`
-  const days = Math.round(hours / 24)
-  return `بعد ${counted(days, { singular: 'يوم', dual: 'يومين', plural: 'أيام' })}`
 }
 
 const relativeFormatter = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
@@ -94,7 +85,7 @@ const relativeFormatter = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' 
 export function relativeTo(date, now = Date.now()) {
   if (!date) return ''
   const seconds = (date.getTime() - now) / 1000, far = Math.abs(seconds)
-  if (far < 45) return 'الآن'
+  if (far < 45) return t('الآن')
   if (far < 3600) return relativeFormatter.format(Math.sign(seconds) * Math.max(1, Math.round(far / 60)), 'minute')
   if (far < 86400) return relativeFormatter.format(Math.round(seconds / 3600), 'hour')
   return relativeFormatter.format(Math.round(seconds / 86400), 'day')
@@ -107,13 +98,13 @@ const fullDateFormatter = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', mont
 /// The poster's one line: «الأربعاء، 12 أغسطس، 9:00 م».
 export function posterWhen(date) {
   if (!date) return ''
-  return `${arabicDay(date)}، ${arabicDate(date)}، ${arabicTime(date)}`
+  return [arabicDay(date), arabicDate(date), arabicTime(date)].join(COMMA)
 }
 
 /// The archive card's line, which carries the year: «الأربعاء، 12 أغسطس 2026، 9:00 م».
 export function archiveWhen(date) {
   if (!date) return ''
-  return `${arabicDay(date)}، ${fullDateFormatter.format(date)}، ${arabicTime(date)}`
+  return [arabicDay(date), fullDateFormatter.format(date), arabicTime(date)].join(COMMA)
 }
 
 /// «أغسطس», and the year after it when it is not this one.
@@ -123,6 +114,7 @@ export const yearAfter = (date) => (date.getFullYear() === new Date().getFullYea
 /// «تمرين واحد», «تمرينان», «5 تمارين», «12 تمرينًا» — the archive's count.
 export function countedWorkouts(value) {
   const n = Number(value) || 0
+  if (isEnglish) return counted(n, NOUNS.session)
   if (n === 1) return 'تمرين واحد'
   if (n === 2) return 'تمرينان'
   const lastTwo = Math.abs(n) % 100
@@ -135,5 +127,3 @@ export function isPast(event, now = Date.now()) {
   const end = parseDate(event?.end_date) ?? parseDate(event?.start_date)
   return end ? end.getTime() < now : false
 }
-
-NOUNS.rating = { singular: 'تقييم', dual: 'تقييمين', plural: 'تقييمات' }

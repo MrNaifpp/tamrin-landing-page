@@ -1,3 +1,4 @@
+import { t } from './words.js'
 import { supabase } from './supabase.js'
 import { DEMO, demoRpc, demoAuth } from './fixture.js'
 import { CARD_PAYMENTS } from './config.js'
@@ -43,62 +44,62 @@ export function askAhead(route, isKnown) {
 /// line for line. A refusal a member can reach gets Arabic that says what to
 /// do next; anything else gets the general apology, because an English
 /// sentence from Postgres tells them nothing and reads as a crash.
-export const GENERAL_ERROR = 'تعذر إكمال العملية. حاول مرة أخرى.'
+export const GENERAL_ERROR = t('تعذر إكمال العملية. حاول مرة أخرى.')
 
 const SERVER_MESSAGES = new Map([
-  ['عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.', 'عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.'],
-  ['Previous event payment is required', 'عندك قطة تمرين سابق ما أعلنت دفعها. افتح التمرين السابق واضغط «حوّلت المبلغ»، وبعدها تقدر تسجل.'],
-  ['Event has ended', 'انتهى هذا التمرين.'],
-  ['Event is cancelled', 'هذا التمرين ملغى.'],
-  ['Registration is closed for this event', 'التسجيل مقفل في هذا الموعد.'],
-  ['This event closes at capacity and has no waiting list', 'اكتمل العدد، وما فيه قائمة انتظار لهذا الموعد.'],
-  ['Series has ended', 'انتهت هذه السلسلة.'],
-  ['Pending guest request must be resolved before self registration', 'عندك طلب ضيوف معلّق. أنهِه قبل ما تسجل نفسك.'],
-  ['A guest must be added by a workspace member', 'الضيف لازم يضيفه عضو في التمرين.'],
-  ['Guest registration mode is required', 'اختر طريقة تسجيل الضيوف.'],
-  ['registration_not_open', 'التسجيل في هذا الموعد لم يفتح بعد.'],
-  ['guests_not_allowed', 'تسجيل الضيوف موقف في هذا التمرين.'],
-  ['approval_required', 'التسجيل في هذا التمرين بموافقة المشرف.'],
-  ['Not authenticated', 'انتهت جلستك. سجّل الدخول مرة ثانية.'],
-  ['Not a workspace member', 'ما أنت عضو في هذا التمرين.'],
-  ['Player is not a workspace member', 'هذا اللاعب مو عضو في التمرين.'],
-  ['Invalid invite link', 'رابط الدعوة غير صالح.'],
-  ['Event not found', 'ما لقينا هذا الموعد. يمكن حُذف، أو رابطه ناقص.'],
-  ['Event is not published', 'لم يُنشر هذا الموعد بعد.'],
-  ['Exercise not found', 'ما لقينا التمرين. حدّث الصفحة وحاول مرة أخرى.'],
-  ['Workspace not found', 'ما لقينا التمرين. حدّث الصفحة وحاول مرة أخرى.'],
-  ['Template not found', 'ما لقينا قالب التمرين.'],
-  ['Owner cannot leave the workspace; delete it instead', 'المشرف ما يقدر يغادر تمرينه. احذف التمرين بدل كذا.'],
-  ['Owner cannot remove themselves; delete the workspace instead', 'المشرف ما يقدر يشيل نفسه. احذف التمرين بدل كذا.'],
-  ['Event creator cannot leave their own event', 'ما تقدر تغادر موعدًا أنت منشئه.'],
-  ['Workspace owner cannot decline an event they administer', 'ما تقدر تعتذر عن موعد أنت مشرفه.'],
-  ['Workspace name is required', 'اسم التمرين مطلوب.'],
-  ['Event name is required', 'اسم الموعد مطلوب.'],
-  ['Event end must be after its start', 'وقت النهاية لازم يكون بعد وقت البداية.'],
-  ['Total price cannot be negative', 'المبلغ ما يصير بالسالب.'],
-  ['Player count must be greater than zero', 'عدد اللاعبين لازم يكون أكبر من صفر.'],
-  ['Player count is required when total price is greater than zero', 'حدد عدد اللاعبين حتى نحسب قطة كل واحد.'],
-  ['A payment method is required when total price is greater than zero', 'أضف طريقة دفع، لأن على التمرين قطة.'],
-  ['Workspace sport symbol is invalid', 'اختر رياضة التمرين.'],
-  ['Reason text is too long', 'السبب طويل. اختصره شوي.'],
-  ['A valid Saudi mobile number is required', 'أدخل رقم جوال سعودي صحيح.'],
-  ['A valid Saudi IBAN is required', 'أدخل آيبان سعودي صحيح.'],
-  ['Account number must contain 6 to 24 digits', 'رقم الحساب لازم يكون من 6 إلى 24 رقمًا.'],
-  ['Mobile wallet methods only accept a mobile number', 'محفظة الجوال تقبل رقم جوال فقط.'],
-  ['Bank methods do not accept a mobile number', 'التحويل البنكي ما يقبل رقم جوال.'],
-  ['Cash does not accept destination details', 'الدفع في الملعب ما يحتاج تفاصيل تحويل.'],
-  ['Payment providers must be unique', 'ما ينفع تكرر نفس وسيلة الدفع.'],
-  ['Unsupported payment provider', 'وسيلة الدفع هذي غير مدعومة.'],
-  ['Unable to save payment method', 'ما قدرنا نحفظ طريقة الدفع. حاول مرة أخرى.'],
-  ['Payment method does not belong to the event workspace', 'طريقة الدفع هذي مو تابعة لهذا التمرين.'],
-  ['There is no lineup to publish yet', 'ما فيه تشكيلة تنشرها بعد.'],
-  ['Every player in a lineup must hold a seat in this exercise', 'كل لاعب في التشكيلة لازم يكون مسجلًا في الموعد.'],
-  ['A player cannot hold two places in one lineup', 'اللاعب ما يجي في الفريقين.'],
-  ['Event not found or you are not the creator', 'ما لقينا الموعد، أو ما أنت منشئه.'],
-  ['Event not found or you are not the workspace owner', 'ما لقينا الموعد، أو ما أنت مشرف التمرين.'],
-  ['Event not found, cancelled, or you are not the workspace owner', 'ما لقينا الموعد، أو هو ملغى، أو ما أنت مشرف التمرين.'],
-  ['Only a manually added registration can be removed this way', 'هذا التسجيل ما ينشال بهذي الطريقة. شيله من قائمة المسجلين.'],
-  ['OWNS_SHARED_WORKSPACE', 'عندك تمرين فيه أعضاء آخرين. احذف التمرين أو انقل ملكيته أولًا، ثم احذف الحساب.'],
+  [t('عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.'), t('عليك قطة لم تُدفع من تمرين سابق. ادفعها أولاً عشان تسجّل.')],
+  ['Previous event payment is required', t('عندك قطة تمرين سابق ما أعلنت دفعها. افتح التمرين السابق واضغط «حوّلت المبلغ»، وبعدها تقدر تسجل.')],
+  ['Event has ended', t('انتهى هذا التمرين.')],
+  ['Event is cancelled', t('هذا التمرين ملغى.')],
+  ['Registration is closed for this event', t('التسجيل مقفل في هذا الموعد.')],
+  ['This event closes at capacity and has no waiting list', t('اكتمل العدد، وما فيه قائمة انتظار لهذا الموعد.')],
+  ['Series has ended', t('انتهت هذه السلسلة.')],
+  ['Pending guest request must be resolved before self registration', t('عندك طلب ضيوف معلّق. أنهِه قبل ما تسجل نفسك.')],
+  ['A guest must be added by a workspace member', t('الضيف لازم يضيفه عضو في التمرين.')],
+  ['Guest registration mode is required', t('اختر طريقة تسجيل الضيوف.')],
+  ['registration_not_open', t('التسجيل في هذا الموعد لم يفتح بعد.')],
+  ['guests_not_allowed', t('تسجيل الضيوف موقف في هذا التمرين.')],
+  ['approval_required', t('التسجيل في هذا التمرين بموافقة المشرف.')],
+  ['Not authenticated', t('انتهت جلستك. سجّل الدخول مرة ثانية.')],
+  ['Not a workspace member', t('ما أنت عضو في هذا التمرين.')],
+  ['Player is not a workspace member', t('هذا اللاعب مو عضو في التمرين.')],
+  ['Invalid invite link', t('رابط الدعوة غير صالح.')],
+  ['Event not found', t('ما لقينا هذا الموعد. يمكن حُذف، أو رابطه ناقص.')],
+  ['Event is not published', t('لم يُنشر هذا الموعد بعد.')],
+  ['Exercise not found', t('ما لقينا التمرين. حدّث الصفحة وحاول مرة أخرى.')],
+  ['Workspace not found', t('ما لقينا التمرين. حدّث الصفحة وحاول مرة أخرى.')],
+  ['Template not found', t('ما لقينا قالب التمرين.')],
+  ['Owner cannot leave the workspace; delete it instead', t('المشرف ما يقدر يغادر تمرينه. احذف التمرين بدل كذا.')],
+  ['Owner cannot remove themselves; delete the workspace instead', t('المشرف ما يقدر يشيل نفسه. احذف التمرين بدل كذا.')],
+  ['Event creator cannot leave their own event', t('ما تقدر تغادر موعدًا أنت منشئه.')],
+  ['Workspace owner cannot decline an event they administer', t('ما تقدر تعتذر عن موعد أنت مشرفه.')],
+  ['Workspace name is required', t('اسم التمرين مطلوب.')],
+  ['Event name is required', t('اسم الموعد مطلوب.')],
+  ['Event end must be after its start', t('وقت النهاية لازم يكون بعد وقت البداية.')],
+  ['Total price cannot be negative', t('المبلغ ما يصير بالسالب.')],
+  ['Player count must be greater than zero', t('عدد اللاعبين لازم يكون أكبر من صفر.')],
+  ['Player count is required when total price is greater than zero', t('حدد عدد اللاعبين حتى نحسب قطة كل واحد.')],
+  ['A payment method is required when total price is greater than zero', t('أضف طريقة دفع، لأن على التمرين قطة.')],
+  ['Workspace sport symbol is invalid', t('اختر رياضة التمرين.')],
+  ['Reason text is too long', t('السبب طويل. اختصره شوي.')],
+  ['A valid Saudi mobile number is required', t('أدخل رقم جوال سعودي صحيح.')],
+  ['A valid Saudi IBAN is required', t('أدخل آيبان سعودي صحيح.')],
+  ['Account number must contain 6 to 24 digits', t('رقم الحساب لازم يكون من 6 إلى 24 رقمًا.')],
+  ['Mobile wallet methods only accept a mobile number', t('محفظة الجوال تقبل رقم جوال فقط.')],
+  ['Bank methods do not accept a mobile number', t('التحويل البنكي ما يقبل رقم جوال.')],
+  ['Cash does not accept destination details', t('الدفع في الملعب ما يحتاج تفاصيل تحويل.')],
+  ['Payment providers must be unique', t('ما ينفع تكرر نفس وسيلة الدفع.')],
+  ['Unsupported payment provider', t('وسيلة الدفع هذي غير مدعومة.')],
+  ['Unable to save payment method', t('ما قدرنا نحفظ طريقة الدفع. حاول مرة أخرى.')],
+  ['Payment method does not belong to the event workspace', t('طريقة الدفع هذي مو تابعة لهذا التمرين.')],
+  ['There is no lineup to publish yet', t('ما فيه تشكيلة تنشرها بعد.')],
+  ['Every player in a lineup must hold a seat in this exercise', t('كل لاعب في التشكيلة لازم يكون مسجلًا في الموعد.')],
+  ['A player cannot hold two places in one lineup', t('اللاعب ما يجي في الفريقين.')],
+  ['Event not found or you are not the creator', t('ما لقينا الموعد، أو ما أنت منشئه.')],
+  ['Event not found or you are not the workspace owner', t('ما لقينا الموعد، أو ما أنت مشرف التمرين.')],
+  ['Event not found, cancelled, or you are not the workspace owner', t('ما لقينا الموعد، أو هو ملغى، أو ما أنت مشرف التمرين.')],
+  ['Only a manually added registration can be removed this way', t('هذا التسجيل ما ينشال بهذي الطريقة. شيله من قائمة المسجلين.')],
+  ['OWNS_SHARED_WORKSPACE', t('عندك تمرين فيه أعضاء آخرين. احذف التمرين أو انقل ملكيته أولًا، ثم احذف الحساب.')],
 ])
 
 /// The server names the unpaid workout that blocks a registration in the
@@ -110,8 +111,8 @@ export function arabicServerMessage(raw) {
   const message = String(raw ?? '').trim()
   if (!message) return GENERAL_ERROR
   if (SERVER_MESSAGES.has(message)) return SERVER_MESSAGES.get(message)
-  if (message.startsWith('Not authorized') || message.startsWith('Only the ')) return 'هذا الإجراء للمشرف فقط.'
-  if (message.startsWith('Not the ')) return 'هذا الإجراء لمنشئ التمرين فقط.'
+  if (message.startsWith('Not authorized') || message.startsWith('Only the ')) return t('هذا الإجراء للمشرف فقط.')
+  if (message.startsWith('Not the ')) return t('هذا الإجراء لمنشئ التمرين فقط.')
   return GENERAL_ERROR
 }
 
@@ -120,10 +121,10 @@ export function arabicServerMessage(raw) {
 function signInMessage(error) {
   const code = String(error?.code ?? ''), raw = String(error?.message ?? '')
   const wait = /after (\d+) seconds?/.exec(raw)
-  if (wait) return `انتظر ${wait[1]} ثانية، ثم اطلب رمزًا جديدًا.`
-  if (code === 'otp_expired' || /token has expired or is invalid/i.test(raw)) return 'الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزًا جديدًا.'
-  if (/rate.?limit/i.test(`${code} ${raw}`)) return 'طلبت رموزًا كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'
-  if (/email_address|invalid format|unable to validate email/i.test(`${code} ${raw}`)) return 'تأكد من كتابة بريدك، ثم حاول مرة أخرى.'
+  if (wait) return t`انتظر ${wait[1]} ثانية، ثم اطلب رمزًا جديدًا.`
+  if (code === 'otp_expired' || /token has expired or is invalid/i.test(raw)) return t('الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزًا جديدًا.')
+  if (/rate.?limit/i.test(`${code} ${raw}`)) return t('طلبت رموزًا كثيرة. انتظر قليلًا ثم حاول مرة أخرى.')
+  if (/email_address|invalid format|unable to validate email/i.test(`${code} ${raw}`)) return t('تأكد من كتابة بريدك، ثم حاول مرة أخرى.')
   return null
 }
 
@@ -133,8 +134,8 @@ function translate(error) {
   const isConnection = /Failed to fetch|NetworkError|Load failed/i.test(raw) || navigator.onLine === false
   if (isConnection) {
     message = navigator.onLine === false
-      ? 'ما فيه اتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.'
-      : 'تعذر الاتصال بالخادم. حاول مرة أخرى.'
+      ? t('ما فيه اتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.')
+      : t('تعذر الاتصال بالخادم. حاول مرة أخرى.')
   } else {
     message ??= arabicServerMessage(raw)
   }
@@ -282,7 +283,11 @@ export const leaveWorkspace = (workspaceId) => rpc('leave_workspace', { p_worksp
 export const getWorkspaceEvents = (workspaceId) =>
   rpc('get_workspace_events', { p_workspace_id: workspaceId })
 
-export const getEventById = (eventId) => rpc('get_event_by_id', { p_event_id: eventId })
+export async function getEventById(eventId) {
+  const event = await rpc('get_event_by_id', { p_event_id: eventId })
+  if (!event) throw translate({ message: 'Event not found' })
+  return event
+}
 
 export const getEventParticipants = (eventId) =>
   rpc('get_event_participants', { p_event_id: eventId })
@@ -423,7 +428,7 @@ async function invoke(name, body) {
     try { payload = await error.context?.json?.() } catch {}
     if (payload?.status) return payload
     const status = error.context?.status
-    throw new Error(status === 401 ? 'انتهت الجلسة. سجّل الدخول مرة أخرى.' : GENERAL_ERROR)
+    throw new Error(status === 401 ? t('انتهت الجلسة. سجّل الدخول مرة أخرى.') : GENERAL_ERROR)
   }
   return data
 }

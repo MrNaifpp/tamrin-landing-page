@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { Icon, MemberAvatar, Sheet, TwoLines } from '../ui.js'
 import { useDismissible } from '../motion.js'
 import { firstName, parseDate, relativeTo } from '../format.js'
@@ -28,7 +29,7 @@ export function TalkSection({ talk, me, face, canWrite, isOwner, onCompose, onOp
           <div class="section-label">الخواطر</div>
           <div class="talk-row">
             ${canWrite && html`
-              <${Note} key="mine" name="خاطرتك" who=${me.name} url=${face(me.id)} text=${mine?.body ?? 'اكتب خاطرتك'} reaction=${mine && topReaction(mine)}
+              <${Note} key="mine" name="خاطرتك" who=${me.name} url=${face(me.id)} text=${mine?.body ?? t('اكتب خاطرتك')} reaction=${mine && topReaction(mine)}
                        empty=${!mine} onClick=${() => (mine ? onOpen(mine) : onCompose())} />`}
             ${others.map((each) => html`
               <${Note} key=${each.user_id} name=${firstName(each.name)} who=${each.name} url=${face(each.user_id)} text=${each.body}
@@ -41,7 +42,7 @@ export function TalkSection({ talk, me, face, canWrite, isOwner, onCompose, onOp
 }
 
 const Note = ({ name, who, url, text, reaction, empty, onClick }) => html`
-  <button class="talk-note" onClick=${onClick} aria-label=${empty ? text : `خاطرة ${name}: ${text}`}>
+  <button class="talk-note" onClick=${onClick} aria-label=${empty ? text : t`خاطرة ${name}: ${text}`}>
     <${Thought} text=${text} reaction=${reaction} empty=${empty} />
     <span class="talk-face">
       <${MemberAvatar} name=${who} url=${url} size=${54} />
@@ -64,7 +65,7 @@ function Verdicts({ talk, isOwner, disabled, onSelect }) {
         ${VERDICTS.map(({ key, title, emoji }, i) => {
           const chosen = talk.my_verdict === key
           return html`
-            <button key=${key} class="verdict" aria-pressed=${chosen} disabled=${disabled} aria-label=${`${title}، ${counts[i]}`}
+            <button key=${key} class="verdict" aria-pressed=${chosen} disabled=${disabled} aria-label=${t`${title}، ${counts[i]}`}
                     onClick=${() => { click(0.4); onSelect(chosen ? null : key) }}>
               <span class="verdict-mark">${emoji}</span>
               <strong>${title}</strong>
@@ -73,12 +74,12 @@ function Verdicts({ talk, isOwner, disabled, onSelect }) {
         })}
       </div>
       ${isOwner && html`
-        <div class="verdict-sum">${!total ? 'ما أحد قال رأيه بعد' : !lead ? 'الآراء متقاربة' : `${most} من ${total} شافوها ${lead.title}`}</div>`}
+        <div class="verdict-sum">${!total ? t('ما أحد قال رأيه بعد') : !lead ? t('الآراء متقاربة') : t`${most} من ${total} شافوها ${lead.title}`}</div>`}
     </section>
   `
 }
 
-const SUGGESTIONS = ['فريقنا أقوى 😤', 'جاهز 💪', 'أبي أكون حارس 🧤', 'الدفاع جدار 🧱', 'الليلة لنا 🔥']
+const SUGGESTIONS = [t('فريقنا أقوى 😤'), t('جاهز 💪'), t('أبي أكون حارس 🧤'), t('الدفاع جدار 🧱'), t('الليلة لنا 🔥')]
 const cut = (text) => [...text].slice(0, MAX).join('')
 
 /// Writing one. It stays up while it sends, so a refusal has somewhere to say
@@ -104,7 +105,7 @@ export function ThoughtComposer({ existing, onSave, onClose }) {
 
   return html`
     <${Sheet} title="خاطرتك" tone="auto" closing=${closing} onClose=${onClose} class="composer"
-      leave="إلغاء" action=${{ title: 'نشر', run: () => save(typed), ready: Boolean(typed) && typed !== existing }} busy=${busy}>
+      leave="إلغاء" action=${{ title: t('نشر'), run: () => save(typed), ready: Boolean(typed) && typed !== existing }} busy=${busy}>
       <form class="vstack" onSubmit=${(event) => { event.preventDefault(); save(typed) }}>
         <label class="line-field">
           <input ref=${input} type="text" dir=${text ? 'auto' : undefined} enterkeyhint="done" autocomplete="off" placeholder="وش في بالك عن التشكيلة؟"
@@ -137,7 +138,7 @@ export function ThoughtSheet({ talk, authorId, me, face, canWrite, actions, onEd
   const isMine = authorId === me.id
   const open = canWrite && talk?.is_open
   const mark = thought?.reactions.find((each) => each.user_id === me.id)?.emoji
-  const nameOf = (each) => (each.user_id === me.id ? 'أنت' : each.name)
+  const nameOf = (each) => (each.user_id === me.id ? t('أنت') : each.name)
 
   async function send(event) {
     event.preventDefault()
@@ -156,7 +157,7 @@ export function ThoughtSheet({ talk, authorId, me, face, canWrite, actions, onEd
   const run = async (work) => setError(await work)
 
   return html`
-    <${Sheet} title=${isMine ? 'خاطرتك' : thought?.name ?? ''} tone="auto" closing=${closing} onClose=${onClose} class="thought-sheet"
+    <${Sheet} title=${isMine ? t('خاطرتك') : thought?.name ?? ''} tone="auto" closing=${closing} onClose=${onClose} class="thought-sheet"
       leave="إغلاق" trailing=${isMine && open ? html`<button type="button" onClick=${() => dismiss(onEdit)}>تعديل</button>` : undefined}>
       <div class="thought-body">
         ${!thought ? html`<p class="thought-gone">انحذفت الخاطرة</p>` : html`

@@ -1,4 +1,4 @@
-import { html } from '../vendor/preact.js'
+import { html, t } from './words.js'
 import { MistEdges } from './chrome.js'
 
 /// A page standing as one step of a longer flow (FlowStep.swift): which step it
@@ -9,7 +9,7 @@ import { MistEdges } from './chrome.js'
 
 /// Which step he is on. A flow of one step has nothing to count.
 export const FlowDots = ({ step }) => step.count > 1 && html`
-  <div class="flow-dots" role="img" aria-label=${`الخطوة ${step.number} من ${step.count}`}>
+  <div class="flow-dots" role="img" aria-label=${t`الخطوة ${step.number} من ${step.count}`}>
     ${Array.from({ length: step.count }, (_, i) => html`<i key=${i} class=${i + 1 === step.number ? 'is-on' : ''}></i>`)}
   </div>
 `
@@ -21,4 +21,4 @@ export const FlowGround = () => html`
   <${MistEdges} shares=${[0.48, 0.24]} />
 `
 
-export const FlowLater = ({ onClick, children = 'بعدين' }) => html`<button class="flow-later" onClick=${onClick}>${children}</button>`
+export const FlowLater = ({ onClick, children = t('بعدين') }) => html`<button class="flow-later" onClick=${onClick}>${children}</button>`

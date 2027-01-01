@@ -1,4 +1,5 @@
-import { html, useState } from '../../vendor/preact.js'
+import { useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { ASSETS, Icon, Over, useModal } from '../ui.js'
 import { useDismissible } from '../motion.js'
 import { useLayer } from '../router.js'
@@ -13,9 +14,9 @@ function markSeen() {
 }
 
 const ONBOARDING = [
-  { title: 'ميزة جديدة، تقييم اللاعبين ✨', body: 'الآن يمديك تقييم اللاعبين اللي معك في التمرين.', art: 'film' },
-  { title: 'تقييمك مستور 👀', body: 'ما يظهر لك من اللي قيّموك، ولا يظهر لهم من قيّمهم.', art: Icon.eyeSlash },
-  { title: 'المقياس تمرينكم', body: 'لا تقارن باللاعبين العالميين، قارن بتمرينكم.', art: Icon.people }
+  { title: t('ميزة جديدة، تقييم اللاعبين ✨'), body: t('الآن يمديك تقييم اللاعبين اللي معك في التمرين.'), art: 'film' },
+  { title: t('تقييمك مستور 👀'), body: t('ما يظهر لك من اللي قيّموك، ولا يظهر لهم من قيّمهم.'), art: Icon.eyeSlash },
+  { title: t('المقياس تمرينكم'), body: t('لا تقارن باللاعبين العالميين، قارن بتمرينكم.'), art: Icon.people }
 ]
 
 /// RatingOnboardingSheet: three cards, once, the first time Home loads with a
@@ -48,7 +49,7 @@ function Cards({ onClose }) {
           <p>${card.body}</p>
         </div>
         <div class="onboarding-dots" aria-hidden="true">${ONBOARDING.map((_, i) => html`<span class=${i === step ? 'on' : ''}></span>`)}</div>
-        <button class="blue-button" onClick=${() => (last ? finish() : setStep(step + 1))}>${last ? 'تم' : 'التالي'}</button>
+        <button class="blue-button" onClick=${() => (last ? finish() : setStep(step + 1))}>${last ? t('تم') : t('التالي')}</button>
       </div>
     </div>
   `

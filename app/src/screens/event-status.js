@@ -1,4 +1,4 @@
-import { html } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { Icon } from '../ui.js'
 import { APP_STORE_URL } from '../config.js'
 
@@ -45,7 +45,7 @@ export function MemberCTA({
               <div class="my-guest" key=${guest.participant_id}>
                 <span class="my-guest-name truncate">${guest.guest_name}</span>
                 <button class="guest-minus" disabled=${busy} onClick=${() => onRemoveGuest(guest)}
-                        aria-label=${`إزالة ${guest.guest_name}`}><${Icon.minus} /></button>
+                        aria-label=${t`إزالة ${guest.guest_name}`}><${Icon.minus} /></button>
               </div>
             `)}
           </div>`}
@@ -141,11 +141,11 @@ export const PastPanel = () => html`
 `
 
 const REASONS = {
-  weather: 'ظرف الطقس',
-  match_or_event_conflict: 'تعارض مع مباراة أو حدث مهم',
-  low_attendance: 'قلة العدد',
-  occasion: 'وجود مناسبة',
-  other: 'سبب آخر'
+  weather: t('ظرف الطقس'),
+  match_or_event_conflict: t('تعارض مع مباراة أو حدث مهم'),
+  low_attendance: t('قلة العدد'),
+  occasion: t('وجود مناسبة'),
+  other: t('سبب آخر')
 }
 
 export function CancellationPanel({ event }) {

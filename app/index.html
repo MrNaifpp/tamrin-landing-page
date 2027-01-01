@@ -65,6 +65,7 @@
     <link rel="modulepreload" href="/app/src/feed.js" />
     <link rel="modulepreload" href="/app/src/kept.js" />
     <link rel="modulepreload" href="/app/src/motion.js" />
+    <link rel="modulepreload" href="/app/src/words.js" />
     <link rel="modulepreload" href="/app/src/supabase.js" />
     <link rel="modulepreload" href="/app/src/fixture.js" />
     <link rel="modulepreload" href="/app/src/config.js" />
@@ -134,6 +135,18 @@
     <link rel="modulepreload" href="/app/src/award/lean.js" />
     <link rel="modulepreload" href="/app/src/emoji.js" />
     <!-- /modules -->
+
+    <!-- Who chose English in «الإعدادات» gets its words before the code that says
+         them (src/words.js). For everyone else there is nothing to bring. -->
+    <script>
+      try {
+        if (localStorage.getItem('tamrin.language') === 'en') {
+          Object.assign(document.documentElement, { lang: 'en', dir: 'ltr' })
+          document.title = 'Tamrin'
+          document.write('<script src="/app/src/en.js"><\/script>')
+        }
+      } catch {}
+    </script>
 
     <!-- What shows until the letters and the styles are here, drawn as they will
          draw it: the page's dark, and the wait if it is long enough to notice. -->

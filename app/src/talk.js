@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from '../vendor/preact.js'
+import { t } from './words.js'
 import {
   getLineupTalk, setLineupThought, reactToLineupThought, replyToLineupThought, deleteLineupReply, setLineupVerdict, GENERAL_ERROR
 } from './api.js'
@@ -9,9 +10,9 @@ import {
 export const MAX = 60
 export const REACTIONS = ['👍', '😂', '🔥', '💪', '😤', '❤️']
 export const VERDICTS = [
-  { key: 'balanced', title: 'متوازنة', emoji: '⚖️' },
-  { key: 'fire', title: 'نار', emoji: '🔥' },
-  { key: 'unfair', title: 'ظالمة', emoji: '😬' }
+  { key: 'balanced', title: t('متوازنة'), emoji: '⚖️' },
+  { key: 'fire', title: t('نار'), emoji: '🔥' },
+  { key: 'unfair', title: t('ظالمة'), emoji: '😬' }
 ]
 
 /// The emoji most of them answered with, the earliest first when two tie.
@@ -46,7 +47,7 @@ export function useLineupTalk(eventId, me, wanted) {
   async function change(local, remote) {
     const before = now.current
     if (!before) return GENERAL_ERROR
-    if (!before.is_open) return 'انتهت خواطر هذا التمرين.'
+    if (!before.is_open) return t('انتهت خواطر هذا التمرين.')
     const next = structuredClone(before), asked = ++turn.current
     local(next)
     show(next)
@@ -60,7 +61,7 @@ export function useLineupTalk(eventId, me, wanted) {
       return failure.message
     }
   }
-  const mine = { user_id: me.id, name: me.name || 'أنت' }
+  const mine = { user_id: me.id, name: me.name || t('أنت') }
   const by = (draft, author) => draft.thoughts.find((each) => each.user_id === author)
 
   return {

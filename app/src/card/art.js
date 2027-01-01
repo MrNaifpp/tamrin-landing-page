@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { useLayoutEffect, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, isEnglish, t, word } from '../words.js'
 import { POSITION_WORDS, WORD_UNIT } from './words.js'
 import { RATING_SPORTS, sportOfPosition, NEUTRAL } from '../sports.js'
 import { FULL } from './layout.js'
@@ -262,9 +263,10 @@ export function lettering(card) {
     out.push(faded('.85', RIGHT - 170, 6 + i * 42, 190, 76,
       `<text class="pc-name" x="${RIGHT}" y="${round(22.18 + i * 42 + 21 + 12.17 * scale)}" direction="rtl" text-anchor="start" style="${NAME_STYLE};font-size:${round(32.447 * scale)}px">${escape(text)}</text>`))
   })
-  const word = POSITION_WORDS[String(card.position ?? '').trim()]
-  if (word) out.push(`<path class="pc-position" d="${word.d}" transform="translate(${RIGHT} 146) scale(${1 / WORD_UNIT})" opacity=".5"/>`)
-  else if (card.position) out.push(faded('.5', RIGHT - 170, 118, 190, 50, `<text class="pc-position" x="${RIGHT}" y="146" direction="rtl" text-anchor="start" style="${LABEL_STYLE};font-size:20px">${escape(card.position)}</text>`))
+  // The drawn words are Arabic ones; in English the position is set in type.
+  const drawn = !isEnglish && POSITION_WORDS[String(card.position ?? '').trim()]
+  if (drawn) out.push(`<path class="pc-position" d="${drawn.d}" transform="translate(${RIGHT} 146) scale(${1 / WORD_UNIT})" opacity=".5"/>`)
+  else if (card.position) out.push(faded('.5', RIGHT - 170, 118, 190, 50, `<text class="pc-position" x="${RIGHT}" y="146" direction="rtl" text-anchor="start" style="${isEnglish ? NAME_STYLE : LABEL_STYLE};font-size:20px">${escape(word(card.position))}</text>`))
 
   sport.columns.forEach((column, c) => column.forEach((key, r) => {
     const { card: label } = sport.attributes.find((attribute) => attribute.key === key)
@@ -305,8 +307,8 @@ function changeMark({ previous_overall: before, current_overall: now }) {
 
 /// What a card says to someone who cannot see it.
 export function cardLabel(card) {
-  const numbers = card.locked ? 'التقييم مقفل' : card.unknown || card.overall == null ? '' : `التقييم ${Math.round(card.overall)}`
-  return ['بطاقة ' + String(card.name ?? '').trim(), card.position, numbers].filter(Boolean).join('، ')
+  const numbers = card.locked ? t('التقييم مقفل') : card.unknown || card.overall == null ? '' : t`التقييم ${Math.round(card.overall)}`
+  return [t`بطاقة ${String(card.name ?? '').trim()}`, word(card.position), numbers].filter(Boolean).join(t('، '))
 }
 
 /// `portrait` is what `readPortrait` gives, or null while there is none. `rect`
@@ -377,7 +379,7 @@ function useCardFonts() {
   useEffect(() => {
     if (ready || !document.fonts) return
     let live = true
-    Promise.all(["700 32px 'Thmanyah Sans'", "500 18px 'Thmanyah Sans'"].map((font) => document.fonts.load(font, 'بطاقة')))
+    Promise.all(["700 32px 'Thmanyah Sans'", "500 18px 'Thmanyah Sans'"].map((font) => document.fonts.load(font, t('بطاقة'))))
       .then(() => { fontsReady = true; if (live) setReady(true) }, () => {})
     return () => { live = false }
   }, [])
@@ -445,7 +447,7 @@ function cardFaces() {
 
 /// Everything written on the card, as a picture `width` across.
 export async function letteringPicture(card, width) {
-  await Promise.all(["700 32px 'Thmanyah Sans'", "500 18px 'Thmanyah Sans'"].map((font) => document.fonts?.load(font, 'بطاقة')))
+  await Promise.all(["700 32px 'Thmanyah Sans'", "500 18px 'Thmanyah Sans'"].map((font) => document.fonts?.load(font, t('بطاقة'))))
   const height = width / CARD_RATIO
   const source = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${CARD.width} ${CARD.height}"><style>${await cardFaces()}</style>${DEFS}${lettering(card)}</svg>`
   const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml' }))

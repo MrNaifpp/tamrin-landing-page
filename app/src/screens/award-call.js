@@ -1,4 +1,5 @@
-import { html, useEffect, useState } from '../../vendor/preact.js'
+import { useEffect, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { getMyMatchAwards } from '../api.js'
 import { countdown, hasSeenWalkout } from '../award.js'
 import { Icon, useClock } from '../ui.js'
@@ -12,13 +13,13 @@ import { click } from '../haptics.js'
 /// pass by without a word. It says one thing at a time and goes once it is done:
 /// the three to name, the vote to cast, then the result to see.
 function callOf(award, me) {
-  if (award.status === 'nomination' && award.canNominate) return ['رشّح ثلاثة لرجل المباراة']
+  if (award.status === 'nomination' && award.canNominate) return [t('رشّح ثلاثة لرجل المباراة')]
   if (award.status === 'open' && award.canVote && !award.myVoteId && new Date(award.closesAt).getTime() > Date.now()) {
-    return ['صوّت لرجل المباراة', (now) => html`<i>·</i> ينتهي بعد <bdi>${countdown(award.closesAt, now)}</bdi>`]
+    return [t('صوّت لرجل المباراة'), (now) => html`<i>·</i> ينتهي بعد <bdi>${countdown(award.closesAt, now)}</bdi>`]
   }
   if (award.status === 'closed' && award.winnerId && !hasSeenWalkout(award.eventId)) {
     const isMe = award.players.find(({ id }) => id === award.winnerId)?.userId === me
-    return [isMe ? 'أنت رجل المباراة' : 'رجل المباراة انكشف']
+    return [isMe ? t('أنت رجل المباراة') : t('رجل المباراة انكشف')]
   }
   return null
 }

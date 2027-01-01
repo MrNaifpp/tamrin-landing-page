@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/preact.js'
+import { DIRECTION, html, t, word } from '../words.js'
 import { getRating } from '../api.js'
 import { Icon, MemberAvatar, Menu, Spinner, TwoLines, useClock, useModal, useWide } from '../ui.js'
 import { reduceMotion, SETTLE } from '../motion.js'
@@ -19,7 +20,7 @@ import { ArtEdges, BarEdges, barsLeave } from '../chrome.js'
 /// Man of the match on the date's page, and the page it opens
 /// (MatchAwardEntryView.swift, MatchAwardFlowView.swift).
 
-const VOTES = { singular: 'صوت', dual: 'صوتين', plural: 'أصوات' }
+const VOTES = { singular: 'صوت', dual: 'صوتين', plural: 'أصوات', english: ['vote', 'votes'] }
 
 // ── On the date's page ────────────────────────────────────────────────────
 
@@ -27,24 +28,24 @@ const VOTES = { singular: 'صوت', dual: 'صوتين', plural: 'أصوات' }
 /// is whether this browser will be told.
 function entryCopy(award, me, hears) {
   // The vote waits for him, organizer or not: that comes before all.
-  if (award.todo) return ['أنت مرشّح لرجل المباراة', 'كمّل بياناتك عشان ينزل التصويت.', 'كمّلها الحين']
+  if (award.todo) return [t('أنت مرشّح لرجل المباراة'), t('كمّل بياناتك عشان ينزل التصويت.'), t('كمّلها الحين')]
   if (award.waiting) {
     const left = missingDetails(award.players, me.id)
-    return ['ننتظر المرشحين', left ? `باقي ${left}، وبعدها ينزل التصويت.` : 'ينزل التصويت خلال لحظات']
+    return [t('ننتظر المرشحين'), left ? t`باقي ${left}، وبعدها ينزل التصويت.` : t('ينزل التصويت خلال لحظات')]
   }
   // He has done his part, and the other two have not.
-  if (award.isNominated) return ['أنت مرشّح لرجل المباراة', 'ينزل التصويت أول ما يكمّل بقية المرشحين.']
+  if (award.isNominated) return [t('أنت مرشّح لرجل المباراة'), t('ينزل التصويت أول ما يكمّل بقية المرشحين.')]
   switch (award.status) {
     case 'nomination':
       return award.canNominate
-        ? ['رشّح ثلاثة لاعبين', 'والفريق يصوّت على واحد منهم.', 'رشّح الحين']
-        : ['الترشيحات عند المشرف', hears ? 'يوصلك تنبيه أول ما يبدأ التصويت.' : 'ينزل التصويت هنا أول ما يرشّح.']
+        ? [t('رشّح ثلاثة لاعبين'), t('والفريق يصوّت على واحد منهم.'), t('رشّح الحين')]
+        : [t('الترشيحات عند المشرف'), hears ? t('يوصلك تنبيه أول ما يبدأ التصويت.') : t('ينزل التصويت هنا أول ما يرشّح.')]
     case 'open':
       return award.myVoteId
-        ? ['وصل صوتك', 'النتيجة تطلع أول ما يخلص التصويت.']
-        : ['مين صنع الفارق اليوم؟', 'صوّت لرجل المباراة. التصويت سرّي.', 'صوّت الحين']
-    case 'announcing': return ['نعلن النتيجة…', 'رجل المباراة بعد لحظات.', 'شوف']
-    default: return ['طلع رجل المباراة', 'شوف من اختاره الفريق.', 'شوف النتيجة']
+        ? [t('وصل صوتك'), t('النتيجة تطلع أول ما يخلص التصويت.')]
+        : [t('مين صنع الفارق اليوم؟'), t('صوّت لرجل المباراة. التصويت سرّي.'), t('صوّت الحين')]
+    case 'announcing': return [t('نعلن النتيجة…'), t('رجل المباراة بعد لحظات.'), t('شوف')]
+    default: return [t('طلع رجل المباراة'), t('شوف من اختاره الفريق.'), t('شوف النتيجة')]
   }
 }
 
@@ -53,7 +54,7 @@ function entryCopy(award, me, hears) {
 /// colour of its own.
 export function AwardEntry({ award, endedAt, me, hears, onOpen }) {
   if (award ? award.status === 'unavailable' : !inWindow(endedAt)) return null
-  const [title, detail, action] = award ? entryCopy(award, me, hears) : ['رجل المباراة', 'جارٍ التحميل…']
+  const [title, detail, action] = award ? entryCopy(award, me, hears) : [t('رجل المباراة'), t('جارٍ التحميل…')]
   return html`
     <button class="award-entry enter" style="--i:1" onClick=${onOpen}>
       <span class="award-entry-head">
@@ -122,7 +123,7 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
   }), [award?.players, roster, sport])
   const winner = winnerOf(award) && players.find(({ id }) => id === award.winnerId)
 
-  useTitle('رجل المباراة', true)
+  useTitle(t('رجل المباراة'), true)
   const [moment, setMoment] = useState('playing')
   const [run, setRun] = useState(0)
   const [covered, setCovered] = useState(false)
@@ -149,9 +150,9 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
             : award.status === 'open' || award.status === 'closed' ? 'ballot' : 'none'
   const voted = award?.status === 'open' && !changing && players.find(({ id }) => id === award.myVoteId)
   useSpoken({
-    waiting: 'ننتظر المرشحين', naming: 'الترشيح', announcing: 'النتيجة بعد لحظات',
-    winner: moment === 'playing' ? 'رجل المباراة' : `رجل المباراة ${winner?.name}`,
-    ballot: voted ? `تصويتك لـ ${voted.name}، بانتظار النتائج` : award?.status === 'open' ? 'التصويت مفتوح' : 'انتهى التصويت'
+    waiting: t('ننتظر المرشحين'), naming: t('الترشيح'), announcing: t('النتيجة بعد لحظات'),
+    winner: moment === 'playing' ? t('رجل المباراة') : t`رجل المباراة ${winner?.name}`,
+    ballot: voted ? t`تصويتك لـ ${voted.name}، بانتظار النتائج` : award?.status === 'open' ? t('التصويت مفتوح') : t('انتهى التصويت')
   }[phase])
 
   return html`
@@ -162,7 +163,7 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
         <${ArtEdges} art=${art} dim=${phase === 'winner' ? SCENE[moment] : [0.54, 0.54]} over front=${phase === 'winner'} />`}
       <header class="award-bar">
         <button class="glass-circle" onClick=${close} aria-label="إغلاق" title="إغلاق"><${Icon.close} /></button>
-        <h2 class="truncate ${winner && moment !== 'playing' ? 'is-away' : ''}">${award?.title ?? 'رجل المباراة'}</h2>
+        <h2 class="truncate ${winner && moment !== 'playing' ? 'is-away' : ''}">${award?.title ?? t('رجل المباراة')}</h2>
         <span class="award-bar-end">
           ${options.length > 0 && html`
             <${Menu} class="glass-circle" label="خيارات التجربة" items=${options.map(([title, act]) => ({ title, onSelect: () => tryOption(act) }))}><${Icon.more} /><//>`}
@@ -232,8 +233,8 @@ function Naming({ award, players, model, me, onTodo }) {
 
   if (!award.canNominate) {
     const [title, text] = award.isNominated
-      ? ['أنت مرشّح لرجل المباراة', award.todo ? 'كمّل بياناتك عشان ينزل التصويت.' : 'ينزل التصويت أول ما يكمّل بقية المرشحين.']
-      : ['من صنع الفارق؟', 'بانتظار ترشيحات المشرف. يلزم وجود ثلاثة لاعبين مسجلين على الأقل.']
+      ? [t('أنت مرشّح لرجل المباراة'), award.todo ? t('كمّل بياناتك عشان ينزل التصويت.') : t('ينزل التصويت أول ما يكمّل بقية المرشحين.')]
+      : [t('من صنع الفارق؟'), t('بانتظار ترشيحات المشرف. يلزم وجود ثلاثة لاعبين مسجلين على الأقل.')]
     return html`
       <div class="award-body is-middle"><${Heading} title=${title} text=${text} /></div>
       ${award.todo && html`<${Foot}><button class="action action-glass" onClick=${onTodo}>كمّل بياناتك</button><//>`}
@@ -246,7 +247,7 @@ function Naming({ award, players, model, me, onTodo }) {
         ${[0, 1, 2].map((i) => html`
           <span class="award-slot" key=${i}>
             <span class="award-slot-ring">${three[i] ? html`<span class="change" key=${three[i].id}><${MemberAvatar} name=${three[i].name} url=${three[i].avatarURL} size=${56} /></span>` : i + 1}</span>
-            <span class="truncate">${three[i] ? firstName(three[i].name) : 'مرشّح'}</span>
+            <span class="truncate">${three[i] ? firstName(three[i].name) : t('مرشّح')}</span>
           </span>`)}
       </div>
       <div class="award-tiles" role="group" aria-label="اللاعبون">
@@ -254,7 +255,7 @@ function Naming({ award, players, model, me, onTodo }) {
           const on = chosen.includes(player.id)
           return html`
             <button class="award-tile" key=${player.id} aria-pressed=${on} disabled=${!on && chosen.length === 3} onClick=${() => pick(player.id)}>
-              <span class="award-tile-top"><i>${on && html`<${Icon.check} />`}</i><small>${player.position}</small></span>
+              <span class="award-tile-top"><i>${on && html`<${Icon.check} />`}</i><small>${word(player.position)}</small></span>
               <${MemberAvatar} name=${player.name} url=${player.avatarURL} size=${70} />
               <${TwoLines} as="strong">${player.name}<//>
             </button>`
@@ -271,9 +272,9 @@ function Naming({ award, players, model, me, onTodo }) {
       message=${left
         // Before he commits to them, not after: he may rather name someone who
         // is ready.
-        ? `باقي ${left}. نطلبها الآن، وينزل التصويت أول ما تكتمل أو بعد 20 دقيقة بالكثير. لا يمكن تغيير المرشحين بعد النشر.`
-        : 'سيصل تنبيه للاعبين المسجلين. يستمر التصويت ساعة، وينتهي قبلها إذا صوّت الجميع. لا يمكن تغيير المرشحين بعد النشر.'}
-      confirm=${left ? 'نشر الترشيح' : 'نشر وفتح التصويت'} onConfirm=${publish} onClose=${() => setAsking(false)} />`}
+        ? t`باقي ${left}. نطلبها الآن، وينزل التصويت أول ما تكتمل أو بعد 20 دقيقة بالكثير. لا يمكن تغيير المرشحين بعد النشر.`
+        : t('سيصل تنبيه للاعبين المسجلين. يستمر التصويت ساعة، وينتهي قبلها إذا صوّت الجميع. لا يمكن تغيير المرشحين بعد النشر.')}
+      confirm=${left ? t('نشر الترشيح') : t('نشر وفتح التصويت')} onConfirm=${publish} onClose=${() => setAsking(false)} />`}
   `
 }
 
@@ -294,7 +295,7 @@ function WaitingRoom({ award, players, me, close, onTodo }) {
             <span class="award-nominee ${state ? '' : 'is-ready'}" key=${player.id}>
               <span class="award-nominee-ring"><svg viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="41.75" /></svg><${MemberAvatar} name=${player.name} url=${player.avatarURL} size=${76} /></span>
               <strong class="truncate">${firstName(player.name)}</strong>
-              <small>${state ?? 'جاهز'}</small>
+              <small>${state ?? t('جاهز')}</small>
             </span>`
         })}
       </div>
@@ -303,7 +304,7 @@ function WaitingRoom({ award, players, me, close, onTodo }) {
         <p>أقصى انتظار، وبعدها ينزل التصويت حتى لو بقي أحد.</p>
         <small>${now < new Date(deadline).getTime()
           ? html`بعد <bdi>${countdown(deadline, now)}</bdi> ننبّهك باسم اللي ما كمّل عشان تكلّمه.`
-          : 'كلّم اللي باقي الآن عشان يلحق.'}</small>
+          : t('كلّم اللي باقي الآن عشان يلحق.')}</small>
       </div>
     </div>
     <${Foot}>
@@ -384,12 +385,12 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
     <div class="award-ground" aria-hidden="true">${players.map((each, i) => html`<${Ground} key=${each.id} url=${each.portraitURL} on=${i === front} />`)}</div>
     <${BarEdges} top="rgb(97, 97, 97)" foot="rgb(62, 62, 62)" over />
     <div class="award-body is-ballot ${chosen ? 'is-chosen' : ''}">
-      <h1 class="award-title">${open ? html`<span class="change" key=${Boolean(chosen)}>${chosen ? 'تصويتك' : 'صوت'}</span><small>لرجل المباراة</small>` : 'انتهى التصويت'}</h1>
+      <h1 class="award-title">${open ? html`<span class="change" key=${Boolean(chosen)}>${chosen ? t('تصويتك') : t('صوت')}</span><small>لرجل المباراة</small>` : t('انتهى التصويت')}</h1>
       <div class="ballot" dir="ltr" ref=${row} onScroll=${onScroll}>
         ${players.map((each, i) => html`
           <div class="ballot-card ${i === front ? 'is-front' : ''}" key=${each.id} inert=${Boolean(chosen) && i !== front} onClick=${i !== front && !chosen ? () => go(i) : undefined}>
             <div class="ballot-face"><${NomineeCard} player=${each} ask=${ask} /></div>
-            ${!open && each.votes != null && html`<b class="ballot-votes" dir="rtl">${counted(each.votes, VOTES)}</b>`}
+            ${!open && each.votes != null && html`<b class="ballot-votes" dir=${DIRECTION}>${counted(each.votes, VOTES)}</b>`}
           </div>`)}
       </div>
       <div class="award-under">
@@ -401,7 +402,7 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
                 <i style=${`width:${Math.min(1, award.votedCount / award.voterCount) * 100}%`}></i>
               </span>
               <span>صوّت ${award.votedCount} من ${award.voterCount}</span>`}
-            ${closesAt && html`<small role="timer">${closesAt > now ? html`ينتهي بعد <bdi>${countdown(closesAt, now)}</bdi>` : 'ينتهي الآن'}</small>`}`}
+            ${closesAt && html`<small role="timer">${closesAt > now ? html`ينتهي بعد <bdi>${countdown(closesAt, now)}</bdi>` : t('ينتهي الآن')}</small>`}`}
         </div>
         <div class="award-mine" aria-hidden=${!chosen}>
           <strong>${player?.name}</strong>
@@ -411,14 +412,14 @@ function Ballot({ award, players, model, ask, close, changing, onChanging }) {
     </div>
     <${Foot} steady>
       ${!open
-        ? html`<p class="award-thanks">${total ? `${counted(total, VOTES)} · شكرًا لكل من شارك` : 'لم تُسجّل أصوات هذه المرة.'}</p><button class="action action-glass" onClick=${close}>تم</button>`
+        ? html`<p class="award-thanks">${total ? t`${counted(total, VOTES)} · شكرًا لكل من شارك` : t('لم تُسجّل أصوات هذه المرة.')}</p><button class="action action-glass" onClick=${close}>تم</button>`
         : chosen
           ? html`
             <button class="action action-glass" onClick=${close}>تم</button>
             ${award.canVote && html`<button class="award-link" onClick=${() => onChanging(true)}>تغيير اختياري</button>`}`
           : html`
             <button class="action action-glass" disabled=${!award.canVote || mine || model.saving} onClick=${vote}>
-              ${model.saving ? html`<span class="spinner spinner-small"></span>` : html`<span class="change" key=${player?.id}>${mine ? 'تصويتك ✓' : `صوّت لـ ${player?.name ?? 'اللاعب'}`}</span>`}
+              ${model.saving ? html`<span class="spinner spinner-small"></span>` : html`<span class="change" key=${player?.id}>${mine ? t('تصويتك ✓') : t`صوّت لـ ${player?.name ?? t('اللاعب')}`}</span>`}
             </button>
             ${changing && html`<button class="award-link" disabled=${model.saving} onClick=${keep}>الاحتفاظ باختياري السابق</button>`}
             ${!award.canVote && html`<p class="award-note">التصويت للمسجلين في الموعد فقط</p>`}`}
@@ -470,7 +471,7 @@ function Winner({ award, winner, ask, run, held, onMoment }) {
   }, [])
   if (!made) return html`<div class="award-body is-middle"><${Spinner} /></div>`
   return html`
-    <${WinnerStage} name=${winner.name} place=${made.place} placeName=${placeOf(winner)} position=${winner.position}
+    <${WinnerStage} name=${winner.name} place=${made.place} placeName=${placeOf(winner)} position=${word(winner.position)}
       overall=${made.stats?.overall ?? null} face=${{ card: cardOf(winner, ask.sport, made.stats), portrait: made.portrait }}
       startsRevealed=${seen.current} held=${held} run=${run} onMoment=${onMoment} />
   `

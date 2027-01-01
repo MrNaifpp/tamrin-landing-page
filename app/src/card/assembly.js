@@ -1,4 +1,5 @@
-import { html, useEffect, useRef } from '../../vendor/preact.js'
+import { useEffect, useRef } from '../../vendor/preact.js'
+import { html } from '../words.js'
 import { PlayerCard, CARD, compose, surface } from './art.js'
 import { pointsOn, SOLID, smooth, levelAt, turningAt } from './points.js'
 import { FULL } from './layout.js'

@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { PlayerCard, CARD_RATIO } from './art.js'
 import { useAlbum } from './album.js'
 import { PortraitPad, PortraitSize, PAD_ASPECT } from './pad.js'
@@ -65,13 +66,13 @@ export function CardStudio({ album, card, attemptsLeft, message, onAnother }) {
             <div class="portraits" role="radiogroup" aria-label="صورك">
               ${shots.map((shot, i) => html`
                 <button type="button" key=${shot.id} class="portrait" role="radio" aria-checked=${shot.id === album.selectedId}
-                        aria-label=${`الصورة ${i + 1} من ${shots.length}`} style=${`width:${slot}px;height:${slot}px`}
+                        aria-label=${t`الصورة ${i + 1} من ${shots.length}`} style=${`width:${slot}px;height:${slot}px`}
                         onClick=${() => { if (shot.id !== album.selectedId) { click(0.5); album.select(shot.id) } }}>
                   <img src=${album.headshot(shot.id)} alt="" draggable="false" />
                 </button>`)}
               ${attemptsLeft > 0 && html`
                 <button type="button" class="portrait-new" onClick=${onAnother}
-                        aria-description=${`المحاولات المتبقية: ${attemptsLeft}`}>
+                        aria-description=${t`المحاولات المتبقية: ${attemptsLeft}`}>
                   <span style=${`width:${slot - 10}px;height:${slot - 10}px`}><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 12h14" /></svg></span>
                   صورة جديدة
                 </button>`}

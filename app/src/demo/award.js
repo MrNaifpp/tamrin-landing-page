@@ -3,6 +3,8 @@
 /// already out in a group I am only a member of, one match of my own waits for
 /// its three, and an old one has its winner.
 
+import { t } from '../words.js'
+
 const MINUTE = 60_000
 const NOMINEE_TIME = 15 * MINUTE, LAST_CALL = 5 * MINUTE, VOTE = 60 * MINUTE
 /// The minute job, sped up: long enough to see «نعلن النتيجة…».
@@ -26,7 +28,7 @@ const bonuses = {}
 /// What every award put on a player's card, as the rating calls add it.
 export const awardBonus = (userId) => bonuses[userId] ?? 0
 
-const stop = (message) => { throw Object.assign(new Error('تعذر إكمال العملية. حاول مرة أخرى.'), { cause: { message } }) }
+const stop = (message) => { throw Object.assign(new Error(t('تعذر إكمال العملية. حاول مرة أخرى.')), { cause: { message } }) }
 const iso = (time) => (time == null ? null : new Date(time).toISOString())
 
 function needs(userId, world) {
@@ -194,7 +196,7 @@ export function awardOptions(world, id, award) {
   if (!poll) return []
   const options = []
   if (award?.status === 'open') {
-    options.push(['إنهاء التصويت التجريبي', () => {
+    options.push([t('إنهاء التصويت التجريبي'), () => {
       const chosen = poll.mine ?? poll.three[0].participant_id
       poll.votes = poll.three.flatMap((row) => Array(row.participant_id === chosen ? (poll.mine ? 7 : 8) : 3).fill(row.participant_id))
       poll.closesAt = Date.now() - 1
@@ -202,13 +204,13 @@ export function awardOptions(world, id, award) {
   }
   if (!poll.closesAt) {
     options.push(
-      ['المرشحون كمّلوا بياناتهم', () => poll.three.forEach((row) => finished.add(row.user_id))],
-      ['مرّت 15 دقيقة، ووصلني التنبيه', () => { poll.namedAt = Date.now() - NOMINEE_TIME }],
-      ['مرّت 20 دقيقة، وينزل التصويت', () => { poll.namedAt = Date.now() - NOMINEE_TIME - LAST_CALL; poll.alertedAt = poll.namedAt + NOMINEE_TIME }]
+      [t('المرشحون كمّلوا بياناتهم'), () => poll.three.forEach((row) => finished.add(row.user_id))],
+      [t('مرّت 15 دقيقة، ووصلني التنبيه'), () => { poll.namedAt = Date.now() - NOMINEE_TIME }],
+      [t('مرّت 20 دقيقة، وينزل التصويت'), () => { poll.namedAt = Date.now() - NOMINEE_TIME - LAST_CALL; poll.alertedAt = poll.namedAt + NOMINEE_TIME }]
     )
   }
   if (world.isOwner(world.event(id).workspace_id)) {
-    options.push(['إعادة التجربة من البداية', () => {
+    options.push([t('إعادة التجربة من البداية'), () => {
       if (poll.boost) bonuses[poll.winner.user_id] -= poll.boost.bonus
       delete polls[id]
       finished.clear()

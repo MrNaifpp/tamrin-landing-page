@@ -1,4 +1,5 @@
-import { html, useState, useEffect } from '../../vendor/preact.js'
+import { useState, useEffect } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { arabicDay, arabicTime } from '../format.js'
 import { countdownParts } from '../registration-rules.js'
 
@@ -34,12 +35,12 @@ export function RegistrationCountdownPanel({ opensAt, onOpened }) {
     <div class="countdown enter" style="--i:4">
       <div class="countdown-title">يفتح التسجيل بعد</div>
       <div class="countdown-units" role="timer"
-           aria-label=${`يفتح التسجيل بعد ${parts.days} يوم و${parts.hours} ساعة و${parts.minutes} دقيقة`}>
-        ${unit(parts.days, 'يوم')}
+           aria-label=${t`يفتح التسجيل بعد ${parts.days} يوم و${parts.hours} ساعة و${parts.minutes} دقيقة`}>
+        ${unit(parts.days, t('يوم'))}
         ${separator}
-        ${unit(parts.hours, 'ساعة')}
+        ${unit(parts.hours, t('ساعة'))}
         ${separator}
-        ${unit(parts.minutes, 'دقيقة')}
+        ${unit(parts.minutes, t('دقيقة'))}
       </div>
       <div class="countdown-when">يوم ${arabicDay(opensAt)}، الساعة ${arabicTime(opensAt)}</div>
     </div>

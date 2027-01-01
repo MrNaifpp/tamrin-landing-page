@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { FitLine, Icon, Over, PositionTag, RowCard, Toast, useModal, useWide } from '../ui.js'
 import { reduceMotion, SETTLE } from '../motion.js'
 import { useLayer } from '../router.js'
@@ -15,8 +16,8 @@ import { ArtEdges, barsLeave } from '../chrome.js'
 // organizer's, in the app.
 
 const SIDES = [
-  { key: 'first', name: 'الفريق الأول', tint: 'rgb(232, 92, 61)' },
-  { key: 'second', name: 'الفريق الثاني', tint: 'rgb(245, 199, 64)' }
+  { key: 'first', name: t('الفريق الأول'), tint: 'rgb(232, 92, 61)' },
+  { key: 'second', name: t('الفريق الثاني'), tint: 'rgb(245, 199, 64)' }
 ]
 const otherOf = (key) => SIDES.find((side) => side.key !== key)
 
@@ -46,7 +47,7 @@ export function resolveLineup(record, roster) {
     return {
       id,
       userId: row.user_id,
-      name: row.display_name ?? row.guest_name ?? 'لاعب',
+      name: row.display_name ?? row.guest_name ?? t('لاعب'),
       avatarUrl: row.avatar_url,
       position: override ?? profile ?? 'وسط'
     }
@@ -71,7 +72,7 @@ export function LineupSection({ lineup, sport, me, isOwner, canWrite, art, talk,
     <div class="section-label enter" style="--i:4">
       التشكيلة
       ${isOwner && html`
-        <span class="lineup-state"><${lineup.isPublished ? Icon.eye : Icon.eyeSlash} />${lineup.isPublished ? 'منشورة' : 'مسودة، ما يشوفها غيرك'}</span>`}
+        <span class="lineup-state"><${lineup.isPublished ? Icon.eye : Icon.eyeSlash} />${lineup.isPublished ? t('منشورة') : t('مسودة، ما يشوفها غيرك')}</span>`}
     </div>
     <div class="lineup-stack ${wide ? 'is-wide' : ''}">
       ${SIDES.map((side) => html`
@@ -93,8 +94,8 @@ function TeamCard({ side, players, sport, expanded, compact, thoughts, onOpen, o
   const Card = onOpen ? 'button' : 'div', Head = onSwitch ? 'button' : 'span'
   return html`
     <${Card} class="team-card ${compact ? 'is-compact' : ''}" data-side=${side.key} ref=${box} onClick=${onOpen}
-             aria-label=${onOpen ? `${side.name}، ${counted(players.length, NOUNS.player)}، يفتح التشكيلة` : undefined}>
-      <${Head} class="team-card-head" onClick=${onSwitch} aria-label=${onSwitch ? `${side.name}، يبدّل إلى ${otherOf(side.key).name}` : undefined}>
+             aria-label=${onOpen ? t`${side.name}، ${counted(players.length, NOUNS.player)}، يفتح التشكيلة` : undefined}>
+      <${Head} class="team-card-head" onClick=${onSwitch} aria-label=${onSwitch ? t`${side.name}، يبدّل إلى ${otherOf(side.key).name}` : undefined}>
         <span class="team-dot" style=${`background:${side.tint}`}></span>
         <span class="team-name truncate">${side.name}</span>
         <span class="side-count">${compact ? players.length : counted(players.length, NOUNS.player)}</span>
@@ -128,7 +129,7 @@ function Pitch({ players, sport, tint, thoughts, onThought }) {
               return html`
                 <span class="pitch-player" key=${player.id}>
                   ${note && (onThought
-                    ? html`<button class="pitch-thought" onClick=${() => onThought(thought)} aria-label=${`خاطرة ${player.name}: ${thought.body}`}>${note}</button>`
+                    ? html`<button class="pitch-thought" onClick=${() => onThought(thought)} aria-label=${t`خاطرة ${player.name}: ${thought.body}`}>${note}</button>`
                     : html`<span class="pitch-thought" aria-hidden="true">${note}</span>`)}
                   <span class="pitch-dot" style=${`background:${dot}`}></span>
                   ${words.length > 1 && html`<span class="pitch-first">${words[0]}</span>`}
@@ -160,7 +161,7 @@ function balancedRows(players) {
 /// players as a list you can read name by name. Its header is the switch
 /// between the two sides; a wide window shows both at once.
 function LineupPage({ lineup, sport, art, initial, wide, from, me, isOwner, canWrite, talk, face, onPlayer, onClose }) {
-  useTitle('التشكيلة', true)
+  useTitle(t('التشكيلة'), true)
   const [side, setSide] = useState(initial)
   const [writing, setWriting] = useState(false)
   const [opened, setOpened] = useState(null)
@@ -249,7 +250,7 @@ function LineupPage({ lineup, sport, art, initial, wide, from, me, isOwner, canW
         <div class="lineup-lists" data-rest>
           ${shown.map((each) => html`
             <div key=${wide ? each.key : 'list'}>
-              <div class="section-label">${wide ? each.name : 'القائمة'}</div>
+              <div class="section-label">${wide ? each.name : t('القائمة')}</div>
               ${list(each.key)}
             </div>`)}
         </div>

@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { DIRECTION, html, isEnglish, t } from '../words.js'
 import { CARD, PlayerCard, usePortrait } from '../card/art.js'
 import { CardAssembly } from '../card/assembly.js'
 import { useWornCard } from '../card/worn.js'
@@ -52,9 +53,9 @@ function standing({ width, height }) {
 
 const PAGES = ['award', 'vote', 'card']
 const WORDS = {
-  award: ['ميزة جديدة، رجل المباراة ✨', 'بعد كل تمرين يختار الفريق نجمه، وتنقلب بطاقته خضراء.'],
-  vote: ['من صنع الفارق؟', 'المشرف يرشّح ثلاثة والفريق يصوّت. التصويت سرّي ومدته ساعة.'],
-  card: ['والبداية من بطاقتك', 'صورة منك تصير صورة استوديو، وأرقامك من تقييم زملائك.']
+  award: [t('ميزة جديدة، رجل المباراة ✨'), t('بعد كل تمرين يختار الفريق نجمه، وتنقلب بطاقته خضراء.')],
+  vote: [t('من صنع الفارق؟'), t('المشرف يرشّح ثلاثة والفريق يصوّت. التصويت سرّي ومدته ساعة.')],
+  card: [t('والبداية من بطاقتك'), t('صورة منك تصير صورة استوديو، وأرقامك من تقييم زملائك.')]
 }
 
 export const CardAnnouncement = (props) => html`<${Over}><${Pages} ...${props} /><//>`
@@ -100,7 +101,7 @@ function Pages({ session, profile, onDone }) {
   }, [step])
   useEffect(() => {
     const key = (event) => {
-      const by = { ArrowLeft: 1, ArrowRight: -1 }[event.key]
+      const ahead = isEnglish ? 1 : -1, by = { ArrowRight: ahead, ArrowLeft: -ahead }[event.key]
       if (by) { event.preventDefault(); turn(step + by) }
     }
     window.addEventListener('keydown', key)
@@ -127,21 +128,21 @@ function Pages({ session, profile, onDone }) {
       <div class="card-page flow-page">
         <header class="card-bar is-step">
           <span></span><span></span>
-          ${isLast && hasCard ? html`<span></span>` : html`<${FlowLater} key=${isLast} onClick=${finish}>${isLast ? 'بعدين' : 'تخطٍ'}<//>`}
+          ${isLast && hasCard ? html`<span></span>` : html`<${FlowLater} key=${isLast} onClick=${finish}>${isLast ? t('بعدين') : t('تخطٍ')}<//>`}
         </header>
         <div class="flow-pages" ref=${pages} onScroll=${scrolled}>
           ${PAGES.map((page, i) => html`
             <section key=${page} class="flow-main" aria-hidden=${i !== step}>
               <div class="flow-words">
                 <h1>${WORDS[page][0]}</h1>
-                <p>${page === 'card' && hasCard ? 'بطاقتك جاهزة، وأرقامها من تقييم زملائك.' : WORDS[page][1]}</p>
+                <p>${page === 'card' && hasCard ? t('بطاقتك جاهزة، وأرقامها من تقييم زملائك.') : WORDS[page][1]}</p>
               </div>
               <div class="flow-art">${i === step && art[page]()}</div>
             </section>`)}
         </div>
         <footer class="card-foot">
           <${FlowDots} step=${{ number: step + 1, count: PAGES.length }} />
-          <button class="card-action" onClick=${forward}><span class="change" key=${isLast}>${!isLast ? 'التالي' : hasCard ? 'تم' : 'سوّ بطاقتك'}</span></button>
+          <button class="card-action" onClick=${forward}><span class="change" key=${isLast}>${!isLast ? t('التالي') : hasCard ? t('تم') : t('سوّ بطاقتك')}</span></button>
           <div class="flow-under"></div>
         </footer>
       </div>
@@ -177,7 +178,7 @@ function Dealt({ player, side, delay, isVoted }) {
   return html`
     <div class="vote-card ${side ? '' : 'is-middle'}" style=${`--side:${side};--i:${delay}s`}>
       <div><${PlayerCard} card=${player.card} portrait=${portrait} rect=${portrait ? standing(portrait) : undefined} decorative /></div>
-      ${isVoted && html`<span class="vote-mark" dir="rtl"><${Icon.check} />صوتك</span>`}
+      ${isVoted && html`<span class="vote-mark" dir=${DIRECTION}><${Icon.check} />صوتك</span>`}
     </div>
   `
 }

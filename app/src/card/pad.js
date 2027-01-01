@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef } from '../../vendor/preact.js'
+import { html, isEnglish, t } from '../words.js'
 import { COLUMNS, ROWS, ZOOMS } from './layout.js'
 import { Spring, runner, springOf } from '../spring.js'
 import { reduceMotion } from '../motion.js'
@@ -220,11 +221,11 @@ export function PortraitPad({ framing, rest, grown, onFrame, onTracking }) {
 }
 
 function spoken({ column, row }) {
-  if (!column && !row) return 'في الموضع الأصلي'
+  if (!column && !row) return t('في الموضع الأصلي')
   return [
-    column && `${column > 0 ? 'يمين' : 'يسار'} ${Math.abs(column)}`,
-    row && `${row < 0 ? 'أعلى' : 'أسفل'} ${Math.abs(row)}`
-  ].filter(Boolean).join('، ')
+    column && `${column > 0 ? t('يمين') : t('يسار')} ${Math.abs(column)}`,
+    row && `${row < 0 ? t('أعلى') : t('أسفل')} ${Math.abs(row)}`
+  ].filter(Boolean).join(t('، '))
 }
 
 /// How large the player stands on the card: a press for one click, or a finger
@@ -233,7 +234,7 @@ function spoken({ column, row }) {
 ///
 /// The chosen mark and the rise beside it are both read from one moving place,
 /// so the mark stays in the middle of its rise on the way there too.
-export function PortraitSize({ zoom, width, onZoom, label = 'حجم اللاعب', percent = (at) => 1.07 ** at * 100 }) {
+export function PortraitSize({ zoom, width, onZoom, label = t('حجم اللاعب'), percent = (at) => 1.07 ** at * 100 }) {
   const marks = useRef(null)
   const place = useRef(null)
   const again = useRef(0)
@@ -286,11 +287,12 @@ export function PortraitSize({ zoom, width, onZoom, label = 'حجم اللاعب
     if (event.type === 'pointerdown') { try { event.currentTarget.setPointerCapture(event.pointerId) } catch {} }
     else if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return
     const box = event.currentTarget.getBoundingClientRect()
-    // The marks start on the right.
-    set(ZOOMS - Math.floor(((event.clientX - box.left) / box.width) * (ZOOMS * 2 + 1)))
+    // The marks start on the side he reads from.
+    const at = Math.floor(((event.clientX - box.left) / box.width) * (ZOOMS * 2 + 1)) - ZOOMS
+    set(isEnglish ? at : -at)
   }
   const key = (event) => {
-    const by = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[event.key]
+    const ahead = isEnglish ? 1 : -1, by = { ArrowUp: 1, ArrowDown: -1, ArrowRight: ahead, ArrowLeft: -ahead }[event.key]
     if (by) set(zoom + by)
     else if (event.key === 'Home') set(0)
     else return

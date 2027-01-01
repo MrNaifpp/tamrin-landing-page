@@ -1,4 +1,5 @@
-import { html, useEffect, useRef, useState } from '../vendor/preact.js'
+import { useEffect, useRef, useState } from '../vendor/preact.js'
+import { html, t } from './words.js'
 import { Icon, Sheet, Spinner } from './ui.js'
 import { useDismissible } from './motion.js'
 import { click } from './haptics.js'
@@ -91,7 +92,7 @@ export function ReactionButton({ mine, ready, open, onOpen, onPick, onBrowse, di
 
   return html`
     <span class="reaction">
-      <button ref=${button} class="reaction-button ${mine ? 'has-mine' : ''}" disabled=${disabled} aria-label=${mine ? `تفاعلك ${mine}` : 'تفاعل بإيموجي'} aria-expanded=${open}
+      <button ref=${button} class="reaction-button ${mine ? 'has-mine' : ''}" disabled=${disabled} aria-label=${mine ? t`تفاعلك ${mine}` : t('تفاعل بإيموجي')} aria-expanded=${open}
               onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onClick=${onClick} onKeyDown=${() => { byFinger.current = false }} onContextMenu=${(event) => event.preventDefault()}>
         <span class="change" key=${mine ?? 'none'}>${mine ?? html`<${Icon.smile} />`}</span>
       </button>
@@ -146,7 +147,7 @@ export function EmojiSheet({ title, offered, selected, onPick, onClose }) {
   }
 
   return html`
-    <${Sheet} title=${title} subtitle=${selected ? `لحذف تفاعلك اضغط ${selected} مرة ثانية` : null} closing=${closing} onClose=${onClose} class="emoji-sheet" tall>
+    <${Sheet} title=${title} subtitle=${selected ? t`لحذف تفاعلك اضغط ${selected} مرة ثانية` : null} closing=${closing} onClose=${onClose} class="emoji-sheet" tall>
       <div class="emoji-list" ref=${list} onScroll=${look} onClick=${pick}>
         ${!groups ? html`<${Spinner} />` : groups.map((group) => html`
           <section key=${group.key} data-key=${group.key} style=${`--count:${group.emoji.length}`}>

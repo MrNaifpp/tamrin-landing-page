@@ -1,4 +1,5 @@
-import { html, useCallback, useEffect, useState } from '../../vendor/preact.js'
+import { useCallback, useEffect, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { answerJoinRequest, getJoinRequests } from '../api.js'
 import { noteGroup } from '../feed.js'
 import { Icon, MemberAvatar } from '../ui.js'
@@ -46,13 +47,13 @@ export function JoinRequests({ workspaceId, onAdmitted }) {
       <div class="team-section-head"><h2>طلبات الانضمام <span class="count-tag">${waiting.length}</span></h2></div>
       <div class="row-stack">
         ${waiting.map((request) => {
-          const name = request.display_name ?? 'عضو'
+          const name = request.display_name ?? t('عضو')
           return html`
             <div class="row-card" key=${request.id}>
               <${MemberAvatar} name=${name} url=${request.avatar_url} />
               <span class="grow"><span class="title truncate">${name}</span></span>
-              <button class="decide is-no" onClick=${() => answer(request, false)} aria-label=${`رفض طلب ${name}`} title="رفض"><${Icon.close} /></button>
-              <button class="decide is-yes" onClick=${() => answer(request, true)} aria-label=${`قبول طلب ${name}`} title="قبول"><${Icon.check} /></button>
+              <button class="decide is-no" onClick=${() => answer(request, false)} aria-label=${t`رفض طلب ${name}`} title="رفض"><${Icon.close} /></button>
+              <button class="decide is-yes" onClick=${() => answer(request, true)} aria-label=${t`قبول طلب ${name}`} title="قبول"><${Icon.check} /></button>
             </div>`
         })}
       </div>

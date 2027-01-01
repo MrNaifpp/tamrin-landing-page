@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { Icon, keyboardOver, MemberAvatar, Sheet } from '../ui.js'
 import { counted, firstName } from '../format.js'
 import { CHEERS, NOTE_MAX, OFFERED } from '../award.js'
@@ -11,7 +12,7 @@ import { useSpoken } from '../title.js'
 /// writing again changes what was written, and the same emoji again takes it
 /// back.
 
-const CHEER = { singular: 'تهنئة', dual: 'تهنئتين', plural: 'تهاني' }
+const CHEER = { singular: 'تهنئة', dual: 'تهنئتين', plural: 'تهاني', one: 'تهنئة واحدة', english: ['congratulation', 'congratulations'] }
 /// What was typed and not sent waits here if he leaves it.
 const drafts = new Map()
 
@@ -53,8 +54,8 @@ export function Cheers({ model, me, onCover }) {
   const keyboard = useKeyboard(writing, field)
   const draft = text.trim().replace(/\s+/g, ' ')
   const left = NOTE_MAX - [...text].length
-  useSpoken(sent ? `وصلت تهنئتك: ${sent}` : 'حُذفت تهنئتك')
-  useSpoken(award.myCheer?.emoji ? `تفاعلك ${award.myCheer.emoji}` : 'أُلغي تفاعلك')
+  useSpoken(sent ? t`وصلت تهنئتك: ${sent}` : t('حُذفت تهنئتك'))
+  useSpoken(award.myCheer?.emoji ? t`تفاعلك ${award.myCheer.emoji}` : t('أُلغي تفاعلك'))
 
   const write = (next) => { setText(next); drafts.set(award.eventId, next) }
   useEffect(() => { onCover(writing || sheet != null) }, [writing, sheet])
@@ -105,7 +106,7 @@ export function Cheers({ model, me, onCover }) {
       ${model.error
         ? html`<p class="cheer-failure" role="alert">${model.error}</p>`
         : cheers.length > 0 && html`
-          <button class="cheer-sum ${away ? 'is-away' : ''}" inert=${away} onClick=${() => setSheet('all')} aria-label=${`${counted(cheers.length, CHEER)}، يعرض كل التهاني`}>
+          <button class="cheer-sum ${away ? 'is-away' : ''}" inert=${away} onClick=${() => setSheet('all')} aria-label=${t`${counted(cheers.length, CHEER)}، يعرض كل التهاني`}>
             <span class="cheer-faces">${cheers.slice(0, 3).map((each) => html`<${MemberAvatar} key=${each.userId} name=${each.name} url=${each.avatarURL} size=${26} />`)}</span>
             <span class="cheer-lines">
               ${noted && html`<span class="truncate"><span class="cheer-who">${firstName(noted.name)}: </span><b dir="auto">${noted.note}</b></span>`}
@@ -117,14 +118,14 @@ export function Cheers({ model, me, onCover }) {
         <div class="cheer-write">
           <label class="cheer-field">
             <textarea ref=${field} rows="1" value=${text} disabled=${sending} dir=${text ? 'auto' : undefined} enterkeyhint="send" aria-label="تهنئتك"
-                      placeholder=${sent ? 'عدّل تهنئتك…' : 'بارك له…'}
+                      placeholder=${sent ? t('عدّل تهنئتك…') : t('بارك له…')}
                       onInput=${(event) => write([...event.target.value.replace(/\n/g, ' ')].slice(0, NOTE_MAX).join(''))}
                       onKeyDown=${(event) => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); send() } }}
                       onFocus=${onFocus} onBlur=${onBlur}></textarea>
             ${writing && left <= 15 && html`<small>${left}</small>`}
             ${action === 'wait' && html`<span class="spinner spinner-small"></span>`}
             ${(action === 'send' || action === 'delete') && html`
-              <button class="cheer-send ${action === 'delete' ? 'is-delete' : ''}" key=${action} aria-label=${action === 'delete' ? 'حذف تهنئتي' : 'إرسال التهنئة'}
+              <button class="cheer-send ${action === 'delete' ? 'is-delete' : ''}" key=${action} aria-label=${action === 'delete' ? t('حذف تهنئتي') : t('إرسال التهنئة')}
                       onPointerDown=${(event) => event.preventDefault()} onClick=${press}><${action === 'delete' ? Icon.trash : Icon.arrowUp} /></button>`}
           </label>
           <${ReactionButton} mine=${award.myCheer?.emoji ?? null} ready=${CHEERS} open=${picking} disabled=${model.saving}
@@ -141,7 +142,7 @@ export function Cheers({ model, me, onCover }) {
 /// large line and the name the small one.
 function CheersSheet({ cheers, me, canCheer, onRemove, onClose }) {
   return html`
-    <${Sheet} title="التهاني" subtitle=${`${cheers.length} من الفريق`} onClose=${onClose} class="cheers-sheet">
+    <${Sheet} title="التهاني" subtitle=${t`${cheers.length} من الفريق`} onClose=${onClose} class="cheers-sheet">
       <div class="cheer-list">
         ${cheers.map((each) => html`
           <div class="cheer-row" key=${each.userId}>

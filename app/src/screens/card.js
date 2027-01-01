@@ -1,4 +1,5 @@
-import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useRef, useState } from '../../vendor/preact.js'
+import { DIRECTION, html, t } from '../words.js'
 import { createCardPayment, verifyCardPayment } from '../api.js'
 import { DEMO } from '../fixture.js'
 import { Sheet, Icon } from '../ui.js'
@@ -24,9 +25,9 @@ const PENDING_KEY = 'tamrin.card-payment'
 /// What verify-payment's answer means to the person paying.
 export function verifyMessage(answer) {
   if (answer?.status === 'paid') return null
-  if (answer?.status === 'processing') return 'تأخر التحقق من الدفع. سيتأكد مقعدك تلقائيًا عند وصول التأكيد.'
-  if (answer?.reason === 'amount' || answer?.reason === 'recipient') return 'تعذر التحقق من الدفع. لم يُخصم أي مبلغ.'
-  return 'لم تنجح عملية الدفع.'
+  if (answer?.status === 'processing') return t('تأخر التحقق من الدفع. سيتأكد مقعدك تلقائيًا عند وصول التأكيد.')
+  if (answer?.reason === 'amount' || answer?.reason === 'recipient') return t('تعذر التحقق من الدفع. لم يُخصم أي مبلغ.')
+  return t('لم تنجح عملية الدفع.')
 }
 
 /// verifyUntilSettled: Moyasar can still say `initiated` for a moment after
@@ -107,7 +108,7 @@ export function CardPaymentSheet({ event, quote: first, onChanged, onClose, onPa
       if (used.current) {
         now = await createCardPayment(event.id)
         if (['already_paid', 'nothing_due'].includes(now?.status)) { paid(); return }
-        if (now?.status !== 'ready') throw new Error(now?.status === 'event_closed' ? 'أُغلق التسجيل لهذا الموعد.' : 'الدفع بالبطاقة غير متاح لهذه المجموعة بعد.')
+        if (now?.status !== 'ready') throw new Error(now?.status === 'event_closed' ? t('أُغلق التسجيل لهذا الموعد.') : t('الدفع بالبطاقة غير متاح لهذه المجموعة بعد.'))
         setQuote(now)
       }
       used.current = true
@@ -127,7 +128,7 @@ export function CardPaymentSheet({ event, quote: first, onChanged, onClose, onPa
       }
       if (moyasar?.status === 'failed') {
         setState('failed')
-        setError(moyasar?.source?.message ? 'لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.' : 'لم تنجح عملية الدفع.')
+        setError(moyasar?.source?.message ? t('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.') : t('لم تنجح عملية الدفع.'))
         return
       }
 
@@ -139,7 +140,7 @@ export function CardPaymentSheet({ event, quote: first, onChanged, onClose, onPa
       setError(message)
     } catch (failure) {
       setState('failed')
-      setError(failure.message || 'لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.')
+      setError(failure.message || t('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.'))
     }
   }
 
@@ -151,7 +152,7 @@ export function CardPaymentSheet({ event, quote: first, onChanged, onClose, onPa
            onInput=${(event) => { onInput(event.target.value); setError(null) }} ...${more} />`
 
   return html`
-    <${Sheet} title="" label=${state === 'paid' ? 'دُفعت القطة وتأكد مقعدك' : busy ? 'نتحقق من الدفع…' : state === 'late' ? 'تأخر التحقق من الدفع' : 'الدفع بالبطاقة'} busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
+    <${Sheet} title="" label=${state === 'paid' ? t('دُفعت القطة وتأكد مقعدك') : busy ? t('نتحقق من الدفع…') : state === 'late' ? t('تأخر التحقق من الدفع') : t('الدفع بالبطاقة')} busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
       ${state === 'paid'
         ? html`<div class="pay-checks change" key="paid"><span class="pay-seal is-paid"><${Icon.check} /></span>دُفعت القطة وتأكد مقعدك</div>`
         : state === 'late'
@@ -171,16 +172,16 @@ export function CardPaymentSheet({ event, quote: first, onChanged, onClose, onPa
                 <strong class="pay-amount">${cleanAmount(amount)} ر.س</strong>
                 ${quote.seat_count > 1 && html`<small>لعدد ${counted(quote.seat_count, NOUNS.player)}</small>`}
                 <div class="pay-card">
-                  ${field('الاسم على البطاقة', name, setName, { autocomplete: 'cc-name', dir: name ? 'auto' : 'rtl' })}
-                  ${field('رقم البطاقة', number, (text) => setNumber(groupDigits(text)), { autocomplete: 'cc-number', inputmode: 'numeric', dir: number ? 'ltr' : 'rtl' })}
+                  ${field(t('الاسم على البطاقة'), name, setName, { autocomplete: 'cc-name', dir: name ? 'auto' : DIRECTION })}
+                  ${field(t('رقم البطاقة'), number, (text) => setNumber(groupDigits(text)), { autocomplete: 'cc-number', inputmode: 'numeric', dir: number ? 'ltr' : DIRECTION })}
                   <div class="pay-pair">
-                    ${field('MM / YY', expiry, (text) => setExpiry(formatExpiry(text)), { autocomplete: 'cc-exp', inputmode: 'numeric', 'aria-label': 'تاريخ الانتهاء' })}
-                    ${field('CVC', cvc, (text) => setCvc(asciiDigits(text).slice(0, 4)), { autocomplete: 'cc-csc', inputmode: 'numeric', 'aria-label': 'رمز الأمان' })}
+                    ${field('MM / YY', expiry, (text) => setExpiry(formatExpiry(text)), { autocomplete: 'cc-exp', inputmode: 'numeric', 'aria-label': t('تاريخ الانتهاء') })}
+                    ${field('CVC', cvc, (text) => setCvc(asciiDigits(text).slice(0, 4)), { autocomplete: 'cc-csc', inputmode: 'numeric', 'aria-label': t('رمز الأمان') })}
                   </div>
                   <small>مدى · Visa · Mastercard</small>
                 </div>
                 <${SheetTrouble}>${error}<//>
-                <button class="action action-money" type="submit" disabled=${!valid}>${state === 'failed' ? 'حاول مرة أخرى' : `ادفع ${cleanAmount(amount)} ر.س`}</button>
+                <button class="action action-money" type="submit" disabled=${!valid}>${state === 'failed' ? t('حاول مرة أخرى') : t`ادفع ${cleanAmount(amount)} ر.س`}</button>
               </form>`}
     <//>
   `
@@ -220,10 +221,10 @@ async function authorize({ quote, eventId, card }) {
       body: JSON.stringify(body)
     })
   } catch {
-    throw new Error('تعذر الاتصال بالخادم. حاول مرة أخرى.')
+    throw new Error(t('تعذر الاتصال بالخادم. حاول مرة أخرى.'))
   }
   const payload = await response.json().catch(() => null)
-  if (!response.ok) throw new Error('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.')
+  if (!response.ok) throw new Error(t('لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.'))
   return payload
 }
 

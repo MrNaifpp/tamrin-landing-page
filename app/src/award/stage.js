@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { CARD } from '../card/art.js'
 import { Icon, ON_ITS_SIDE, Spinner } from '../ui.js'
 import { reduceMotion } from '../motion.js'
@@ -468,7 +469,7 @@ export function WinnerStage({ name, place, placeName, position, overall, face, s
     <div class="walkout" ref=${page}>
       <div class="walkout-scene" ref=${box} dir="ltr" aria-hidden="true"></div>
       ${!ready && html`<div class="walkout-wait"><${Spinner} /></div>`}
-      <p class="walkout-credit ${credit ? 'is-in' : ''}" aria-label=${`رجل المباراة: ${name}${placeName ? `، من ${placeName}` : ''}`}>
+      <p class="walkout-credit ${credit ? 'is-in' : ''}" aria-label=${t`رجل المباراة: ${name}${placeName ? t`، من ${placeName}` : ''}`}>
         <b>رجل المباراة</b>
         ${placeName && html`<span><${Icon.pin} />${placeName}</span>`}
       </p>

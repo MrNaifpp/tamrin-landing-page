@@ -1,4 +1,5 @@
-import { html, useEffect, useRef, useState } from '../vendor/preact.js'
+import { useEffect, useRef, useState } from '../vendor/preact.js'
+import { html } from './words.js'
 import { Over, readArt } from './ui.js'
 
 /// The browser's own bars — Safari's status bar and toolbar, Android Chrome's

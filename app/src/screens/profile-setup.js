@@ -1,4 +1,5 @@
-import { html, useState } from '../../vendor/preact.js'
+import { useState } from '../../vendor/preact.js'
+import { html, t, word } from '../words.js'
 import { updateProfile } from '../api.js'
 import { POSITIONS, Toast } from '../ui.js'
 import { useBarColor } from '../chrome.js'
@@ -20,7 +21,7 @@ export function ProfileSetupScreen({ session, onSaved }) {
   const [error, setError] = useState(null)
   const [toast, setToast] = useState(null)
   const trimmed = name.trim()
-  useTitle('كمّل ملفك الشخصي')
+  useTitle(t('كمّل ملفك الشخصي'))
 
   async function submit(event) {
     event.preventDefault()
@@ -47,7 +48,7 @@ export function ProfileSetupScreen({ session, onSaved }) {
           <p>هذا اللي يشوفه أصحابك في قائمة التمرين.</p>
           <${AvatarPicker} name=${trimmed} photo=${photo} size=${112}
                            onPhoto=${(next) => setPhoto(next.jpeg ? next : { kind: 'none', url: null })}
-                           onUnreadable=${() => setToast('تعذّر فتح الصورة. جرّب صورة ثانية.')} />
+                           onUnreadable=${() => setToast(t('تعذّر فتح الصورة. جرّب صورة ثانية.'))} />
           <div>
             <label class="field-label" for="name">اسـم الكريـم</label>
             <input id="name" class="text-field" value=${name} placeholder="الاسم" autocomplete="name" maxlength="60" enterkeyhint="done"
@@ -57,11 +58,11 @@ export function ProfileSetupScreen({ session, onSaved }) {
             <span class="field-label" id="setup-position">مركزك في الملعب</span>
             <div class="position-grid" role="group" aria-labelledby="setup-position">
               ${POSITIONS.map((each) => html`
-                <button type="button" class="chip" key=${each} aria-pressed=${position === each} onClick=${() => { click(); setPosition(each) }}>${each}</button>`)}
+                <button type="button" class="chip" key=${each} aria-pressed=${position === each} onClick=${() => { click(); setPosition(each) }}>${word(each)}</button>`)}
             </div>
           </div>
           ${error && html`<div class="notice notice-error" role="alert">${error}</div>`}
-          <button class="solid-button" disabled=${!trimmed || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'التالي'}</button>
+          <button class="solid-button" disabled=${!trimmed || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : t('التالي')}</button>
         </form>
       </div>
       ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}

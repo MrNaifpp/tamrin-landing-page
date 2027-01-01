@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useRef } from '../vendor/preact.js'
+import { useLayoutEffect, useRef } from '../vendor/preact.js'
+import { html, t } from './words.js'
 import { bandColor, bandLabel, bandRank } from './sports.js'
 import { useDark } from './ui.js'
 import { reduceMotion } from './motion.js'
@@ -227,7 +228,7 @@ export function RatingRuler({ value, onChange, label, tall = false }) {
 
   return html`
     <div class="ruler" ref=${box} dir="ltr" style=${`height:${size.height}px`} tabindex="0" role="slider" aria-label=${label}
-         aria-valuemin="0" aria-valuemax="100" aria-valuenow=${value} aria-valuetext=${`${value}، ${bandLabel(value)}`}
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow=${value} aria-valuetext=${t`${value}، ${bandLabel(value)}`}
          onPointerDown=${(event) => { if (event.button > 0) return; event.currentTarget.setPointerCapture(event.pointerId); scale.current.press(...at(event)) }}
          onPointerMove=${(event) => scale.current.drag(...at(event))}
          onPointerUp=${(event) => scale.current.letGo(...at(event), box.current.getBoundingClientRect().left)}

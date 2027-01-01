@@ -1,4 +1,5 @@
-import { html, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { requestOtp, verifyOtp } from '../api.js'
 import { asciiDigits } from '../format.js'
 import { APP_STORE_URL } from '../config.js'
@@ -7,7 +8,7 @@ import { useLayer } from '../router.js'
 import { withTransition } from '../motion.js'
 import { isInstalled } from '../install.js'
 import { say, useTitle } from '../title.js'
-import { holdKeyboard, Icon, useClock, useWide } from '../ui.js'
+import { holdKeyboard, Icon, OtherLanguage, useClock, useWide } from '../ui.js'
 
 /// A code that is on its way, `{ email, at }`. He leaves for his mail to read
 /// it, and a phone may let go of the page meanwhile: it opens again where he
@@ -40,9 +41,9 @@ export function LoginScreen({ route, onLeave }) {
   const [email, setEmail] = useState(sent?.email ?? '')
   const send = (next) => { keepCode(next); setSent(next) }
   const at = wide && step === 'welcome' ? 'email' : step
-  useTitle(at === 'code' ? 'رمز التفعيل' : 'تسجيل الدخول')
+  useTitle(at === 'code' ? t('رمز التفعيل') : t('تسجيل الدخول'))
   const go = (to, direction) => withTransition(direction, () => setStep(to))
-  const bound = { event: 'سجّل دخولك، ونفتح لك الموعد اللي وصلك رابطه.', join: 'سجّل دخولك، ونكمّل انضمامك بعدها.' }[route.name]
+  const bound = { event: t('سجّل دخولك، ونفتح لك الموعد اللي وصلك رابطه.'), join: t('سجّل دخولك، ونكمّل انضمامك بعدها.') }[route.name]
 
   const hero = html`
     <div class="auth-hero">
@@ -67,12 +68,13 @@ export function LoginScreen({ route, onLeave }) {
   return html`
     <div class="app is-wide">
       <div class="auth ${wide ? 'is-beside' : ''}" role="main">
+        ${at !== 'code' && html`<${OtherLanguage} />`}
         ${at === 'welcome' ? html`
           ${onLeave && html`<${Layer} close=${onLeave} />`}
           <${BarEdges} top="rgb(218, 240, 226)" />
           ${hero}
           <div class="auth-foot">
-            <p>${bound ?? 'أنشئ وسجِّل في التمارين بطريقة رائعة، وادفع أو اجمع القطة بسهولة.'}</p>
+            <p>${bound ?? t('أنشئ وسجِّل في التمارين بطريقة رائعة، وادفع أو اجمع القطة بسهولة.')}</p>
             <button class="auth-button" onClick=${() => { holdKeyboard('email'); go('email', 'forward') }}>سجل بالبريد الالكتروني</button>
             ${viaApp}
           </div>`
@@ -120,12 +122,12 @@ function EmailStep({ email, onEmail, bound, below, onBack, onSent }) {
       ${onBack && html`<${Layer} close=${onBack} /><button type="button" class="auth-back" onClick=${onBack} aria-label="رجوع"><${Icon.back} /></button>`}
       <div class="auth-person"><${Icon.person} /></div>
       <h1>سجـل بالبريـد الالكتروني</h1>
-      <p>${bound ?? 'سجـل أو أنشئ حسابك بالبريـد الالكتروني'}</p>
+      <p>${bound ?? t('سجـل أو أنشئ حسابك بالبريـد الالكتروني')}</p>
       <input class="auth-field" ref=${field} type="email" dir="ltr" name="email" inputmode="email" autocomplete="email" autocapitalize="none"
              spellcheck="false" enterkeyhint="send" aria-label="البريد الإلكتروني" placeholder="example@example.com" value=${email}
              onInput=${(event) => { setError(null); onEmail(event.target.value) }} />
       ${error && html`<div class="auth-error" role="alert">${error}</div>`}
-      <button class="auth-button" disabled=${!isValid || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نرسل الرمز…"></span>` : 'التالي'}</button>
+      <button class="auth-button" disabled=${!isValid || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نرسل الرمز…"></span>` : t('التالي')}</button>
       ${below}
     </form>
   `
@@ -175,7 +177,7 @@ function CodeStep({ sent: { email, at }, onSent, onBack }) {
       await requestOtp(email)
       if (!live.current) return
       setResent(true)
-      say('أرسلنا رمزًا جديدًا')
+      say(t('أرسلنا رمزًا جديدًا'))
     } catch (failure) {
       if (!live.current) return
       // The one he has is as good as it was. Sent too soon, the server says
@@ -194,13 +196,13 @@ function CodeStep({ sent: { email, at }, onSent, onBack }) {
       <p>أرسلنا لك رمز تفعيل على بريدك</p>
       <p class="auth-address" dir="ltr">${email}</p>
       <div class="otp ${busy ? 'is-busy' : ''} ${error ? 'is-wrong' : ''}" dir="ltr">
-        <input ref=${field} inputmode="numeric" autocomplete="one-time-code" name="code" aria-label=${`رمز التفعيل، ${DIGITS} أرقام`}
+        <input ref=${field} inputmode="numeric" autocomplete="one-time-code" name="code" aria-label=${t`رمز التفعيل، ${DIGITS} أرقام`}
                value=${code} readonly=${busy} onInput=${(event) => { type(event.target.value); event.target.value = asciiDigits(event.target.value).replace(/\D/g, '').slice(0, DIGITS) }} />
         ${Array.from({ length: DIGITS }, (_, slot) => html`
           <span key=${slot} class="otp-slot ${slot === code.length ? 'is-next' : ''}" aria-hidden="true">${code[slot] ?? html`<i></i>`}</span>`)}
       </div>
       <div class="auth-error" role="alert">${error}</div>
-      <button class="auth-button" disabled=${code.length < DIGITS || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نتحقق…"></span>` : 'التالي'}</button>
+      <button class="auth-button" disabled=${code.length < DIGITS || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نتحقق…"></span>` : t('التالي')}</button>
       <div class="auth-again">
         ${resent && html`<span>أرسلنا رمزًا جديدًا.</span>`}
         ${left > 0

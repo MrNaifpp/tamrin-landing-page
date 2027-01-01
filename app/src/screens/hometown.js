@@ -1,4 +1,5 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
+import { html, t } from '../words.js'
 import { findPlaces, searchMap, warmPlaces } from '../places.js'
 import { Icon, Sheet } from '../ui.js'
 import { useDismissible } from '../motion.js'
@@ -82,7 +83,7 @@ export function HometownSheet({ place, onPick, onRemove, onClose }) {
             ${canAsk && html`
               <li key="ask" id=${`place-${shown.length}`} role="option" aria-selected=${at === shown.length}
                   class="places-ask ${at === shown.length ? 'is-at' : ''}" onPointerMove=${() => setAt(shown.length)} onClick=${ask}>
-                <${Icon.search} /><strong>${rows.length ? `مو موجود؟ ابحث عن «${typed}» في الخريطة` : `ابحث عن «${typed}» في الخريطة`}</strong>
+                <${Icon.search} /><strong>${rows.length ? t`مو موجود؟ ابحث عن «${typed}» في الخريطة` : t`ابحث عن «${typed}» في الخريطة`}</strong>
               </li>`}
           </ul>`}
 

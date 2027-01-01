@@ -1,3 +1,4 @@
+import { t } from './words.js'
 /// Football and volleyball: their positions, the six things a player is rated
 /// on in each, and how six numbers become one. PlayerRating.swift, kept to the
 /// letter, because the server computes the same Overall and the two must agree.
@@ -5,34 +6,34 @@
 export const RATING_SPORTS = {
   soccer: {
     key: 'soccer',
-    title: 'كرة القدم',
-    positionPrompt: 'مركزك في الملعب',
+    title: t('كرة القدم'),
+    positionPrompt: t('مركزك في الملعب'),
     positions: ['حارس', 'دفاع', 'وسط', 'هجوم'],
     fallback: 'دفاع',
     attributes: [
-      { key: 'pace', title: 'السرعة', card: 'السرعــة', prompt: 'كم ينطلق ويسبق اللي حوله؟' },
-      { key: 'passing', title: 'التمرير', card: 'التمريــر', prompt: 'كم تمريراته توصل وتفتح اللعب؟' },
-      { key: 'shooting', title: 'التسديد', card: 'التسديــد', prompt: 'كم تسديداته تصير أهداف؟' },
-      { key: 'stamina', title: 'اللياقة', card: 'اللياقــة', prompt: 'كم يكمّل التمرين بنفس المستوى؟' },
-      { key: 'defending', title: 'الدفاع', card: 'الدفــاع', prompt: 'كم يقطع الكرة ويغلق الفراغات؟' },
-      { key: 'awareness', title: 'الوعي الكروي', card: 'وعي كروي', prompt: 'كم يقرأ اللعب ويختار القرار الصح؟' }
+      { key: 'pace', title: t('السرعة'), card: t('السرعــة'), prompt: t('كم ينطلق ويسبق اللي حوله؟') },
+      { key: 'passing', title: t('التمرير'), card: t('التمريــر'), prompt: t('كم تمريراته توصل وتفتح اللعب؟') },
+      { key: 'shooting', title: t('التسديد'), card: t('التسديــد'), prompt: t('كم تسديداته تصير أهداف؟') },
+      { key: 'stamina', title: t('اللياقة'), card: t('اللياقــة'), prompt: t('كم يكمّل التمرين بنفس المستوى؟') },
+      { key: 'defending', title: t('الدفاع'), card: t('الدفــاع'), prompt: t('كم يقطع الكرة ويغلق الفراغات؟') },
+      { key: 'awareness', title: t('الوعي الكروي'), card: t('وعي كروي'), prompt: t('كم يقرأ اللعب ويختار القرار الصح؟') }
     ],
     /// Three columns of two, left to right, as the card letters them.
     columns: [['shooting', 'awareness'], ['passing', 'defending'], ['pace', 'stamina']]
   },
   volleyball: {
     key: 'volleyball',
-    title: 'الكرة الطائرة',
-    positionPrompt: 'مركزك في الطائرة',
+    title: t('الكرة الطائرة'),
+    positionPrompt: t('مركزك في الطائرة'),
     positions: ['معدّ', 'مستقبل', 'ضارب يسار', 'ضارب يمين', 'صادّ', 'ليبرو'],
     fallback: 'ضارب يسار',
     attributes: [
-      { key: 'receiving', title: 'الاستقبال', card: 'الاستقبال', prompt: 'كم يستقبل الإرسال والضربات ويرفعها نظيفة؟' },
-      { key: 'setting', title: 'الإعداد', card: 'الإعــداد', prompt: 'كم إعداده يوصل للضارب في المكان الصح؟' },
-      { key: 'attacking', title: 'الهجوم', card: 'الهجــوم', prompt: 'كم ضرباته تنهي النقطة؟' },
-      { key: 'blocking', title: 'الصد', card: 'الصــد', prompt: 'كم يقفل الشبكة ويرد الضربات؟' },
-      { key: 'serving', title: 'الإرسال', card: 'الإرســال', prompt: 'كم إرساله يدخل ويصعّب الاستقبال؟' },
-      { key: 'awareness', title: 'الوعي', card: 'الوعــي', prompt: 'كم يقرأ الملعب ويختار القرار الصح؟' }
+      { key: 'receiving', title: t('الاستقبال'), card: t('الاستقبال'), prompt: t('كم يستقبل الإرسال والضربات ويرفعها نظيفة؟') },
+      { key: 'setting', title: t('الإعداد'), card: t('الإعــداد'), prompt: t('كم إعداده يوصل للضارب في المكان الصح؟') },
+      { key: 'attacking', title: t('الهجوم'), card: t('الهجــوم'), prompt: t('كم ضرباته تنهي النقطة؟') },
+      { key: 'blocking', title: t('الصد'), card: t('الصــد'), prompt: t('كم يقفل الشبكة ويرد الضربات؟') },
+      { key: 'serving', title: t('الإرسال'), card: t('الإرســال'), prompt: t('كم إرساله يدخل ويصعّب الاستقبال؟') },
+      { key: 'awareness', title: t('الوعي'), card: t('الوعــي'), prompt: t('كم يقرأ الملعب ويختار القرار الصح؟') }
     ],
     columns: [['attacking', 'awareness'], ['setting', 'blocking'], ['receiving', 'serving']]
   }
@@ -85,12 +86,12 @@ export function overallFor(scores, position, sport = sportOfPosition(position) ?
 /// RatingBand: the word a number falls under, and its colour on light and on
 /// dark. One scale from red to a very deep green.
 const BANDS = [
-  { from: 0, label: 'سيء جدًا', light: 0xc23b34, dark: 0xee6a61 },
-  { from: 50, label: 'سيء', light: 0xd2672f, dark: 0xee8e57 },
-  { from: 65, label: 'مقبول', light: 0xc4922a, dark: 0xe2b652 },
-  { from: 75, label: 'ممتاز', light: 0x5f9446, dark: 0x8cbb74 },
-  { from: 85, label: 'ممتاز جدًا', light: 0x2f7a3c, dark: 0x62b06c },
-  { from: 95, label: 'خارق', light: 0x14502f, dark: 0x2f9262 }
+  { from: 0, label: t('سيء جدًا'), light: 0xc23b34, dark: 0xee6a61 },
+  { from: 50, label: t('سيء'), light: 0xd2672f, dark: 0xee8e57 },
+  { from: 65, label: t('مقبول'), light: 0xc4922a, dark: 0xe2b652 },
+  { from: 75, label: t('ممتاز'), light: 0x5f9446, dark: 0x8cbb74 },
+  { from: 85, label: t('ممتاز جدًا'), light: 0x2f7a3c, dark: 0x62b06c },
+  { from: 95, label: t('خارق'), light: 0x14502f, dark: 0x2f9262 }
 ]
 const bandOf = (value) => BANDS.filter((band) => value >= band.from).pop() ?? BANDS[0]
 export const bandLabel = (value) => bandOf(value).label
@@ -125,8 +126,8 @@ export function outlierOf(overall, summary) {
   if (others < 3) return null
   const total = average * summary.ratings_count - (mine ? summary.mine?.overall ?? average : 0)
   const difference = overall - total / others
-  if (difference <= -15) return { title: 'خاف الله في الرجال', message: 'تقييمك أقل بكثير من متوسط تقييمات زملائه.' }
-  if (difference >= 15) return { title: 'خلّك حقّاني', message: 'تقييمك أعلى بكثير من متوسط تقييمات زملائه.' }
+  if (difference <= -15) return { title: t('خاف الله في الرجال'), message: t('تقييمك أقل بكثير من متوسط تقييمات زملائه.') }
+  if (difference >= 15) return { title: t('خلّك حقّاني'), message: t('تقييمك أعلى بكثير من متوسط تقييمات زملائه.') }
   return null
 }
 

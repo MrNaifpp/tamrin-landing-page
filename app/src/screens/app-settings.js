@@ -1,8 +1,9 @@
-import { html, useEffect, useState } from '../../vendor/preact.js'
+import { useEffect, useState } from '../../vendor/preact.js'
+import { html, LANGUAGES, language, speak, t } from '../words.js'
 import { deleteAccount, signOut } from '../api.js'
 import { pushState, enable, disable } from '../push.js'
 import { goBack, href } from '../router.js'
-import { Icon, Toast } from '../ui.js'
+import { Icon, Menu, Toast } from '../ui.js'
 import { useBarColor } from '../chrome.js'
 import { hapticsAvailable, hapticsOn, setHaptics, click } from '../haptics.js'
 import { forgetAlbum, forgetPictures } from '../card/album.js'
@@ -18,7 +19,7 @@ import { ConfirmSheet } from './confirm.js'
 /// browser cannot do is not shown.
 export function AppSettingsScreen({ session }) {
   useBarColor('.settings-page')
-  useTitle('الإعدادات')
+  useTitle(t('الإعدادات'))
   const user = session.user.id
   // null while the browser is being asked.
   const [push, setPush] = useState(null)
@@ -45,7 +46,7 @@ export function AppSettingsScreen({ session }) {
     try {
       push === 'on' ? await disable() : await enable()
       setPush(await pushState())
-    } catch { setToast('تعذّر تغيير الإشعارات. حاول مرة ثانية.') } finally { setPushBusy(false) }
+    } catch { setToast(t('تعذّر تغيير الإشعارات. حاول مرة ثانية.')) } finally { setPushBusy(false) }
   }
 
   const home = () => { location.href = href({ name: 'home' }) }
@@ -71,7 +72,7 @@ export function AppSettingsScreen({ session }) {
     home()
   }
 
-  const pushLine = { on: 'مفعّلة', off: 'متوقفة', blocked: 'محظورة من المتصفح' }[push]
+  const pushLine = { on: t('مفعّلة'), off: t('متوقفة'), blocked: t('محظورة من المتصفح') }[push]
 
   return html`
     <div class="app is-wide">
@@ -105,20 +106,24 @@ export function AppSettingsScreen({ session }) {
               </div>
             </section>`}
 
-          ${(hapticsAvailable || install) && html`
-            <section>
-              <h3 class="field-label">التطبيق</h3>
-              <div class="rows">
-                ${install && html`
-                  <div class="row">
-                    <span class="row-icon"><${Icon.install} /></span>
-                    <span class="row-words"><strong>تمرين على جهازك</strong><small>أيقونة على شاشتك، ويفتح بلا متصفح</small></span>
-                    <button class="app-pill" onClick=${install}>ثبّته</button>
-                  </div>`}
-                ${hapticsAvailable && html`<${SwitchRow} icon=${Icon.hand} title="الاهتزاز" line="اهتزاز خفيف عند التسجيل والتأكيد" on=${buzz}
-                              onChange=${() => { setHaptics(!buzz); setBuzz(!buzz); if (!buzz) click(1) }} />`}
-              </div>
-            </section>`}
+          <section>
+            <h3 class="field-label">التطبيق</h3>
+            <div class="rows">
+              ${install && html`
+                <div class="row">
+                  <span class="row-icon"><${Icon.install} /></span>
+                  <span class="row-words"><strong>تمرين على جهازك</strong><small>أيقونة على شاشتك، ويفتح بلا متصفح</small></span>
+                  <button class="app-pill" onClick=${install}>ثبّته</button>
+                </div>`}
+              ${hapticsAvailable && html`<${SwitchRow} icon=${Icon.hand} title="الاهتزاز" line="اهتزاز خفيف عند التسجيل والتأكيد" on=${buzz}
+                            onChange=${() => { setHaptics(!buzz); setBuzz(!buzz); if (!buzz) click(1) }} />`}
+              <${Menu} class="row" items=${LANGUAGES.map(({ key, name }) => ({ title: name, lang: key, isOn: key === language, onSelect: () => speak(key) }))}>
+                <span class="row-icon"><${Icon.globe} /></span>
+                <span class="row-words"><strong>اللغة</strong><small>${LANGUAGES.find(({ key }) => key === language).name}</small></span>
+                <span class="chev"><${Icon.upDown} /></span>
+              <//>
+            </div>
+          </section>
 
           <section class="ways-out">
             <button class="way-out" disabled=${deleting} onClick=${() => setAsks('leave')}><${Icon.exit} /> تسجيل الخروج</button>

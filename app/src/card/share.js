@@ -1,3 +1,4 @@
+import { DIRECTION, t } from '../words.js'
 import { CARD_RATIO, drawCard, surface } from './art.js'
 import { encode } from './picture.js'
 
@@ -6,10 +7,10 @@ import { encode } from './picture.js'
 /// is going to shows whole.
 
 export const DESTINATIONS = [
-  { key: 'instagram', title: 'إنستجرام', caption: 'إنستجرام', width: 1080, height: 1350 },
-  { key: 'story', title: 'ستوري إنستجرام', caption: 'ستوري', width: 1080, height: 1920, story: true },
-  { key: 'snapchat', title: 'ستوري سناب', caption: 'سناب', width: 1080, height: 1920, story: true },
-  { key: 'whatsapp', title: 'واتساب', caption: 'واتساب', width: 1080, height: 1080 }
+  { key: 'instagram', title: t('إنستجرام'), caption: t('إنستجرام'), width: 1080, height: 1350 },
+  { key: 'story', title: t('ستوري إنستجرام'), caption: t('ستوري'), width: 1080, height: 1920, story: true },
+  { key: 'snapchat', title: t('ستوري سناب'), caption: t('سناب'), width: 1080, height: 1920, story: true },
+  { key: 'whatsapp', title: t('واتساب'), caption: t('واتساب'), width: 1080, height: 1080 }
 ]
 
 async function picture({ width, height, story }, card, portrait, rect) {
@@ -25,9 +26,9 @@ async function picture({ width, height, story }, card, portrait, rect) {
   context.font = "500 30px 'Thmanyah Sans'"
   context.fillStyle = 'rgba(255,255,255,.5)'
   context.textAlign = 'center'
-  context.direction = 'rtl'
+  context.direction = DIRECTION
   context.textBaseline = 'alphabetic'
-  context.fillText('من تطبيق تمرين', width / 2, height - foot - 12)
+  context.fillText(t('من تطبيق تمرين'), width / 2, height - foot - 12)
   return encode(canvas, 'image/png')
 }
 

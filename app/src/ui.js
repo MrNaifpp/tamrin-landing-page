@@ -1,4 +1,5 @@
-import { html, render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
+import { render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
+import { html, LANGUAGES, language, speak, t, word } from './words.js'
 import { BarVeil } from './chrome.js'
 import { drawable } from './drawable.js'
 import { useDismissible, reduceMotion, EXIT_MS } from './motion.js'
@@ -33,14 +34,14 @@ export const ASSETS = new URL('../assets/', import.meta.url).pathname
 /// stores the key (`workspaces.sport`) and derives the SF Symbol from it; the
 /// web has no SF Symbols, so each carries the nearest glyph.
 export const SPORTS = [
-  { key: 'soccer', name: 'كرة القدم', symbol: 'figure.soccer', glyph: '⚽️' },
-  { key: 'basketball', name: 'كرة السلة', symbol: 'figure.basketball', glyph: '🏀' },
-  { key: 'volleyball', name: 'الكرة الطائرة', symbol: 'figure.volleyball', glyph: '🏐' },
-  { key: 'padel', name: 'البادل', symbol: 'figure.pickleball', glyph: '🎾' },
-  { key: 'tennis', name: 'التنس', symbol: 'figure.tennis', glyph: '🎾' },
-  { key: 'cricket', name: 'الكريكيت', symbol: 'figure.cricket', glyph: '🏏' },
-  { key: 'running', name: 'الجري', symbol: 'figure.run', glyph: '🏃' },
-  { key: 'cycling', name: 'الدراجات', symbol: 'figure.outdoor.cycle', glyph: '🚴' }
+  { key: 'soccer', name: t('كرة القدم'), symbol: 'figure.soccer', glyph: '⚽️' },
+  { key: 'basketball', name: t('كرة السلة'), symbol: 'figure.basketball', glyph: '🏀' },
+  { key: 'volleyball', name: t('الكرة الطائرة'), symbol: 'figure.volleyball', glyph: '🏐' },
+  { key: 'padel', name: t('البادل'), symbol: 'figure.pickleball', glyph: '🎾' },
+  { key: 'tennis', name: t('التنس'), symbol: 'figure.tennis', glyph: '🎾' },
+  { key: 'cricket', name: t('الكريكيت'), symbol: 'figure.cricket', glyph: '🏏' },
+  { key: 'running', name: t('الجري'), symbol: 'figure.run', glyph: '🏃' },
+  { key: 'cycling', name: t('الدراجات'), symbol: 'figure.outdoor.cycle', glyph: '🚴' }
 ]
 
 /// A group's sport key, from the column when the server sent it and from the
@@ -60,13 +61,13 @@ export const POSITIONS = ['حارس', 'دفاع', 'وسط', 'هجوم']
 /// PaymentProviderLogo draws each wordmark on a square tile: white, except
 /// STC Bank which sits on its own purple, and cash which is a glyph on green.
 export const PROVIDERS = {
-  cash: { name: 'الدفع كاش في الملعب', surface: '#1f3b2b', brand: '#1f3b2b', logo: null },
+  cash: { name: t('الدفع كاش في الملعب'), surface: '#1f3b2b', brand: '#1f3b2b', logo: null },
   stc_bank: { name: 'STC Bank', surface: '#4f008c', brand: '#4f008c', logo: `${ASSETS}payment/STCBank.svg` },
-  barq: { name: 'برق', surface: '#ffffff', brand: '#7338e6', logo: `${ASSETS}payment/Barq.svg` },
-  al_rajhi: { name: 'مصرف الراجحي', surface: '#ffffff', brand: '#140fe0', logo: `${ASSETS}payment/AlRajhi.svg` },
-  snb: { name: 'البنك الأهلي السعودي', surface: '#ffffff', brand: '#006b3b', logo: `${ASSETS}payment/SNB.svg` },
-  alinma: { name: 'مصرف الإنماء', surface: '#ffffff', brand: '#6b4d3d', logo: `${ASSETS}payment/Alinma.svg` },
-  riyad: { name: 'بنك الرياض', surface: '#ffffff', brand: '#26006e', logo: `${ASSETS}payment/Riyad.svg` }
+  barq: { name: t('برق'), surface: '#ffffff', brand: '#7338e6', logo: `${ASSETS}payment/Barq.svg` },
+  al_rajhi: { name: t('مصرف الراجحي'), surface: '#ffffff', brand: '#140fe0', logo: `${ASSETS}payment/AlRajhi.svg` },
+  snb: { name: t('البنك الأهلي السعودي'), surface: '#ffffff', brand: '#006b3b', logo: `${ASSETS}payment/SNB.svg` },
+  alinma: { name: t('مصرف الإنماء'), surface: '#ffffff', brand: '#6b4d3d', logo: `${ASSETS}payment/Alinma.svg` },
+  riyad: { name: t('بنك الرياض'), surface: '#ffffff', brand: '#26006e', logo: `${ASSETS}payment/Riyad.svg` }
 }
 export const providerOf = (raw) => PROVIDERS[raw] ?? PROVIDERS.cash
 
@@ -98,7 +99,7 @@ export const fadeInImage = (node) => {
 export const Spinner = () => html`<div class="center-pad"><div class="spinner"></div></div>`
 
 /// A page that could not be read: why, and the way on from it.
-export const TroubleNote = ({ text, action = 'إعادة المحاولة', onAction }) => html`
+export const TroubleNote = ({ text, action = t('إعادة المحاولة'), onAction }) => html`
   <div class="trouble enter-fade">
     <${Icon.retry} />
     <p>${text}</p>
@@ -124,7 +125,7 @@ export function MemberAvatar({ name, url, size }) {
 /// The word, on the colour that stands for the position everywhere.
 export const PositionTag = ({ position }) => {
   const tint = POSITION_TINTS[position] ?? 'currentColor'
-  return html`<span class="position-tag" style=${`--tag:${tint}`} aria-label=${`مركزه: ${position}`}>${position}</span>`
+  return html`<span class="position-tag" style=${`--tag:${tint}`} aria-label=${t`مركزه: ${word(position)}`}>${word(position)}</span>`
 }
 
 /// TamrinRowCard — the app's list row, used by every list that names things.
@@ -148,11 +149,12 @@ export const RowCard = ({ name, subtitle, avatarUrl, leading, accessory, onClick
 export const Icon = {
   menu: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
       stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
-  back: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+  // `turns`: it points the way the page reads (styles.css).
+  back: () => html`<svg class="turns" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`,
-  chevronStart: () => html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+  chevronStart: () => html`<svg class="turns" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
       stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`,
-  chevronEnd: () => html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+  chevronEnd: () => html`<svg class="turns" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
       stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`,
   person: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>`,
   personPlus: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
@@ -293,6 +295,13 @@ function ToastPill({ text, onDone, duration = 2400 }) {
   `
 }
 
+/// Runs `measure` again when the letters change: on a weak connection the
+/// page's own come after its first words, and a box does not feel them come.
+function onLetters(measure) {
+  document.fonts?.addEventListener('loadingdone', measure)
+  return () => document.fonts?.removeEventListener('loadingdone', measure)
+}
+
 /// Two lines at most (lineLimit(2)). The room a last «ي» needs under its line
 /// is given only where no third line waits to show itself in it.
 export function TwoLines({ as = 'span', class: extra = '', children, ...rest }) {
@@ -306,8 +315,8 @@ export function TwoLines({ as = 'span', class: extra = '', children, ...rest }) 
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(node.parentElement)
-    document.fonts?.ready.then(measure)
-    return () => watch.disconnect()
+    const deaf = onLetters(measure)
+    return () => { watch.disconnect(); deaf() }
   }, [children])
   return html`<${as} ...${rest} class="two-at-most ${extra}" ref=${words}>${children}</${as}>`
 }
@@ -319,14 +328,19 @@ export function FitLine({ least = 0.7, class: extra = '', children }) {
     const node = line.current
     const fit = () => {
       node.style.fontSize = ''
-      const room = node.clientWidth / node.scrollWidth
-      if (room < 1) node.style.fontSize = `${parseFloat(getComputedStyle(node).fontSize) * Math.max(room * 0.99, least)}px`
+      // To the fraction of a pixel, for a line longer by less than one is cut
+      // too, and as it stands at rest: a sheet that is coming up is smaller.
+      const style = getComputedStyle(node), words = document.createRange()
+      const [size, room, before, after] = [style.fontSize, style.width, style.paddingLeft, style.paddingRight].map(parseFloat)
+      words.selectNodeContents(node)
+      const width = (words.getBoundingClientRect().width / node.getBoundingClientRect().width) * (before + room + after)
+      if (width - room > 0.02) node.style.fontSize = `${size * Math.max((room / width) * 0.99, least)}px`
     }
     fit()
     const watch = new ResizeObserver(fit)
     watch.observe(node.parentElement)
-    document.fonts?.ready.then(fit)
-    return () => watch.disconnect()
+    const deaf = onLetters(fit)
+    return () => { watch.disconnect(); deaf() }
   }, [children])
   return html`<strong class="truncate fit-line ${extra}" ref=${line}>${children}</strong>`
 }
@@ -640,6 +654,13 @@ export function readArt(src) {
   return artCache.get(src)
 }
 
+/// The other language, by its own name, where someone who cannot read this one
+/// may land first.
+export function OtherLanguage() {
+  const other = LANGUAGES.find(({ key }) => key !== language)
+  return html`<button type="button" class="other-language" lang=${other.key} onClick=${() => speak(other.key)}>${other.name}</button>`
+}
+
 // ── Menus ─────────────────────────────────────────────────────────────────
 
 /// A short list that opens from the control it belongs to. `items` are
@@ -673,7 +694,8 @@ export function Menu({ items, label, class: extra = '', children }) {
       Object.assign(panel.style, at)
     }
     place()
-    panel.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
+    const first = panel.querySelector('[aria-checked=true]') ?? panel.querySelector('[role^=menuitem]')
+    first?.focus({ preventScroll: true })
     // The press that puts a menu away does nothing else, as on the phone.
     const eat = (event) => { event.preventDefault(); event.stopPropagation() }
     const away = (event) => {
@@ -700,7 +722,7 @@ export function Menu({ items, label, class: extra = '', children }) {
     const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (!by) return
     event.preventDefault()
-    const all = [...list.current.querySelectorAll('[role=menuitem]')]
+    const all = [...list.current.querySelectorAll('[role^=menuitem]')]
     all[(all.indexOf(document.activeElement) + by + all.length) % all.length].focus()
   }
 
@@ -710,13 +732,13 @@ export function Menu({ items, label, class: extra = '', children }) {
               onClick=${() => setOpen(!open)}>${children}</button>
       ${open && html`
         <div class="menu" role="menu" popover="manual" ref=${list}>
-          ${choices.map(({ title, icon, danger, href, onSelect }) => {
-            const Tag = href ? 'a' : 'button'
+          ${choices.map(({ title, icon, danger, href, isOn, lang, onSelect }) => {
+            const Tag = href ? 'a' : 'button', isChoice = isOn != null
             return html`
-              <${Tag} role="menuitem" key=${title} class=${danger ? 'is-danger' : ''}
+              <${Tag} role=${isChoice ? 'menuitemradio' : 'menuitem'} aria-checked=${isChoice ? String(isOn) : undefined} lang=${lang} key=${title} class=${danger ? 'is-danger' : ''}
                       ...${href ? { href, target: '_blank', rel: 'noopener' } : { type: 'button' }}
                       onClick=${() => { close(); onSelect?.() }}>
-                ${icon && html`<${icon} />`}<span>${title}</span>
+                ${icon && html`<${icon} />`}<span>${title}</span>${isOn && html`<i class="menu-on"><${Icon.check} /></i>`}
               <//>`
           })}
         </div>`}
