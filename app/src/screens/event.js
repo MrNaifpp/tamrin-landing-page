@@ -7,8 +7,8 @@ import {
 import { pendingOpening, needsApproval, addsGuestsLater, requestStatus } from '../registration-rules.js'
 import { RegistrationCountdownPanel } from './countdown.js'
 import { goBack, navigate, settleAddress } from '../router.js'
-import { Spinner, Icon, Over, Toast, RowCard, sportOf, fadeInImage, useWide } from '../ui.js'
-import { parseDate, arabicDay, arabicTime, isPast } from '../format.js'
+import { done, Spinner, Icon, Over, Toast, RowCard, sportOf, fadeInImage, useWide } from '../ui.js'
+import { parseDate, arabicDay, arabicTime, counted, isPast, NOUNS } from '../format.js'
 import { MemberCTA, OverduePanel, PastPanel, CancellationPanel, OwnerNote } from './event-status.js'
 import { DirectionsMenu, hasDirections } from '../directions.js'
 import { DeclineSheet } from './decline.js'
@@ -143,11 +143,11 @@ export function EventScreen({ eventId, entry, session, profile }) {
   /// Settled, it has nothing left to do here, and Home says where it went.
   const settle = useCallback(async (message) => {
     if (event && isPast(event)) {
-      place.toast = 'انتقل التمرين إلى الماضية'
+      place.toast = done('انتقل التمرين إلى الماضية')
       goBack()
       return
     }
-    if (message) flash(message)
+    if (message) flash(done(message))
     await refresh()
   }, [event, refresh])
 
@@ -159,7 +159,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
         // Back from the bank's 3-D Secure page: settle before anything else.
         const returned = await resumeCardPayment(record.id).catch(() => null)
         if (returned) {
-          flash(verifyMessage(returned) ?? 'دُفعت القطة وتأكد مقعدك')
+          flash(verifyMessage(returned) ?? done('دُفعت القطة وتأكد مقعدك'))
           await refresh()
           return
         }
@@ -285,7 +285,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
     setBusy(true)
     try {
       await removeMyGuest(row.participant_id)
-      flash(`أُزيل ${nameOf(row)} وتحرر مقعده`)
+      flash(done(`أُزيل ${nameOf(row)} وتحرر مقعده`))
       await refresh()
     } catch (failure) {
       flash(failure.message)
@@ -296,16 +296,30 @@ export function EventScreen({ eventId, entry, session, profile }) {
 
   // ── The page's pieces, which the two layouts arrange ─────────────────────
 
+  const openDetails = () => navigate({ name: 'team', workspaceId: event.workspace_id, eventId: event.id })
+
+  // Waiting to be let into the group this date belongs to: the organizer's to
+  // answer, a page further in.
+  const asking = isOwner ? Number(group.pending_join_requests ?? 0) : 0
+  const requests = asking > 0 && html`
+    <button class="link-row enter" style="--i:1" onClick=${openDetails}>
+      <${Icon.personPlus} />
+      <span>عندك ${counted(asking, NOUNS.joinRequest)}</span>
+      <i class="attention"></i>
+      <span class="chev"><${Icon.chevronStart} /></span>
+    </button>
+  `
+
   const bar = html`
     <div class="event-bar ${scrolled && !wide ? 'is-solid' : ''}">
       <button class="glass-circle" onClick=${() => goBack()} aria-label="إغلاق" title="إغلاق">
         <${Icon.close} />
       </button>
       <h2 class="truncate" aria-hidden=${wide || !scrolled}>${event.name}</h2>
-      <button class="glass-circle" disabled=${!event.workspace_id}
-              onClick=${() => navigate({ name: 'team', workspaceId: event.workspace_id, eventId: event.id })}
-              aria-label="تفاصيل التمرين" title="تفاصيل التمرين">
+      <button class="glass-circle" disabled=${!event.workspace_id} onClick=${openDetails}
+              aria-label="تفاصيل التمرين" title="تفاصيل التمرين" aria-description=${asking ? 'فيه طلبات انضمام تنتظرك' : undefined}>
         <${Icon.details} />
+        ${asking > 0 && html`<i class="attention"></i>`}
       </button>
     </div>
   `
@@ -460,7 +474,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
             <div class="event-hero-foot">${title}${status}</div>
           </section>
           <section class="event-side">
-            ${trophy}${directions}${progress}${split}${countdown}${list}
+            ${requests}${trophy}${directions}${progress}${split}${countdown}${list}
           </section>
         </div>
       `
@@ -475,7 +489,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
             ${bar}
             <div class="event-window"></div>
             <div class="event-panel">
-              ${title}${trophy}${status}${directions}${progress}${split}${countdown}${list}
+              ${title}${requests}${trophy}${status}${directions}${progress}${split}${countdown}${list}
             </div>
           </div>
         </div>
@@ -508,7 +522,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
           const paid = sheet === 'pay'
           setSheet(offer ? 'notify' : null)
           if (paid) { await settle(message); return }
-          if (message) flash(message)
+          if (message) flash(done(message))
           await refresh()
         }}
       />`}
@@ -528,7 +542,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
       ${sheet === 'notify' &&
       html`<${NotifySheet}
         onClose=${() => setSheet(null)}
-        onEnabled=${() => flash('فعّلنا التنبيهات')}
+        onEnabled=${() => flash(done('فعّلنا التنبيهات'))}
         onFailed=${flash}
       />`}
 
@@ -539,7 +553,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
         onClose=${() => setSheet(null)}
         onDone=${async () => {
           setSheet(null)
-          flash('سُجّل اعتذارك عن الموعد')
+          flash(done('سُجّل اعتذارك عن الموعد'))
           await refresh()
         }}
       />`}

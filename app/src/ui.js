@@ -251,7 +251,10 @@ export const Icon = {
 
 /// The app's floating confirmation capsule. It owns its own life: it shows,
 /// waits, then leaves the way it came in and tells the caller it is gone.
+/// `text` is what to say, or `done('…')` for something that went through: that
+/// one wears the app's check mark.
 export const Toast = (props) => html`<${Over}><${ToastPill} ...${props} /><//>`
+export const done = (words) => ({ words, isDone: true })
 
 function ToastPill({ text, onDone, duration = 2400 }) {
   const [closing, setClosing] = useState(false)
@@ -263,10 +266,31 @@ function ToastPill({ text, onDone, duration = 2400 }) {
     return () => { clearTimeout(leave); clearTimeout(gone) }
   }, [text])
 
-  return html`<div class="toast"><span class=${closing ? 'is-closing' : ''}>${text}</span></div>`
+  return html`
+    <div class="toast" role="status">
+      <span class=${closing ? 'is-closing' : ''}>${text.isDone && html`<${Icon.checkCircle} />`}${text.words ?? text}</span>
+    </div>
+  `
 }
 
-
+/// One line that gets smaller before it is cut short (minimumScaleFactor).
+export function FitLine({ least = 0.7, children }) {
+  const line = useRef(null)
+  useLayoutEffect(() => {
+    const node = line.current
+    const fit = () => {
+      node.style.fontSize = ''
+      const room = node.clientWidth / node.scrollWidth
+      if (room < 1) node.style.fontSize = `${parseFloat(getComputedStyle(node).fontSize) * Math.max(room * 0.99, least)}px`
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(node.parentElement)
+    document.fonts?.ready.then(fit)
+    return () => watch.disconnect()
+  }, [children])
+  return html`<strong class="truncate" ref=${line}>${children}</strong>`
+}
 
 /// Keeps the keyboard inside whatever is open over the page, and gives the
 /// focus back to where it was when that closes. `dismiss` is what Escape does.
@@ -449,9 +473,14 @@ export function Menu({ items, label, class: extra = '', children }) {
   useLayoutEffect(() => {
     if (!open) return
     const panel = list.current
-    // Up instead of down when the page ends first.
-    const below = window.innerHeight - host.current.getBoundingClientRect().bottom
-    panel.classList.toggle('opens-up', below < panel.offsetHeight + 24)
+    const button = host.current.getBoundingClientRect()
+    // Up instead of down when the page ends first, and from the button's other
+    // end when the window does.
+    panel.classList.toggle('opens-up', window.innerHeight - button.bottom < panel.offsetHeight + 24)
+    const isLeft = getComputedStyle(host.current).direction === 'rtl'
+      ? button.right - panel.offsetWidth < 12
+      : button.left + panel.offsetWidth <= window.innerWidth - 12
+    panel.classList.toggle('opens-left', isLeft)
     panel.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
     const away = (event) => { if (!host.current?.contains(event.target)) setOpen(false) }
     document.addEventListener('pointerdown', away, true)

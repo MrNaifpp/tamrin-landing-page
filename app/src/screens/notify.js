@@ -5,8 +5,8 @@ import { enable, rememberLater } from '../push.js'
 
 /// Shown once a registration succeeds — the moment reminders and payment
 /// notices obviously matter. The browser's own prompt follows the tap on
-/// «فعّل التنبيهات»; closing the sheet any other way counts as «لاحقاً».
-export function NotifySheet({ onClose, onEnabled, onFailed }) {
+/// «فعّل التنبيهات»; closing the sheet any other way counts as «لاحقًا».
+export function NotifySheet({ message = 'نذكّرك قبل التمرين، ونبلغك بالدفع وبكل جديد في مجموعتك.', onClose, onEnabled, onFailed }) {
   const { closing, dismiss } = useDismissible(null)
   const [busy, setBusy] = useState(false)
 
@@ -25,9 +25,9 @@ export function NotifySheet({ onClose, onEnabled, onFailed }) {
   return html`
     <${Sheet} title="تبي ننبهك؟" onClose=${later} closing=${closing}>
       <div class="vstack" style="gap:14px">
-        <p class="confirm-message">نذكّرك قبل التمرين، ونبلغك بالدفع وبكل جديد في مجموعتك.</p>
+        <p class="confirm-message">${message}</p>
         <button class="action action-prominent" disabled=${busy} onClick=${turnOn}>فعّل التنبيهات</button>
-        <button class="action action-glass" disabled=${busy} onClick=${() => dismiss(later)}>لاحقاً</button>
+        <button class="action action-glass" disabled=${busy} onClick=${() => dismiss(later)}>لاحقًا</button>
       </div>
     <//>
   `

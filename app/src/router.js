@@ -102,6 +102,19 @@ export function settleAddress(route) {
   here = location.href
 }
 
+/// Home, as the page under everything: what was stepped through to get here
+/// goes with it, so going back from Home cannot lead to a group he has just
+/// left.
+let landing = null
+export function goHome() {
+  const steps = depth() + level()
+  navDirection = 'back'
+  layers.length = 0
+  landing = { name: 'home' }
+  if (steps) history.go(-steps)
+  else window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
 /// Back to the page this one came from, or to `parent` when it came from
 /// outside.
 export function goBack(parent = { name: 'home' }) {
@@ -182,6 +195,14 @@ export function useRoute() {
         levelHere = level()
         ask()
         return
+      }
+      if (landing) {
+        // The tab may have been opened on another page than Home.
+        if (currentRoute().name !== landing.name) {
+          const usesHash = location.protocol === 'file:' || location.hash.startsWith('#/')
+          history.replaceState({ depth: 0 }, '', usesHash ? `#/${routePath(landing)}` : href(landing))
+        }
+        landing = null
       }
       here = location.href
       levelHere = level()

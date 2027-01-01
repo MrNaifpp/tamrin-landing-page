@@ -1,7 +1,6 @@
 import { html, useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from '../../vendor/preact.js'
-import { joinWorkspace } from '../api.js'
 import { navigate } from '../router.js'
-import { Spinner, Icon, Sheet, Toast, MemberAvatar, fadeInImage, useArtTone, useWide } from '../ui.js'
+import { done, Spinner, Icon, Sheet, Toast, MemberAvatar, fadeInImage, useArtTone, useWide } from '../ui.js'
 import { useDismissible, zoomFrom, isZoomed, reduceMotion } from '../motion.js'
 import { artOf, smallArt } from '../session-art.js'
 import {
@@ -9,8 +8,10 @@ import {
 } from '../feed.js'
 import {
   parseDate, arabicDay, arabicTime, posterWhen, archiveWhen, monthName, yearAfter, countedWorkouts,
-  counted, NOUNS
+  counted, firstName, NOUNS
 } from '../format.js'
+import { inviteCode, useInvite } from '../invite.js'
+import { GroupBadge } from './join.js'
 import { APP_STORE_URL } from '../config.js'
 import { RatingOnboarding, shouldShowRatingOnboarding } from './rating.js'
 import { useBarColor } from '../chrome.js'
@@ -76,7 +77,7 @@ export function HomeScreen({ session, profile }) {
   }, [])
 
   const workspaces = feed?.workspaces ?? []
-  const owners = useMemo(() => Object.fromEntries(workspaces.map((group) => [group.id, group.owner_id])), [feed])
+  const groups = useMemo(() => Object.fromEntries(workspaces.map((group) => [group.id, group])), [feed])
   const rosters = useMemo(() => {
     const byEvent = {}
     for (const row of feed?.participants ?? []) (byEvent[row.event_id] ??= []).push(row)
@@ -130,13 +131,14 @@ export function HomeScreen({ session, profile }) {
 
   const joinSheet = joining && html`<${JoinByCodeSheet}
     onClose=${() => setJoining(false)}
-    onJoined=${async () => { setJoining(false); setToast('انضممت للتمرين'); await load() }}
+    onJoined=${async (name) => { setJoining(false); setToast(done(name ? `انضممت إلى ${name}` : 'انضممت للتمرين')); await load() }}
   />`
 
   if (!workspaces.length) {
     return html`
-      <div class="app is-welcome">
+      <div class="app is-wide">
         <${Welcome} profile=${profile} onJoin=${() => setJoining(true)} />
+        ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
         ${joinSheet}
       </div>
     `
@@ -151,7 +153,8 @@ export function HomeScreen({ session, profile }) {
       art=${artFor(event)}
       roster=${rosters[event.id] ?? []}
       me=${{ id: userId, avatarUrl: profile?.avatar_url }}
-      isOwner=${owners[event.workspace_id] === userId}
+      isOwner=${groups[event.workspace_id]?.owner_id === userId}
+      asking=${groups[event.workspace_id]?.pending_join_requests}
       dimmed=${dimmed}
       onOpen=${(clicked) => openEvent(clicked, event)}
     />
@@ -389,7 +392,7 @@ function WideShelf({ events, front, poster, onFront, onPoint }) {
 /// EventPosterCard: artwork, who is coming, the name, when and where. Every
 /// decision lives on the exercise page, so the whole card is one button into
 /// it.
-function PosterCard({ event, art, roster, me, isOwner, index = 0, dimmed, onOpen }) {
+function PosterCard({ event, art, roster, me, isOwner, asking = 0, index = 0, dimmed, onOpen }) {
   const startAt = parseDate(event.start_date)
   const seated = roster.filter((row) => !row.is_waitlisted)
   const { tint, pale } = useArtTone(art)
@@ -400,13 +403,14 @@ function PosterCard({ event, art, roster, me, isOwner, index = 0, dimmed, onOpen
       style=${`--i:${index};--tint:${tint}`}
       onClick=${onOpen}
       aria-label=${`${event.name}، ${arabicDay(startAt)}، الساعة ${arabicTime(startAt)}`}
-      aria-description=${`${seated.length} من ${event.max_participants || seated.length} مسجلين`}
+      aria-description=${`${seated.length} من ${event.max_participants || seated.length} مسجلين${isOwner && asking > 0 ? `، ${counted(asking, NOUNS.joinRequest)}` : ''}`}
     >
       <img class="fade-img" ref=${fadeInImage} src=${art} alt="" loading=${index > 2 ? 'lazy' : 'eager'} />
       <img class="poster-blur" src=${smallArt(art)} alt="" aria-hidden="true" loading="lazy" />
       <span class="poster-tint"></span>
 
       ${isOwner && html`<span class="supervisor-tag ${pale ? 'is-pale' : ''}" aria-label="أنت مشرف هذا التمرين"><${Icon.crown} /> مشرف</span>`}
+      ${isOwner && asking > 0 && html`<span class="supervisor-tag is-first ${pale ? 'is-pale' : ''}" aria-hidden="true"><${Icon.personPlus} /> ${counted(asking, NOUNS.joinRequest)}</span>`}
 
       <span class="poster-foot">
         ${event.cancelled_at && html`<span class="poster-skipped">متخطّى</span>`}
@@ -617,30 +621,33 @@ function EmptySchedule({ profile }) {
   `
 }
 
-/// WelcomeView — the first screen of someone in no group yet.
+/// WelcomeView — the first screen of someone in no group yet. His profile is
+/// one press away, so he can make his card before anybody invites him.
 function Welcome({ profile, onJoin }) {
-  const name = (profile?.name ?? '').trim().split(/\s+/)[0]
+  const name = firstName(profile?.name)
   return html`
-    <div class="welcome enter-fade">
-      <h1>حيّاك${name ? ` ${name}` : ''}</h1>
-      <p class="welcome-sub">اختر كيف تبدأ، والباقي علينا.</p>
-      <div class="welcome-card is-disabled" aria-disabled="true">
-        <span class="welcome-icon">✨</span>
-        <span class="grow">
-          <strong>أنشئ تمرينك</strong>
-          <span>رتّب روتين اللعب وادعُ الربع</span>
-          <span class="welcome-note">متاح في تطبيق تمرين على الآيفون فقط</span>
-        </span>
-        <a class="app-pill" href=${APP_STORE_URL} target="_blank" rel="noopener">حمّل التطبيق</a>
-      </div>
-      <button class="welcome-card" onClick=${onJoin}>
-        <span class="welcome-icon"><${Icon.link} /></span>
-        <span class="grow">
-          <strong>انضم لتمرين</strong>
-          <span>ادخل برمز الدعوة ووفر مكانك</span>
-        </span>
-      </button>
-      <p class="welcome-foot">تمارينك خاصة، ما يدخلها إلا بدعوة</p>
+    <div class="welcome">
+      <header class="welcome-bar">
+        <img src="/assets/tamrin-icon.png" alt="" width="44" height="44" /><strong>تمرين</strong>
+        <button class="avatar-button" onClick=${() => navigate({ name: 'settings' })} aria-label="الملف الشخصي والإعدادات" title="حسابي">
+          <${MemberAvatar} name=${profile?.name} url=${profile?.avatar_url} />
+        </button>
+      </header>
+      <main class="enter">
+        <h1>حيّاك${name ? ` ${name}` : ''}</h1>
+        <p>اختر كيف تبدأ، والباقي علينا.</p>
+        <button class="choice" onClick=${onJoin}>
+          <span class="choice-mark"><${Icon.link} /></span>
+          <span class="choice-words"><strong>انضم لتمرين</strong><small>ادخل برمز الدعوة ووفر مكانك</small></span>
+          <span class="chev"><${Icon.chevronStart} /></span>
+        </button>
+        <div class="choice is-elsewhere">
+          <span class="choice-mark"><${Icon.people} /></span>
+          <span class="choice-words"><strong>أنشئ تمرينك</strong><small>رتّب روتين اللعب وادعُ الربع من تطبيق الآيفون</small></span>
+          <a class="app-pill" href=${APP_STORE_URL} target="_blank" rel="noopener">حمّل التطبيق</a>
+        </div>
+      </main>
+      <footer>تمارينك خاصة، ما يدخلها إلا بدعوة</footer>
     </div>
   `
 }
@@ -649,24 +656,16 @@ function Welcome({ profile, onJoin }) {
 /// is the organizer's half of the product and lives in the iOS app.
 function QuickAddSheet({ onClose, onJoin }) {
   return html`
-    <${Sheet} title="إضافة" onClose=${onClose}
-              leading=${html`<button onClick=${onClose}>إلغاء</button>`}
-              trailing=${html`<span style="min-width:44px"></span>`}>
-      <div class="vstack" style="gap:10px">
-        <button class="quick-row" onClick=${onJoin}>
-          <span class="quick-tile quick-tile-solid"><${Icon.link} /></span>
-          <span class="grow">
-            <strong>انضم إلى تمرين</strong>
-            <span>أدخل رمز الدعوة الذي وصلك من المشرف</span>
-          </span>
+    <${Sheet} title="إضافة" tone="auto" onClose=${onClose}>
+      <div class="choices">
+        <button class="choice" onClick=${onJoin}>
+          <span class="choice-mark"><${Icon.link} /></span>
+          <span class="choice-words"><strong>انضم إلى تمرين</strong><small>أدخل رمز الدعوة الذي وصلك من المشرف</small></span>
+          <span class="chev"><${Icon.chevronStart} /></span>
         </button>
-        <div class="quick-row is-disabled" aria-disabled="true">
-          <span class="quick-tile"><${Icon.people} /></span>
-          <span class="grow">
-            <strong>تمرين جديد</strong>
-            <span>ابدأ تمرينًا مستقلًا وادعُ أعضاءه</span>
-            <span class="quick-note">متاح في تطبيق تمرين على الآيفون فقط</span>
-          </span>
+        <div class="choice is-elsewhere">
+          <span class="choice-mark"><${Icon.people} /></span>
+          <span class="choice-words"><strong>تمرين جديد</strong><small>ابدأ تمرينًا مستقلًا وادعُ أعضاءه من تطبيق الآيفون</small></span>
           <a class="app-pill" href=${APP_STORE_URL} target="_blank" rel="noopener">حمّل التطبيق</a>
         </div>
       </div>
@@ -674,36 +673,47 @@ function QuickAddSheet({ onClose, onJoin }) {
   `
 }
 
-export function JoinByCodeSheet({ onClose, onJoined }) {
-  const [value, setValue] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+/// JoinTeamView: an invite by its code, or by the whole link it came in. What
+/// the code leads to is shown before it is used.
+function JoinByCodeSheet({ onClose, onJoined }) {
+  const [code, setCode] = useState('')
+  const invite = useInvite(code, { wait: 350 })
+  const { preview, request, busy } = invite
   const { closing, dismiss } = useDismissible(null)
 
   async function submit(event) {
     event.preventDefault()
-    const code = value.trim().replace(/\/+$/, '').split('/').pop()
-    if (!code) { setError('الصق رابط الدعوة أو رمزها.'); return }
-    setBusy(true)
-    setError(null)
-    try {
-      const result = await joinWorkspace(code)
-      dismiss(() => onJoined(result.workspace_id))
-    } catch (failure) {
-      setError(failure.message)
-      setBusy(false)
-    }
+    if (!code || busy) return
+    if (request || preview?.is_member) { dismiss(onClose); return }
+    const joined = await invite.join()
+    if (joined) dismiss(() => onJoined(preview?.name))
   }
 
   return html`
-    <${Sheet} title="انضم إلى تمرين" subtitle="أدخل رمز الدعوة الذي وصلك من المشرف"
-              onClose=${onClose} closing=${closing}>
-      <form class="vstack" onSubmit=${submit}>
-        <input class="guest-field" dir="ltr" placeholder="https://tamrien.app/join/ABC123"
-               value=${value} onInput=${(e) => setValue(e.target.value)} />
-        ${error && html`<div class="notice notice-error">${error}</div>`}
-        <button class="action action-blue" type="submit" disabled=${busy}>
-          ${busy ? 'جارٍ الانضمام…' : 'انضم'}
+    <${Sheet} title="انضم إلى تمرين" tone="auto" onClose=${onClose} closing=${closing}>
+      <form class="code-form" onSubmit=${submit}>
+        <p>ألصق رابط الدعوة أو رمزها الذي وصلك من مشرف التمرين.</p>
+        <input class="code-field" dir="ltr" name="invite" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"
+               placeholder="رمز الدعوة" aria-label="رمز الدعوة" value=${code}
+               onInput=${(event) => { event.target.value = inviteCode(event.target.value); setCode(event.target.value) }} />
+        ${preview && html`
+          <div class="code-group enter">
+            <${GroupBadge} id=${preview.id} name=${preview.name} size=${48} />
+            <span class="choice-words"><strong class="truncate">${preview.name}</strong><small>${counted(preview.member_count, NOUNS.member)}${preview.owner_name ? ` · ${preview.owner_name}` : ''}</small></span>
+          </div>`}
+        ${request === 'pending' ? html`
+            <div class="code-group change" key="pending">
+              <span class="code-wait"><${Icon.hourglass} /></span>
+              <span class="choice-words"><strong>طلبك عند المشرف</strong><small>تدخل المجموعة أول ما يقبلك.</small></span>
+              <button type="button" class="link-button is-danger" disabled=${Boolean(busy)} onClick=${invite.withdraw}>${busy === 'withdraw' ? 'لحظة…' : 'اسحب الطلب'}</button>
+            </div>`
+          : request === 'declined' ? html`<p class="code-note change" key="declined"><${Icon.xmarkCircle} /> المشرف ما قبل طلبك.</p>`
+          : invite.asks && html`<p class="code-note change" key="asks"><${Icon.clockPerson} /> الانضمام لهذه المجموعة بموافقة المشرف</p>`}
+        ${(invite.trouble || invite.error) && html`<p class="code-note is-wrong change" role="alert">${invite.trouble
+          ?? (invite.error.cause?.message === 'Invalid invite link' ? 'الرمز غير صحيح. تأكد منه وحاول مرة ثانية.' : invite.error.message)}</p>`}
+        <button class="solid-button" disabled=${!code || Boolean(busy) || Boolean(invite.error)} aria-busy=${busy === 'join'}>
+          ${busy === 'join' ? html`<span class="card-spin" aria-label="لحظة…"></span>`
+            : preview?.is_member ? 'أنت عضو بالفعل' : request ? 'إغلاق' : invite.asks ? 'اطلب الانضمام' : 'الانضمام للتمرين'}
         </button>
       </form>
     <//>

@@ -90,15 +90,27 @@ export function arabicServerMessage(raw) {
   return GENERAL_ERROR
 }
 
+/// What signing in by email answers with, which is not one of the database's
+/// own sentences.
+function signInMessage(error) {
+  const code = String(error?.code ?? ''), raw = String(error?.message ?? '')
+  const wait = /after (\d+) seconds?/.exec(raw)
+  if (wait) return `انتظر ${wait[1]} ثانية، ثم اطلب رمزًا جديدًا.`
+  if (code === 'otp_expired' || /token has expired or is invalid/i.test(raw)) return 'الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزًا جديدًا.'
+  if (/rate.?limit/i.test(`${code} ${raw}`)) return 'طلبت رموزًا كثيرة. انتظر قليلًا ثم حاول مرة أخرى.'
+  if (/email_address|invalid format|unable to validate email/i.test(`${code} ${raw}`)) return 'تأكد من كتابة بريدك، ثم حاول مرة أخرى.'
+  return null
+}
+
 function translate(error) {
   const raw = String(error?.message ?? '')
-  let message
+  let message = signInMessage(error)
   if (/Failed to fetch|NetworkError|Load failed/i.test(raw) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
     message = navigator.onLine === false
       ? 'ما فيه اتصال بالإنترنت. تأكد من الشبكة وحاول مرة أخرى.'
       : 'تعذر الاتصال بالخادم. حاول مرة أخرى.'
   } else {
-    message = arabicServerMessage(raw)
+    message ??= arabicServerMessage(raw)
   }
   const wrapped = new Error(message)
   wrapped.cause = error
@@ -116,7 +128,7 @@ export async function getSession() {
 }
 
 export function onAuthChange(handler) {
-  if (DEMO) return () => {}
+  if (DEMO) return demoAuth.onChange(handler)
   const { data } = supabase.auth.onAuthStateChange((_event, session) => handler(session))
   return () => data.subscription.unsubscribe()
 }
@@ -125,9 +137,8 @@ export function onAuthChange(handler) {
 /// because the app verifies a code rather than following a magic link, so the
 /// same call serves both clients.
 export async function requestOtp(email) {
-  // The walkthrough must never send a real email, so the fixture answers here
-  // too — its session is already signed in, but a stray call cannot escape.
-  if (DEMO) return
+  // The walkthrough must never send a real email, so the fixture answers here.
+  if (DEMO) return demoAuth.sendCode()
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: true }
@@ -136,14 +147,14 @@ export async function requestOtp(email) {
 }
 
 export async function verifyOtp(email, token) {
-  if (DEMO) return demoAuth.session()
+  if (DEMO) return demoAuth.signIn(token)
   const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
   if (error) throw translate(error)
   return data.session
 }
 
 export async function signOut() {
-  if (DEMO) return
+  if (DEMO) return demoAuth.signOut()
   // While the session still exists, so the delete RPC knows who is asking.
   // Not remembered as «off»: the next account on this browser gets repaired.
   await disablePush({ rememberOff: false }).catch(() => {})
@@ -204,7 +215,23 @@ export const deleteAccount = () => rpc('delete_account')
 export const getMyWorkspaces = () => rpc('get_my_workspaces')
 export const getWorkspace = (workspaceId) => rpc('get_workspace', { p_workspace_id: workspaceId })
 export const getInvitePreview = (code) => rpc('get_workspace_by_invite', { p_code: code })
-export const joinWorkspace = (code) => rpc('join_workspace', { p_code: code })
+
+/// Uses an invite code. A group whose admin lets people in by hand answers
+/// «requested» or «declined»: neither of the two has let anybody in.
+export async function joinWorkspace(code) {
+  const answer = await rpc('join_workspace', { p_code: code })
+  if (answer?.status === 'requested' || answer?.status === 'declined') return { status: answer.status }
+  if (!answer?.workspace_id) throw new Error(GENERAL_ERROR)
+  return { status: 'joined', workspaceId: answer.workspace_id }
+}
+/// Takes back my own request while it still waits.
+export const withdrawJoinRequest = (workspaceId) => rpc('withdraw_workspace_join_request', { p_workspace_id: workspaceId })
+
+/// Admin only: who waits to be let in, oldest first, and the answer to one of
+/// them. «not_found» is somebody already answered, on another device maybe.
+export const getJoinRequests = async (workspaceId) => (await rpc('get_workspace_join_requests', { p_workspace_id: workspaceId })) ?? []
+export const answerJoinRequest = (requestId, accept) => rpc('respond_workspace_join_request', { p_request_id: requestId, p_accept: accept })
+
 export const leaveWorkspace = (workspaceId) => rpc('leave_workspace', { p_workspace_id: workspaceId })
 
 // ── Events ────────────────────────────────────────────────────────────────

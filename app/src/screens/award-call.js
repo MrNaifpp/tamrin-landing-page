@@ -13,13 +13,13 @@ import { useClock } from './award.js'
 /// pass by without a word. It says one thing at a time and goes once it is done:
 /// the three to name, the vote to cast, then the result to see.
 function callOf(award, me) {
-  if (award.status === 'nomination' && award.canNominate) return ['رشّح ثلاثة لرجل المباراة', () => award.title]
+  if (award.status === 'nomination' && award.canNominate) return ['رشّح ثلاثة لرجل المباراة']
   if (award.status === 'open' && award.canVote && !award.myVoteId && new Date(award.closesAt).getTime() > Date.now()) {
-    return ['صوّت لرجل المباراة', (now) => html`${award.title} · ينتهي بعد <bdi>${countdown(award.closesAt, now)}</bdi>`]
+    return ['صوّت لرجل المباراة', (now) => html`<i>·</i> ينتهي بعد <bdi>${countdown(award.closesAt, now)}</bdi>`]
   }
   if (award.status === 'closed' && award.winnerId && !hasSeenWalkout(award.eventId)) {
     const isMe = award.players.find(({ id }) => id === award.winnerId)?.userId === me
-    return [isMe ? 'أنت رجل المباراة' : 'رجل المباراة انكشف', () => award.title]
+    return [isMe ? 'أنت رجل المباراة' : 'رجل المباراة انكشف']
   }
   return null
 }
@@ -49,7 +49,7 @@ function Call({ award, call: [title, detail] }) {
     <div class="call">
       <button onClick=${() => { click(); navigate({ name: 'event', eventId: award.eventId, entry: 'award' }) }}>
         <${Icon.trophy} />
-        <span><strong>${title}</strong><small>${detail(now)}</small></span>
+        <span><strong>${title}</strong><small><span>${award.title}</span>${detail && html`<span>${detail(now)}</span>`}</small></span>
         <i class="chev"><${Icon.chevronStart} /></i>
       </button>
     </div>

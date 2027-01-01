@@ -46,6 +46,14 @@ export function refreshFeed() {
   return reading
 }
 
+/// Something about a group that this visit has just changed or read, on the
+/// shelf too.
+export function noteGroup(id, columns) {
+  if (!groupOf(id)) return
+  feed = { ...feed, workspaces: feed.workspaces.map((group) => (group.id === id ? { ...group, ...columns } : group)) }
+  tell()
+}
+
 /// What is already known of one date: enough to draw its page at once.
 export function knownEvent(id) {
   const event = feed?.events?.find((each) => each.id === id) ?? past?.events?.find((each) => each.id === id)

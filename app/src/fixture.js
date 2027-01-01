@@ -12,7 +12,11 @@
 // it. `?demo=new` is the same walk by someone signing in for the first time,
 // and `?demo=nominee` by someone the organizer has just named, who has neither
 // a card nor a place; `nominee-card` and `nominee-place` miss only that one.
-// `?demo=card` is by someone who made his card before.
+// `?demo=card` is by someone who made his card before, and `?demo=login` starts
+// before signing in: any address and any six digits but 000000 get in, and
+// signing out leads back there. Invite links to try at `/join/<code>`:
+// DEMOOPENJOIN lets him in, DEMOAPPROVAL asks its admin, DEMODECLINED was told
+// no, and DEMO-VOLL is a group he is already in.
 
 import { RATING_SPORTS, overallFor } from './sports.js'
 import { talkRpc } from './demo/talk.js'
@@ -57,6 +61,7 @@ const PAST_B = 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2'
 const PAST_C = 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3'
 const VOTE_EVENT = 'a7a7a7a7-a7a7-4a7a-8a7a-a7a7a7a7a7a7'
 const MINE_EVENT = 'a8a8a8a8-a8a8-4a8a-8a8a-a8a8a8a8a8a8'
+const MINE_NEXT = 'a9a9a9a9-a9a9-4a9a-8a9a-a9a9a9a9a9a9'
 
 const STC_METHOD = '77777777-7777-4777-8777-777777777777'
 const CASH_METHOD = '88888888-8888-4888-8888-888888888888'
@@ -90,7 +95,7 @@ const workspaces = [
   workspace({ id: OWED_WS, name: 'عضو: قطة سابقة', invite_code: 'DEMO-OWED', sport: 'basketball', symbol: 'figure.basketball', color: 'red', member_count: 10 }),
   workspace({ id: VOLLEY_WS, name: 'طائرة الشاطئ', invite_code: 'DEMO-VOLL', sport: 'volleyball', symbol: 'figure.volleyball', color: 'blue', member_count: 12 }),
   workspace({ id: SETTINGS_WS, name: 'عضو: إعدادات التسجيل', invite_code: 'DEMO-RULE', sport: 'soccer', symbol: 'figure.soccer', color: 'purple', member_count: 20 }),
-  workspace({ id: MINE_WS, name: 'مشرف: رجل المباراة', invite_code: 'DEMO-MINE', sport: 'soccer', symbol: 'figure.soccer', color: 'green', member_count: 11, owner_id: ME })
+  workspace({ id: MINE_WS, name: 'مشرف: رجل المباراة', invite_code: 'DEMO-MINE', sport: 'soccer', symbol: 'figure.soccer', color: 'green', member_count: 11, owner_id: ME, join_policy: 'approval' })
 ]
 
 const event = (fields) => ({
@@ -178,6 +183,11 @@ const events = [
     id: DECLINED_EVENT, workspace_id: SETTINGS_WS, name: 'طلب ما انقبل',
     location: 'ملعب الياسمين', start_date: hoursFromNow(118), end_date: hoursFromNow(119.5),
     max_participants: 14, approval_mode: 'manual'
+  }),
+  // A group of mine, with people waiting to be let in.
+  event({
+    id: MINE_NEXT, workspace_id: MINE_WS, name: 'مشرف: طلبات الانضمام', creator_id: ME,
+    location: 'ملعب الرواد', start_date: hoursFromNow(100), end_date: hoursFromNow(101.5), max_participants: 14
   })
 ]
 
@@ -284,7 +294,8 @@ const rosters = {
   [NEXT_OWED_EVENT]: CAST.slice(0, 5).map((person, i) => castSeat(person, i, { payment_status: 'pending', payment_declared_at: null })),
   [VOLLEY_EVENT]: CAST.slice(0, 7).map(([name], i) => castSeat([name, VOLLEY_CAST[i]], i)),
   [APPROVAL_EVENT]: CAST.slice(0, 6).map((person, i) => castSeat(person, i)),
-  [DECLINED_EVENT]: CAST.slice(0, 9).map((person, i) => castSeat(person, i))
+  [DECLINED_EVENT]: CAST.slice(0, 9).map((person, i) => castSeat(person, i)),
+  [MINE_NEXT]: CAST.slice(2, 8).map((person, i) => castSeat(person, i + 2))
 }
 
 pastEvents.forEach(({ id, workspace_id: group, max_participants: most }, i) => {
@@ -413,8 +424,25 @@ function settle(eventId) {
 
 const payments = {}
 
+const OUT_KEY = 'tamrin.demo.out'
+if (DEMO && WALK) WALK === 'login' ? sessionStorage.setItem(OUT_KEY, '1') : sessionStorage.removeItem(OUT_KEY)
+const SESSION = { user: { id: ME, email: 'demo@tamrien.app', user_metadata: {} } }
+const pause = (ms) => new Promise((done) => setTimeout(done, ms))
+let tell = null
+
 export const demoAuth = {
-  session: () => ({ user: { id: ME, email: 'demo@tamrien.app', user_metadata: {} } }),
+  session: () => (sessionStorage.getItem(OUT_KEY) ? null : SESSION),
+  onChange(handler) { tell = handler; return () => { tell = null } },
+  async sendCode() { await pause(600); refuse('send_code') },
+  async signIn(token) {
+    await pause(700)
+    refuse('sign_in')
+    if (token === '000000') throw new Error('الرمز غير صحيح أو انتهت مدته. تأكد منه أو اطلب رمزًا جديدًا.')
+    sessionStorage.removeItem(OUT_KEY)
+    tell?.(SESSION)
+    return SESSION
+  },
+  async signOut() { sessionStorage.setItem(OUT_KEY, '1'); tell?.(null) },
   profile: () => profile,
   /// Columns of `users`, exactly as they would be written.
   update: async (columns) => { refuse('users'); profile = { ...profile, ...columns } }
@@ -427,6 +455,33 @@ function refuse(name) {
   if ((sessionStorage.getItem('tamrin.demo.fail') ?? '').split(',').includes(name)) throw new Error('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.')
 }
 
+// ── Being let into a group ────────────────────────────────────────────────
+
+/// The three groups an invite can lead to that he is not in, by the app's own
+/// trial codes.
+const DOORS = {
+  DEMOOPENJOIN: { group: workspace({ id: 'd3b00000-0000-4000-8000-00000a990002', name: 'كورة الأحد مع الربع', invite_code: 'DEMOOPENJOIN', sport: 'soccer', symbol: 'figure.soccer', member_count: 12 }) },
+  DEMOAPPROVAL: { policy: 'approval', group: workspace({ id: 'd3b00000-0000-4000-8000-00000a990001', name: 'مجموعة بموافقة المشرف', invite_code: 'DEMOAPPROVAL', sport: 'soccer', symbol: 'figure.soccer', member_count: 14 }) },
+  DEMODECLINED: { policy: 'approval', group: workspace({ id: 'd3b00000-0000-4000-8000-00000a990003', name: 'مجموعة ردّت طلبك', invite_code: 'DEMODECLINED', sport: 'soccer', symbol: 'figure.soccer', member_count: 9 }) }
+}
+function invited(code) {
+  const group = workspaces.find(({ invite_code: own }) => own === code)
+  const door = DOORS[code] ?? (group && { group })
+  if (!door) throw Object.assign(new Error('رابط الدعوة غير صالح.'), { cause: { message: 'Invalid invite link' } })
+  return door
+}
+/// workspace_join_requests, the member's own: pending | declined.
+const asked = { [DOORS.DEMODECLINED.group.id]: 'declined' }
+
+/// Who waits at the door of my own group, and who I let in.
+const joiners = {
+  [MINE_WS]: [['فهد السالم', 'هجوم'], ['عمر الحازمي', 'وسط'], ['بندر العمري', 'دفاع']].map(([name, position], i) => ({
+    id: `a9900000-0000-4000-8000-00000000000${i}`, user_id: `j${i}`, display_name: name, avatar_url: null, player_position: position, created_at: hoursFromNow(-9 + i * 3)
+  }))
+}
+const admitted = {}
+const groupsNow = () => workspaces.map((group) => ({ join_policy: 'open', ...group, pending_join_requests: joiners[group.id]?.length ?? 0 }))
+
 function feedEvents() {
   return events.filter((e) => !isOver(e) || (!e.cancelled_at && myPending(e.id).length))
     .map((e) => ({ ...e, requires_payment_action: isOver(e) && !e.cancelled_at && myPending(e.id).length > 0 }))
@@ -438,11 +493,11 @@ export async function demoRpc(name, params = {}) {
   refuse(name)
   switch (name) {
     case 'get_my_workspaces':
-      return workspaces
+      return groupsNow()
     case 'get_my_feed': {
       const list = feedEvents()
       return {
-        workspaces,
+        workspaces: groupsNow(),
         events: list,
         participants: list.flatMap((e) => withFaces(rosterOf(e.id)).map((row) => ({ ...row, event_id: e.id }))),
         responses: []
@@ -463,7 +518,8 @@ export async function demoRpc(name, params = {}) {
           { user_id: ME, display_name: profile.name, postion: found.sport === 'volleyball' ? positionOf('volleyball', ME) : profile.postion, is_owner: found.owner_id === ME },
           ...CAST.map(([memberName, position], i) => ({
             user_id: `p${i}`, display_name: memberName, postion: found.sport === 'volleyball' ? VOLLEY_CAST[i] : position, is_owner: false
-          }))
+          })),
+          ...(admitted[found.id] ?? [])
         ])
       }
     }
@@ -642,10 +698,52 @@ export async function demoRpc(name, params = {}) {
       settle(eventId)
       return { status: 'paid' }
     }
-    case 'get_workspace_by_invite':
-      return { id: FREE_WS, name: workspaces[0].name, owner_name: 'نايف', member_count: 14, is_member: true }
-    case 'join_workspace':
-      return { workspace_id: FREE_WS }
+    case 'get_workspace_by_invite': {
+      const { group, policy = 'open' } = invited(params.p_code)
+      const isMember = workspaces.some(({ id }) => id === group.id)
+      return {
+        id: group.id, name: group.name, owner_name: group.owner_id === ME ? profile.name : 'نايف', member_count: group.member_count,
+        is_member: !demoAuth.session() ? false : isMember, join_policy: policy, my_request_status: isMember ? null : asked[group.id] ?? null
+      }
+    }
+    case 'join_workspace': {
+      const { group, policy } = invited(params.p_code)
+      if (policy === 'approval') {
+        asked[group.id] ??= 'pending'
+        return { status: asked[group.id] === 'declined' ? 'declined' : 'requested', name: group.name }
+      }
+      if (!workspaces.some(({ id }) => id === group.id)) {
+        workspaces.push(group)
+        events.push(event({
+          id: 'ab0ab0ab-ab0a-4ab0-8ab0-ab0ab0ab0ab0', workspace_id: group.id, name: 'كورة الأحد مع الربع', location: 'ملعب الواحة',
+          start_date: hoursFromNow(20), end_date: hoursFromNow(21.5), max_participants: 14
+        }))
+        rosters['ab0ab0ab-ab0a-4ab0-8ab0-ab0ab0ab0ab0'] = CAST.slice(0, 7).map((person, i) => castSeat(person, i))
+      }
+      return { status: 'joined', workspace_id: group.id, name: group.name }
+    }
+    case 'withdraw_workspace_join_request': {
+      const waits = asked[params.p_workspace_id] === 'pending'
+      if (waits) delete asked[params.p_workspace_id]
+      return { status: waits ? 'withdrawn' : 'not_found' }
+    }
+    case 'leave_workspace': {
+      const at = workspaces.findIndex(({ id }) => id === params.p_workspace_id)
+      if (at >= 0) workspaces.splice(at, 1)
+      for (const list of [events, pastEvents]) {
+        for (let i = list.length - 1; i >= 0; i--) if (list[i].workspace_id === params.p_workspace_id) list.splice(i, 1)
+      }
+      return null
+    }
+    case 'get_workspace_join_requests':
+      return joiners[params.p_workspace_id] ?? []
+    case 'respond_workspace_join_request': {
+      const [groupId, list] = Object.entries(joiners).find(([, rows]) => rows.some(({ id }) => id === params.p_request_id)) ?? []
+      if (!list) return { status: 'not_found' }
+      const [person] = list.splice(list.findIndex(({ id }) => id === params.p_request_id), 1)
+      if (params.p_accept) (admitted[groupId] ??= []).push({ user_id: person.user_id, display_name: person.display_name, postion: person.player_position, is_owner: false })
+      return { status: params.p_accept ? 'accepted' : 'declined', workspace_id: groupId, user_id: person.user_id }
+    }
     default: {
       for (const part of [talkRpc, awardRpc]) {
         const answer = part(name, params, world)
@@ -664,6 +762,8 @@ const world = {
   seats: liveSeats,
   event: eventById,
   isOwner: (groupId) => workspaces.find(({ id }) => id === groupId)?.owner_id === ME,
+  /// Dates of mine that are over, whose three are still to be named.
+  toName: () => [MINE_EVENT],
   nameOf: (userId) => (userId === ME ? profile.name : CAST[castIndex(userId)]?.[0] ?? 'نايف'),
   faces: (userId) => (userId ? facesOf(userId) : { avatar_url: null, player_card_url: null }),
   /// His Overall in football, or null when nobody has rated him.
@@ -675,5 +775,7 @@ const world = {
 }
 
 if (DEMO) seedAwards(world, { open: VOTE_EVENT, old: PAST_B, named })
+// Someone signing in for the first time is in no group yet.
+if (WALK === 'new') for (const list of [workspaces, events, pastEvents]) list.length = 0
 /// «خيارات التجربة» on the award's page: the hour of a vote in one tap.
 export const demoAwardOptions = (eventId, award) => (DEMO ? awardOptions(world, eventId, award) : [])

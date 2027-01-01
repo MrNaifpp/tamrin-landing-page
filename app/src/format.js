@@ -29,7 +29,8 @@ export const NOUNS = {
   player: { singular: 'لاعب', dual: 'لاعبين', plural: 'لاعبين' },
   member: { singular: 'عضو', dual: 'عضوان', plural: 'أعضاء' },
   seat: { singular: 'مقعد', dual: 'مقعدين', plural: 'مقاعد' },
-  session: { singular: 'موعد', dual: 'موعدين', plural: 'مواعيد' }
+  session: { singular: 'موعد', dual: 'موعدين', plural: 'مواعيد' },
+  joinRequest: { singular: 'طلب انضمام', dual: 'طلبين انضمام', plural: 'طلبات انضمام' }
 }
 
 /// 1 → «لاعب واحد», 2 → «لاعبين», 3–10 → «3 لاعبين», 11+ → «11 لاعب».

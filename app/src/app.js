@@ -16,6 +16,7 @@ import { tidyPhoto } from './avatar.js'
 import { sendUnsent } from './card/worn.js'
 import { NomineeWatch } from './screens/nominee.js'
 import { forgetFeed } from './feed.js'
+import { withTransition } from './motion.js'
 
 /// The member-side web build of تمرين. Everything an organizer does — creating
 /// a group, opening a workout, confirming that money arrived — stays in the
@@ -25,6 +26,7 @@ function App() {
   const [session, setSession] = useState(undefined) // undefined = still checking
   const [profile, setProfile] = useState(undefined)
   const [error, setError] = useState(null)
+  const [signsIn, setSignsIn] = useState(false) // from an invite, on to signing in
 
   useEffect(() => {
     getSession().then(setSession).catch(() => setSession(null))
@@ -76,7 +78,15 @@ function App() {
   // A member who followed an invite or event link before signing in keeps that
   // link in the address bar, so verifying the code lands them on it — the same
   // pendingJoinCode / pendingEventId walk the app does across its login flow.
-  if (!session) return html`<div class="enter-fade" key="auth"><${LoginScreen} /></div>`
+  // An invite says what it is first.
+  if (!session) {
+    const isInvited = route.name === 'join'
+    return isInvited && !signsIn
+      ? html`<div class="enter-fade" key="invite"><${JoinScreen} key=${route.code} code=${route.code} session=${null}
+               onSignIn=${() => withTransition('forward', () => setSignsIn(true))} /></div>`
+      : html`<div class="enter-fade" key="auth"><${LoginScreen} route=${route}
+               onLeave=${isInvited ? () => withTransition('back', () => setSignsIn(false)) : null} /></div>`
+  }
 
   if (profile === undefined) return html`<div class="app"><${Spinner} /></div>`
 
@@ -92,7 +102,7 @@ function App() {
         return html`<${EventScreen} key=${route.eventId} eventId=${route.eventId} entry=${route.entry}
                       session=${session} profile=${profile} />`
       case 'join':
-        return html`<${JoinScreen} key=${route.code} code=${route.code} />`
+        return html`<${JoinScreen} key=${route.code} code=${route.code} session=${session} />`
       case 'team':
         return html`<${TeamScreen} key=${route.workspaceId} workspaceId=${route.workspaceId} eventId=${route.eventId}
                       session=${session} />`

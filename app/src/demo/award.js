@@ -166,8 +166,10 @@ export function awardRpc(name, params, world) {
       return null
     }
     case 'get_my_match_awards':
-      return Promise.all(Object.keys(polls).filter((id) => polls[id].closesAt > Date.now() - 24 * 60 * MINUTE).map((id) => answer(world.event(id), world)))
-        .then((list) => list.filter(({ status }) => status !== 'unavailable'))
+      return Promise.all([...new Set([...world.toName(), ...Object.keys(polls)])]
+        .filter((id) => world.event(id) && (!polls[id]?.closesAt || polls[id].closesAt > Date.now() - 24 * 60 * MINUTE))
+        .map((id) => answer(world.event(id), world)))
+        .then((list) => list.filter(({ status, canNominate }) => status !== 'unavailable' && (status !== 'nomination' || canNominate)))
   }
 }
 

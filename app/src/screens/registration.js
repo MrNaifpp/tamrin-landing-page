@@ -383,7 +383,7 @@ export function RegistrationSheet({ event, profile, destination, mine, myGuests,
                   onClick=${() => dismiss(() => navigate({ name: 'event', eventId: owed.id, entry: 'pay' }, { replace: true }))}>
             ادفع الآن
           </button>
-          <button class="action action-later" onClick=${() => dismiss(onClose)}>لاحقاً</button>
+          <button class="action action-later" onClick=${() => dismiss(onClose)}>لاحقًا</button>
         </div>
       `}
 
