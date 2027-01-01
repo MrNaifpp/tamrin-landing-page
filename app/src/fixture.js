@@ -12,6 +12,7 @@
 // it. `?demo=new` is the same walk by someone signing in for the first time,
 // and `?demo=nominee` by someone the organizer has just named, who has neither
 // a card nor a place; `nominee-card` and `nominee-place` miss only that one.
+// `?demo=card` is by someone who made his card before.
 
 import { RATING_SPORTS, overallFor } from './sports.js'
 import { talkRpc } from './demo/talk.js'
@@ -68,7 +69,7 @@ let profile = WALK === 'new' ? null : {
   user_id: ME, name: 'فارس', postion: 'وسط', avatar_url: null, stc_pay_number: null,
   player_card_url: null, player_card_generated_at: null,
   hometown_name: null, hometown_lat: null, hometown_lng: null, hometown_region_id: null, hometown_boundary: null,
-  ...(WALK === 'nominee-place' && { player_card_url: new URL('../assets/demo/me-card.webp', import.meta.url).href, player_card_generated_at: new Date().toISOString() }),
+  ...(['nominee-place', 'card'].includes(WALK) && { player_card_url: new URL('../assets/demo/me-card.webp', import.meta.url).href, player_card_generated_at: new Date().toISOString() }),
   ...(WALK === 'nominee-card' && { hometown_name: 'حائل', hometown_lat: 27.5219, hometown_lng: 41.6907, hometown_region_id: 'SA-06' })
 }
 

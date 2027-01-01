@@ -325,6 +325,23 @@ img { display: block; }
 .row-step.is-before { inset-inline-start: 14px; }
 .row-step.is-after { inset-inline-end: 14px; }
 
+/* What a vote wants of him, over the foot of the page. */
+.call { position: absolute; z-index: 5; bottom: calc(18px + env(safe-area-inset-bottom)); inset-inline: 20px; display: grid; justify-items: center; pointer-events: none; }
+.call button { pointer-events: auto; display: flex; align-items: center; gap: 12px; width: 100%; max-width: 390px; min-height: 60px; padding: 8px 20px; border-radius: 999px; color: #fff; text-align: start; background: rgba(40, 40, 42, 0.62); border: 0.5px solid var(--glass-line); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.28); transition: transform var(--press-dur) var(--press), background-color 0.2s var(--smooth); animation: call-in 0.5s var(--settle) 0.35s both; }
+.call button:active { transform: scale(0.97); }
+.call svg { flex: none; width: 22px; height: 22px; }
+.call span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.call strong { font-size: 15px; font-weight: 700; line-height: 1.45; }
+.call small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
+.call .chev { display: grid; color: rgba(255, 255, 255, 0.5); }
+.call .chev svg { width: 14px; height: 14px; }
+@media (hover: hover) and (pointer: fine) { .call button:hover { background: rgba(66, 66, 69, 0.7); } }
+/* A computer's header has the room, and the posters reach the foot. */
+.home.is-side .call { top: 24px; bottom: auto; inset-inline: 210px; }
+.home.is-side .call button { animation-name: call-down; }
+@keyframes call-down { from { opacity: 0; transform: translateY(-22px) scale(0.97); } }
+@keyframes call-in { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
+
 /* Pulled past the top of a list. */
 .pull { position: absolute; z-index: 4; top: calc(var(--header-h) - 34px); inset-inline: 0; display: grid; place-items: center; pointer-events: none; }
 .pull .spinner { animation-play-state: paused; transform: rotate(calc(var(--turn) * 300deg)); }
@@ -3170,9 +3187,9 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 
 /* What a nominee is asked for before his vote goes out. The page he was on
    stays under it, blurred and dark, and the steps change on that one ground. */
-.nominee { position: fixed; inset: 0; z-index: 50; overflow: hidden; outline: none; color: #fff; }
-.nominee-ground { position: absolute; inset: 0; background: linear-gradient(rgba(12, 12, 12, 0.52), rgba(12, 12, 12, 0.6) 50%, rgba(12, 12, 12, 0.76)); -webkit-backdrop-filter: blur(36px) saturate(0.9); backdrop-filter: blur(36px) saturate(0.9); }
-.nominee .card-page { position: absolute; inset: 0; height: auto; background: none; }
+.flow { position: fixed; inset: 0; z-index: 50; overflow: hidden; outline: none; color: #fff; }
+.flow-ground { position: absolute; inset: 0; background: linear-gradient(rgba(12, 12, 12, 0.52), rgba(12, 12, 12, 0.6) 50%, rgba(12, 12, 12, 0.76)); -webkit-backdrop-filter: blur(36px) saturate(0.9); backdrop-filter: blur(36px) saturate(0.9); }
+.flow .card-page { position: absolute; inset: 0; height: auto; background: none; }
 .flow-page { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
 
 .card-bar.is-step { grid-template-columns: minmax(var(--touch), 1fr) auto minmax(var(--touch), 1fr); min-height: 66px; }
@@ -3207,10 +3224,31 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .flow-map > p { position: absolute; top: 83%; inset-inline: 28px; max-width: 360px; margin: 0 auto; transform: translateY(-50%); text-align: center; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.66); text-wrap: balance; transition: opacity 0.3s var(--smooth); }
 .flow-map > p.is-away { opacity: 0; }
 
+/* Pages turned by a swipe. */
+.flow-pages { display: flex; min-height: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.flow-pages::-webkit-scrollbar { display: none; }
+.flow-pages > .flow-main { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.card-foot > .flow-dots { margin-bottom: 8px; }
+.flow-dots i { transition: width 0.3s var(--smooth), background-color 0.3s var(--smooth); }
+
+/* The light on its own: nothing of it is cut where the page is turned. */
+.award-light { position: relative; width: 100%; height: 100%; -webkit-mask: linear-gradient(#000, #000 calc(100% - 17px), transparent) 0 100% / 100% calc(100% + 176px) no-repeat; mask: linear-gradient(#000, #000 calc(100% - 17px), transparent) 0 100% / 100% calc(100% + 176px) no-repeat; -webkit-mask-clip: no-clip; mask-clip: no-clip; }
+.award-light .walkout-scene { contain: layout style; overflow: visible; }
+
+/* Three cards dealt side by side, and a vote on the middle one. */
+.vote-art { --w: min(47cqw, (100cqh - 60px) * 0.7273, 250px); position: relative; width: 0; height: 0; }
+.vote-card { position: absolute; width: var(--w); aspect-ratio: 370.8218 / 509.88; left: calc(var(--w) * -0.5); top: calc(var(--w) * -0.6875); transform: translateX(calc(var(--side) * var(--w) * 0.52)) translateY(16px) rotate(calc(var(--side) * 7deg)) scale(0.88); transition: transform 0.5s var(--bouncy), filter 0.4s var(--smooth); animation: vote-deal 0.62s var(--bouncy) var(--i) backwards; }
+.vote-card.is-middle { z-index: 1; transform: scale(0.94); }
+.is-voted .vote-card { transform: translateX(calc(var(--side) * var(--w) * 0.52)) translateY(16px) rotate(calc(var(--side) * 7deg)) scale(0.82); filter: brightness(0.66); }
+.is-voted .vote-card.is-middle { transform: scale(1.04); filter: none; }
+@keyframes vote-deal { from { opacity: 0; translate: 0 70px; } }
+.vote-mark { position: absolute; bottom: -15px; left: 50%; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; background: var(--success); transform: translateX(-50%); animation: pop-in 0.5s var(--bouncy) both; }
+.vote-mark svg { width: 13px; height: 13px; }
+
 /* One step fades into the next on the same ground; the card and the button
    that both have stay where they are. */
-.nominee-ground { view-transition-name: flow-ground; }
-.nominee > .card-page { view-transition-name: flow-page; }
+.flow-ground { view-transition-name: flow-ground; }
+.flow > .card-page { view-transition-name: flow-page; }
 ::view-transition-old(flow-ground) { display: none; }
 ::view-transition-new(flow-ground) { animation: none; }
 ::view-transition-old(flow-page) { animation: leave-fade 0.26s ease both; }

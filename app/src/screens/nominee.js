@@ -17,6 +17,7 @@ import { navigate, useLayer } from '../router.js'
 import { click, success } from '../haptics.js'
 import { PlayerCardScreen } from './player-card.js'
 import { HometownSheet } from './hometown.js'
+import { markCardAnnouncementSeen } from './announcement.js'
 import { useClock } from './award.js'
 
 /// What a nominee goes through before the vote he is in can go out: his card,
@@ -92,6 +93,8 @@ function NomineeFlow({ nominee, session, profile, onProfile, onVote }) {
     number: flow.behind + flow.steps.indexOf(key) + 1, count: flow.behind + flow.steps.length,
     isOptional: released || moot, leave: () => leave(),
     async finished() {
+      // Having made his card, he is not invited to make it.
+      if (key === 'card') markCardAnnouncementSeen()
       const next = flow.steps[flow.steps.indexOf(key) + 1]
       if (next) go(next)
       else await end()
@@ -129,8 +132,8 @@ function NomineeFlow({ nominee, session, profile, onProfile, onVote }) {
   }
 
   return html`
-    <div class="nominee" ref=${(node) => { box.current = node; modal.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="أنت مرشّح لرجل المباراة">
-      <div class="nominee-ground"></div>
+    <div class="flow nominee" ref=${(node) => { box.current = node; modal.current = node }} tabindex="-1" role="dialog" aria-modal="true" aria-label="أنت مرشّح لرجل المباراة">
+      <div class="flow-ground"></div>
       ${page === 'opening' && html`<${Opening} key="opening" todo=${todo} released=${released} card=${card} worn=${worn} onBegin=${begin} onLeave=${() => leave()} />`}
       ${page === 'card' && html`<${PlayerCardScreen} key="card" session=${session} profile=${profile} sport=${sport} onProfile=${onProfile} step=${stepOf('card')} />`}
       ${page === 'place' && html`<${PlacePage} key="place" user=${user} profile=${profile} onProfile=${onProfile} step=${stepOf('place')} />`}

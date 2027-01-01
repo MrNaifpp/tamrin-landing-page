@@ -65,7 +65,7 @@ const copy = ({ canvas, frame }) => {
 }
 
 /// Builds the scene into `box` and gives back what draws one moment of it.
-async function build(box, { geometry, line, place, position, overall, face, isStill }) {
+async function build(box, { geometry, line, place, position, overall, face, isStill, dims = true }) {
   const { w, h } = geometry.size, { card } = geometry
   const ratio = Math.min(3, globalThis.devicePixelRatio || 1)
   const [light, faces] = await Promise.all([lightPictures(geometry), awardFaces(face.card, face.portrait, card.w, ratio, face.rect)])
@@ -139,7 +139,7 @@ async function build(box, { geometry, line, place, position, overall, face, isSt
   /// `breath` is given where something else keeps the light breathing.
   function drawLight(t, breath) {
     const level = reveal.light(t, breath)
-    dim({ opacity: fade(reveal.dim(t)) })
+    if (dims) dim({ opacity: fade(reveal.dim(t)) })
     air({ opacity: fade(level) })
     scaled = reveal.scale(t)
     // It opens to the card's width, whatever that is by now.
@@ -192,7 +192,7 @@ async function build(box, { geometry, line, place, position, overall, face, isSt
       turn = amount < 0.01 ? '' : ` perspective(${(card.h / 0.6).toFixed(0)}px) rotate3d(${(pitch / amount).toFixed(4)}, ${(yaw / amount).toFixed(4)}, 0, ${amount.toFixed(3)}deg)`
       place3d()
     },
-    geometry
+    geometry, box
   }
 }
 
@@ -249,6 +249,97 @@ function arrowOfLight(parent, unit, ratio) {
     paint.fillStyle = spot
     paint.fillRect(w / 2 - 46, -42, 92, 92)
   }
+}
+
+/// What turns the card: the phone, a finger across the page, or the pointer.
+/// Where a finger has other things to do on the page, it is left out of it.
+function useLean(page, scene, lean, active, byFinger = true) {
+  useEffect(() => {
+    if (!active) return
+    const node = page.current, made = createLean((angle) => scene.current?.lean(angle))
+    lean.current = made
+    let from = null, moved = 0
+    const over = ({ clientX, clientY }) => {
+      const { card } = scene.current.geometry, { left, top } = scene.current.box.getBoundingClientRect()
+      const near = (at, middle, half) => Math.min(1.4, Math.max(-1.4, (at - middle) / half))
+      made.point(near(clientX - left, card.x + card.w / 2, card.w * 0.62), near(clientY - top, card.y + card.h / 2, card.h * 0.62))
+    }
+    const down = (event) => { from = event.pointerType === 'mouse' || !byFinger ? null : { x: event.clientX, y: event.clientY }; moved = 0 }
+    const move = (event) => {
+      if (event.pointerType === 'mouse') { over(event); return }
+      if (!from) return
+      made.drag(event.clientX - from.x, event.clientY - from.y)
+      moved += Math.hypot(event.clientX - from.x, event.clientY - from.y)
+      from = { x: event.clientX, y: event.clientY }
+    }
+    const up = () => { from = null }
+    const leave = (event) => { if (event.pointerType === 'mouse') made.leave() }
+    const tap = () => { if (moved < 8 && byFinger) made.ask() }
+    const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave, click: tap }
+    for (const [type, act] of Object.entries(events)) node.addEventListener(type, act)
+    return () => { made.stop(); lean.current = null; for (const [type, act] of Object.entries(events)) node.removeEventListener(type, act) }
+  }, [active])
+}
+
+/// The end of the reveal on its own, in a part of another page: the light comes
+/// down onto the winner's card (AnnouncementAwardArt). It is the reveal's own
+/// light and the reveal's own card, so the two can never look different.
+/// `height` says how tall the card stands in a band this high.
+const ALONE = timeline({ hasMap: false, hasPosition: false, hasRating: false })
+/// The wait in the dark is the reveal's to build up to. Here the light is
+/// already on its way when the page opens.
+const LEAD = 0.75
+/// How far over the band the light starts. It comes from behind the words
+/// there, so it comes up from nothing.
+const OVERHANG = 96
+
+export function AwardLight({ face, height, label }) {
+  const page = useRef(null), box = useRef(null), scene = useRef(null), lean = useRef(null), start = useRef(null)
+  const [size, setSize] = useState(null)
+  const [landed, setLanded] = useState(false)
+  const still = reduceMotion()
+  useLayoutEffect(() => {
+    const measure = () => { const { clientWidth: w, clientHeight: h } = page.current; setSize((last) => (last?.w === w && last.h === h ? last : { w, h })) }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(page.current)
+    return () => watch.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!size?.h) return
+    let live = true, frame = 0
+    const h = height(size.h), w = h * RATIO
+    const geometry = {
+      size: { w: size.w, h: size.h + OVERHANG }, source: { x: size.w / 2, y: 0 }, sourceHalf: 66,
+      card: { x: (size.w - w) / 2, y: OVERHANG + (size.h - h) / 2, w, h }, corner: (w * CARD.corner) / CARD.width,
+      fadeIn: OVERHANG + 10, fadeOut: 110, spread: Math.min(size.w, w / 0.6), air: Math.min(size.w, w * 2.2)
+    }
+    build(box.current, { geometry, line: ALONE, face, isStill: still, dims: false }).then((made) => {
+      if (!live) return
+      scene.current = made
+      if (still) { made.rest(); return }
+      const isFirst = start.current == null
+      start.current ??= performance.now()
+      let felt = !isFirst
+      const draw = (now) => {
+        const t = LEAD + Math.max(0, now - start.current) / 1000
+        // The one beat worth feeling: the light reaching him.
+        if (!felt && t >= reveal.lit) { felt = true; click(0.7) }
+        if (t >= reveal.landed) setLanded(true)
+        if (t >= reveal.rest) { made.rest(); return }
+        made.draw(ALONE.light + t)
+        frame = requestAnimationFrame(draw)
+      }
+      draw(performance.now())
+    }).catch((failure) => console.error(failure))
+    return () => { live = false; cancelAnimationFrame(frame) }
+  }, [size])
+  useLean(page, scene, lean, landed && !still, false)
+  return html`
+    <div class="award-light" ref=${page} role="img" aria-label=${label}>
+      <div class="walkout-scene" ref=${box} dir="ltr" aria-hidden="true" style=${`top:${-OVERHANG}px`}></div>
+    </div>
+  `
 }
 
 /// `face` is { card, portrait, rect }, `place` what walkoutPlace answered.
@@ -358,32 +449,7 @@ export function WinnerStage({ name, place, placeName, position, overall, face, s
     return () => document.removeEventListener('visibilitychange', look)
   }, [held, ready])
 
-  // What turns the card: the phone, a finger across the page, or the pointer.
-  useEffect(() => {
-    if (!ready || still) return
-    const node = page.current, made = createLean((angle) => scene.current?.lean(angle))
-    lean.current = made
-    let from = null, moved = 0
-    const over = ({ clientX, clientY }) => {
-      const { card } = scene.current.geometry, { left, top } = node.getBoundingClientRect()
-      const near = (at, middle, half) => Math.min(1.4, Math.max(-1.4, (at - middle) / half))
-      made.point(near(clientX - left, card.x + card.w / 2, card.w * 0.62), near(clientY - top, card.y + card.h / 2, card.h * 0.62))
-    }
-    const down = (event) => { from = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY }; moved = 0 }
-    const move = (event) => {
-      if (event.pointerType === 'mouse') { over(event); return }
-      if (!from) return
-      made.drag(event.clientX - from.x, event.clientY - from.y)
-      moved += Math.hypot(event.clientX - from.x, event.clientY - from.y)
-      from = { x: event.clientX, y: event.clientY }
-    }
-    const up = () => { from = null }
-    const leave = (event) => { if (event.pointerType === 'mouse') made.leave() }
-    const tap = () => { if (moved < 8) made.ask() }
-    const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: leave, click: tap }
-    for (const [type, act] of Object.entries(events)) node.addEventListener(type, act)
-    return () => { made.stop(); lean.current = null; for (const [type, act] of Object.entries(events)) node.removeEventListener(type, act) }
-  }, [ready])
+  useLean(page, scene, lean, ready && !still)
 
   return html`
     <div class="walkout" ref=${page}>

@@ -13,4 +13,4 @@ export const FlowDots = ({ step }) => step.count > 1 && html`
   </div>
 `
 
-export const FlowLater = ({ onClick }) => html`<button class="flow-later" onClick=${onClick}>بعدين</button>`
+export const FlowLater = ({ onClick, children = 'بعدين' }) => html`<button class="flow-later" onClick=${onClick}>${children}</button>`

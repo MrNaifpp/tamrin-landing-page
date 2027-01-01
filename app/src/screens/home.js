@@ -16,6 +16,8 @@ import { RatingOnboarding, shouldShowRatingOnboarding } from './rating.js'
 import { useBarColor } from '../chrome.js'
 import { click } from '../haptics.js'
 import { voteWaits } from '../nominee.js'
+import { AwardCall } from './award-call.js'
+import { CardAnnouncement, hasSeenCardAnnouncement } from './announcement.js'
 import { warmMine } from '../mine.js'
 
 const UPCOMING = 'القادمة', PAST = 'الماضية'
@@ -37,7 +39,7 @@ export function HomeScreen({ session, profile }) {
   const [adding, setAdding] = useState(false)
   const [joining, setJoining] = useState(false)
   const [toast, setToast] = useState(() => { const left = place.toast; place.toast = null; return left })
-  const [onboarding, setOnboarding] = useState(false)
+  const [onboarding, setOnboarding] = useState(null)
   const [minute, setMinute] = useState(0)
   const wide = useWide()
 
@@ -54,8 +56,10 @@ export function HomeScreen({ session, profile }) {
   useEffect(() => {
     load().then((answer) => {
       if (!answer?.workspaces?.length) return
-      // One thing at a time: a vote that waits for him comes before it.
-      if (shouldShowRatingOnboarding()) voteWaits().then((waits) => { if (!waits) setOnboarding(true) })
+      // One thing at a time: two announcements in a row read as a site that will
+      // not let him in, and a vote that waits for him comes before either.
+      const intro = shouldShowRatingOnboarding() ? 'rating' : hasSeenCardAnnouncement() ? null : 'card'
+      if (intro) voteWaits().then((waits) => { if (!waits) setOnboarding(intro) })
       warmMine(userId)
     })
     // A tab coming back into view is the web's return to the foreground.
@@ -185,6 +189,7 @@ export function HomeScreen({ session, profile }) {
               : html`<${Posters} events=${upcoming} front=${front} poster=${poster} onFront=${moveFront} onPoint=${setPointed} onRefresh=${load} />`}
         </div>
         ${!showsPast && upcoming.length > 0 && html`<div class="shelf-bottom-scrim"></div>`}
+        <${AwardCall} me=${userId} hidden=${showsPast} />
       </div>
 
       ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
@@ -196,7 +201,8 @@ export function HomeScreen({ session, profile }) {
 
       ${joinSheet}
 
-      ${onboarding && html`<${RatingOnboarding} onClose=${() => setOnboarding(false)} />`}
+      ${onboarding === 'rating' && html`<${RatingOnboarding} onClose=${() => setOnboarding(null)} />`}
+      ${onboarding === 'card' && html`<${CardAnnouncement} session=${session} profile=${profile} onDone=${() => setOnboarding(null)} />`}
     </div>
   `
 }
