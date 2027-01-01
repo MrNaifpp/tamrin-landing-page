@@ -828,6 +828,7 @@ button.choice:active { transform: scale(0.98); }
   font-size: 30px;
   font-weight: 700;
   line-height: 1.25;
+  text-wrap: balance;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 .hero .when {
@@ -990,9 +991,9 @@ button.choice:active { transform: scale(0.98); }
 .link-row .chev { margin-inline-start: auto; opacity: 0.5; font-size: 14px; }
 .link-row, .action, a.action { text-decoration: none; }
 
-.progress-head { display: flex; align-items: center; justify-content: space-between; }
+.progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .progress-head .label { font-size: 15px; font-weight: 500; }
-.progress-head .value { font-size: 15px; font-weight: 700; }
+.progress-head .value { flex: none; font-size: 15px; font-weight: 700; }
 .progress-track {
   height: 7px;
   border-radius: 999px;
@@ -1208,20 +1209,21 @@ button.choice:active { transform: scale(0.98); }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes panel-in { from { transform: translateY(14px) scale(0.97); opacity: 0; } }
 @keyframes panel-out { to { transform: translateY(8px) scale(0.98); opacity: 0; } }
-@media (min-width: 760px) {
+@media (min-width: 760px), (min-width: 560px) and (max-height: 520px) {
   .sheet {
-    inset: 0;
+    --room: calc(100dvh - 16px - var(--keyboard, 0px) - var(--above, 0px));
+    inset: var(--above, 0px) 0 var(--keyboard, 0px);
     margin: auto;
     width: calc(100% - 48px);
     max-width: 460px;
     height: fit-content;
-    max-height: min(88dvh, 820px);
+    max-height: min(88dvh, 820px, var(--room));
     border-radius: 34px;
     padding: 0 22px 22px;
     box-shadow: 0 24px 90px rgba(0, 0, 0, 0.4);
     animation: panel-in 0.34s var(--smooth);
   }
-  .sheet-tall { height: min(88dvh, 680px); padding-bottom: 0; }
+  .sheet-tall { height: min(88dvh, 680px, var(--room)); padding-bottom: 0; }
   .sheet-top { margin: 0 -22px; padding: 12px 22px 10px; }
   .sheet.is-closing { animation: panel-out 0.2s var(--smooth) both; }
   .sheet-grabber { display: none; }
@@ -1800,7 +1802,7 @@ button.choice:active { transform: scale(0.98); }
 }
 
 /* On a computer the card has the room the phone could not give it. */
-@media (min-width: 860px) {
+@media (min-width: 860px), (min-width: 560px) and (max-height: 520px) {
   .settings-page { padding-top: 22px; }
   .mine { flex-direction: row; justify-content: center; align-items: flex-start; gap: clamp(48px, 7vw, 96px); max-width: 920px; padding-top: clamp(16px, 6dvh, 64px); }
   .mine-card { flex: 0 0 auto; gap: 14px; }
@@ -2629,7 +2631,9 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .player { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .player.has-card { height: 92dvh; }
 .player .sheet-top { position: absolute; inset: 0 0 auto; z-index: 3; margin: 0; padding: 10px 20px 0; background: none; transition: opacity 0.2s var(--smooth); }
-.player-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 74px 20px calc(24px + env(safe-area-inset-bottom)); }
+/* Not a box of its own, so the ruler's panel stands on the sheet's foot however
+   far this has been scrolled. */
+.player-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 74px 20px calc(24px + env(safe-area-inset-bottom)); }
 .player-slot { position: relative; z-index: 1; width: min(100%, 360px); margin: 0 auto 22px; transition: transform 0.56s var(--settle); }
 .player-rest { display: flex; flex-direction: column; gap: 22px; transition: opacity 0.2s var(--smooth); }
 .player-who { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: -14px 0 22px; text-align: center; }
@@ -2732,16 +2736,16 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 @media (min-width: 760px) {
   .player.has-card { height: min(92dvh, 860px); max-height: none; }
 }
-@media (min-width: 900px) and (min-height: 540px) {
-  .player.has-card { max-width: 852px; height: fit-content; max-height: 92dvh; border-radius: 40px; }
-  .player.has-card .player-body { display: grid; grid-template-columns: min(360px, calc((92dvh - 80px) * 0.7273)) 1fr; gap: 40px; align-items: center; padding: 40px; overflow: hidden; }
-  .player.has-card .sheet-top { padding: 30px 40px 0; }
+@media (min-width: 900px) and (min-height: 540px), (min-width: 560px) and (max-height: 520px) {
+  .player.has-card { --pad: 40px; --tall: calc(92dvh - 80px); --card: min(360px, calc(var(--tall) * 0.7273)); max-width: 852px; height: fit-content; max-height: 92dvh; border-radius: 40px; }
+  .player.has-card .player-body { display: grid; grid-template-columns: var(--card) 1fr; gap: var(--pad); align-items: center; padding: var(--pad); overflow: hidden; }
+  .player.has-card .sheet-top { padding: calc(var(--pad) - 10px) var(--pad) 0; }
   .player.has-card .player-slot { width: 100%; margin: 0; }
-  .player.has-card .player-rest { max-height: calc(92dvh - 80px); overflow-y: auto; padding-top: 48px; }
+  .player.has-card .player-rest { max-height: var(--tall); overflow-y: auto; padding-top: 48px; }
   .player.has-card .rate {
-    inset: 40px auto 40px 40px;
-    inset-inline: auto 40px;
-    width: calc(100% - 120px - min(360px, calc((92dvh - 80px) * 0.7273)));
+    inset: var(--pad) auto var(--pad) var(--pad);
+    inset-inline: auto var(--pad);
+    width: calc(100% - 3 * var(--pad) - var(--card));
     height: auto;
     padding: 0;
     border-radius: 0;
@@ -3032,8 +3036,8 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 }
 
 @media (min-width: 760px) and (min-height: 560px) {
-  .card-photo { flex-direction: row; justify-content: center; gap: 56px; }
-  .card-photo figure { flex: 0 0 auto; width: min(340px, calc((100dvh - 250px) * 0.76)); }
+  .card-photo { flex-direction: row; justify-content: center; gap: min(56px, 5vw); }
+  .card-photo figure { flex: 0 0 auto; width: min(340px, 36vw, calc((100dvh - 250px) * 0.76)); }
   .card-photo img { flex: none; width: 100%; height: auto; }
   .card-tips { flex: 0 0 380px; }
   .card-saved { flex-direction: row; justify-content: center; gap: 64px; }
@@ -3363,3 +3367,153 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 ::view-transition-new(flow-ground) { animation: none; }
 ::view-transition-old(flow-page) { animation: leave-fade 0.26s ease both; }
 ::view-transition-new(flow-page) { animation: enter-fade 0.45s ease both; }
+
+/* ── A phone on its side ───────────────────────────────────────────────── */
+
+/* Safari leaves it 290 to 400 points of height, and the camera's own margin at
+   both ends. What stands one over the other everywhere else stands side by
+   side here, and the bars take less. */
+@media (min-width: 560px) and (max-height: 520px) {
+  :root { --notch: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --page-pad: max(20px, var(--notch)); }
+
+  /* Home: a poster is as tall as the header leaves it. */
+  .home.is-side { --header-h: 72px; --edge: max(24px, var(--notch)); }
+  .home.is-side .home-header { padding-block: 14px; }
+  .home.is-side .home-control, .home.is-side .avatar-button { width: 44px; height: 44px; }
+  .home.is-side .shelf-title { font-size: 27px; }
+  .home.is-side .call { top: 9px; inset-inline: calc(var(--edge) + 136px) calc(var(--edge) + 122px); }
+  .home.is-side .call button { min-height: 54px; padding-block: 5px; }
+  .poster-row { padding-bottom: 14px; }
+  .poster-row :is(.poster, .empty-poster) { min-height: 0; border-radius: 30px; }
+  .poster-row .avatar-cluster { display: none; }
+  .poster-foot { padding: 48px 20px 16px; gap: 3px; }
+  .poster-title { font-size: 23px; }
+  .poster-when { font-size: 14px; }
+  .poster-location { font-size: 13px; }
+  .empty-poster { padding-bottom: 20px; gap: 4px; }
+  .empty-poster h2 { font-size: 23px; }
+  .supervisor-tag { top: 12px; left: 12px; height: 34px; padding: 0 12px; font-size: 12px; }
+  .supervisor-tag.is-first { right: 12px; padding: 0 11px; }
+
+  /* A date */
+  .event-pinned { --list: clamp(290px, 43vw, 440px); }
+  .event-hero .event-bar { padding: 12px 24px 0; padding-inline-start: var(--page-pad); }
+  .event-hero-foot { max-height: calc(100dvh - 62px); padding: 0 24px 16px; padding-inline-start: var(--page-pad); gap: 10px; }
+  .event-hero .hero { gap: 3px; }
+  .event-hero .hero h1 { font-size: 23px; }
+  .event-side .progress-head { font-size: 14px; }
+  .event-side .progress-head :is(.label, .value) { font-size: inherit; white-space: nowrap; }
+  .event-side { padding: 12px 20px 24px; padding-inline-end: var(--page-pad); }
+  .team-bar, .team-body, .lineup-page-bar, .lineup-page-body, .card-bar { padding-inline: var(--page-pad); }
+  .team.is-beside .team-bar { padding-top: 12px; }
+  .team.is-beside .team-body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 24px; }
+  .settings-page { padding: 10px var(--page-pad) 24px; }
+  .mine { gap: 36px; padding-top: 0; }
+  .mine-thumb { width: min(220px, calc((100dvh - 120px) * 0.7273)); }
+  .zoom-close { inset-inline-end: var(--page-pad); }
+  .zoom-stage { inset-block: 12px 76px; }
+  .zoom-edit { bottom: 12px; }
+
+  /* A flow's words beside its picture */
+  .card-bar { padding-block: 10px 4px; }
+  .card-bar.is-step { min-height: 58px; }
+  .card-foot { padding-block: 8px 12px; }
+  .card-foot .card-action { height: 48px; }
+  .flow-main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); padding-inline: max(var(--page-pad), calc(50% - 400px)); }
+  .flow-pages { margin-top: -66px; padding-top: 66px; }
+  .award-light-fade { -webkit-mask-image: linear-gradient(#000, #000 calc(100% - 17px), transparent), linear-gradient(to right, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(#000, #000 calc(100% - 17px), transparent), linear-gradient(to right, transparent, #000 20%, #000 80%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .flow-words { gap: 8px; padding: 0 12px; }
+  .flow-words h1 { font-size: 23px; }
+  .flow-words p { font-size: 15px; }
+  .card-photo { flex-direction: row; justify-content: center; gap: 36px; min-height: 0; padding-block: 4px; }
+  .card-photo figure { flex: 0 0 auto; width: calc((100dvh - 190px) * 0.76); gap: 8px; }
+  .card-photo figcaption { font-size: 13px; white-space: nowrap; }
+  .card-photo img { flex: none; width: 100%; height: auto; border-radius: 16px; }
+  .card-tips { flex: 0 1 400px; gap: 8px; }
+  .card-tips section { padding: 14px 18px; }
+  .card-saved { flex-direction: row; justify-content: center; gap: 44px; min-height: 0; padding-block: 0; }
+  .card-shown { flex: 0 0 auto; height: 100%; max-height: none; }
+  .card-send { flex: 0 1 340px; }
+  .card-wait { gap: 14px; padding-bottom: 12px; }
+  .assembly { width: min(220px, calc((100dvh - 150px) * 0.7273)); }
+  /* The field needs all the height there is: saving goes up into the bar. */
+  .card-page[data-stage='result'] { grid-template-rows: auto minmax(0, 1fr); }
+  .card-page[data-stage='result'] .card-foot { position: absolute; top: 10px; inset-inline-start: var(--page-pad); padding: 0; }
+  .card-page[data-stage='result'] .card-action { width: auto; height: var(--touch); padding: 0 24px; font-size: 15px; }
+  .card-page[data-stage='result'] .card-foot > :not(.card-action) { display: none; }
+  .studio.is-wide { padding-inline: var(--page-pad); }
+
+  /* The vote: the cards on one side, what to do with them on the other */
+  .award.is-wide .award-bar { padding: 10px var(--page-pad) 4px; }
+  .award.is-wide .award-foot { padding-block: 10px 14px; }
+  .award:has(> .is-ballot) { grid-template: auto minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 6fr) minmax(0, 5fr); }
+  .award:has(> .is-ballot) > .award-bar { grid-column: 1 / -1; }
+  .award-body.is-ballot { display: contents; }
+  .award.is-wide .award-body.is-ballot { --pick: min(calc((100dvh - 96px) * 0.7), 25vw); --chosen: 1.14; }
+  .is-ballot > * { position: relative; z-index: 1; }
+  .award.is-wide .ballot { grid-area: 2 / 1 / 6 / 2; align-self: center; gap: 16px; margin-block: -24px; padding-block: 34px; -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+  .award.is-wide .award-title { grid-area: 2 / 2; align-self: end; justify-content: center; min-height: 0; padding-bottom: 12px; }
+  .award.is-wide .award-under { grid-area: 3 / 2; min-height: 0; }
+  .award:has(> .is-ballot) > .award-foot { grid-area: 4 / 2; padding: 12px 24px; }
+  .award-foot .action { height: 50px; }
+  .award-foot.is-steady > div { min-height: 0; }
+  /* Naming three, and waiting for them: who they are on the other side */
+  .award:has(> .has-list) { grid-template: auto minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); }
+  .award:has(> .has-list) > .award-bar { grid-column: 1 / -1; }
+  .award-body.has-list { display: contents; }
+  .has-list > * { position: relative; z-index: 1; }
+  .has-list .award-heading { grid-area: 2 / 1; align-self: end; justify-self: center; gap: 2px; padding: 0 12px 10px; }
+  .award-heading svg { display: none; }
+  .award-heading h1 { font-size: 22px; }
+  .award-heading p { font-size: 13px; }
+  .has-list .award-slots { grid-area: 3 / 1; justify-self: center; width: min(280px, 100% - 40px); }
+  .has-list .award-slot-ring { width: 48px; height: 48px; font-size: 18px; }
+  .has-list .award-slot-ring .change { margin: -4px; scale: 0.75; }
+  .has-list .award-tiles { grid-area: 2 / 2 / 6 / 3; align-content: start; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-block: 14px 24px; padding-inline: 20px var(--page-pad); -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 24px), transparent); }
+  .award:has(> .has-list) > .award-foot { grid-area: 4 / 1; padding: 12px 12px 12px; padding-inline-start: var(--page-pad); }
+  .award-body:has(> .award-waiting) { display: grid; grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; padding: 0 var(--page-pad); }
+  .award-waiting { grid-area: 1 / 2 / 5 / 3; align-self: center; }
+  .award-body:has(> .award-waiting) .award-heading { grid-area: 2 / 1; }
+  .award-body:has(> .award-waiting) .award-clock { grid-area: 3 / 1; }
+  .award-clock b { font-size: 38px; }
+  .award-clock p { margin: 2px 0; }
+  /* The winner at one end (award/stage.js), his name and the cheers at the other */
+  .walkout-credit { top: auto; bottom: 156px; inset-inline: 50% var(--page-pad); }
+  .award-cheers { justify-self: end; width: 50%; padding-block: 0 16px; padding-inline: 12px var(--page-pad); }
+  .award.is-wide .award-cheers { padding-bottom: 16px; }
+
+  /* Sheets, and rating a teammate: it has the whole of his */
+  .sheet { max-height: var(--room); }
+  .sheet.is-closing { animation: panel-out 0.2s var(--smooth) both; }
+  .sheet-tall, .sheet.notify { height: var(--room); }
+  .player, .player.has-card, .player:not(.has-card) { height: var(--room); min-height: 0; max-height: none; }
+  .player.has-card { --pad: 18px; --tall: calc(100dvh - 52px); width: calc(100% - 2 * max(12px, var(--notch))); max-width: 740px; border-radius: 30px; }
+  .player:not(.has-card) .rate, .player:not(.has-card) .rate.is-result { height: 100%; min-height: 0; border-radius: inherit; padding-block: 14px; }
+  .player .rate { gap: 6px; }
+  .rate-step { gap: 4px; }
+  .rate-number { font-size: 48px; }
+
+  /* Signing in, and the film about rating */
+  .auth-balls, .auth-person { display: none; }
+  .is-beside .auth-hero { margin: 12px; margin-inline-start: max(12px, var(--notch)); align-items: center; }
+  .is-beside .auth-copy { padding-block: 16px; }
+  .is-beside .auth-copy h1 { font-size: 25px; }
+  .is-beside .auth-copy p { font-size: 15px; }
+  .auth-side { padding-inline-end: var(--notch); }
+  .is-beside .auth-page { padding-block: 20px; gap: 12px; }
+  .auth-button { padding: 0 12px; font-size: 15px; }
+  .toast { top: 12px; }
+  .onboarding { display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) minmax(0, 1fr); width: 100%; max-width: 820px; height: 100%; max-height: calc(100dvh - 20px); margin: 0 auto; padding: 0 0 18px; }
+  .onboarding-art { grid-area: 1 / 1 / 4 / 2; margin: 0 0 -18px; }
+  .onboarding-copy { align-self: center; padding: 44px 20px 0; }
+  .onboarding-copy h1 { margin-bottom: 6px; font-size: 21px; }
+  .onboarding-copy p { font-size: 15px; }
+  .onboarding-dots { margin-bottom: 14px; }
+  .onboarding > .blue-button { width: auto; margin-inline: 24px; }
+}
+/* With Safari's own bars over it: the least of all. */
+@media (min-width: 560px) and (max-height: 340px) {
+  .award-heading p, .award:has(> .has-list) .award-note { display: none; }
+  .rate header { gap: 4px; }
+  .rate-number { font-size: 38px; }
+}

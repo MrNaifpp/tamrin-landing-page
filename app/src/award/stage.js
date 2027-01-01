@@ -1,6 +1,6 @@
 import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { CARD } from '../card/art.js'
-import { Icon, Spinner } from '../ui.js'
+import { Icon, ON_ITS_SIDE, Spinner } from '../ui.js'
 import { reduceMotion } from '../motion.js'
 import { click, success } from '../haptics.js'
 import { ARROW, ARROW_SIDE, MARGIN, awardFaces } from './faces.js'
@@ -21,22 +21,24 @@ const RATIO = CARD.width / CARD.height
 
 /// The light needs room to open between the top of the page and the card, and
 /// the foot is kept clear for what the card is and for the cheers. `safe` is
-/// what the screen's own edges take.
+/// what the screen's own edges take. On a phone lying on its side the card has
+/// the height to itself, at one end of the page, and its words are at the other.
 function layout(w, h, safe) {
-  const isShort = h < 500
-  const top = isShort ? safe.top + 56 : Math.max(150, safe.top + 108)
-  const bottom = safe.bottom + (isShort ? 122 : 190)
+  const isShort = h < 500, isOnSide = matchMedia(ON_ITS_SIDE).matches
+  const top = isOnSide ? safe.top + 40 : isShort ? safe.top + 56 : Math.max(150, safe.top + 108)
+  const bottom = safe.bottom + (isOnSide ? 24 : isShort ? 122 : 190)
   const height = Math.max(isShort ? 160 : 200, Math.min(h - top - bottom, (w * 0.84) / RATIO))
   const width = height * RATIO
+  const middle = isOnSide ? w * 0.7 : w / 2
   // Out of the phone's own island or notch where there is one, and else from
   // just over the page.
   const [y, sourceHalf] = safe.top > 52 ? [safe.top - 29.5, 48] : [safe.top > 40 ? 6 : -14, 62]
   return {
     size: { w, h },
     // Room to spare goes under the card's middle and over it alike.
-    card: { x: (w - width) / 2, y: top + Math.max(0, h - top - bottom - height) / 2, w: width, h: height },
+    card: { x: middle - width / 2, y: top + Math.max(0, h - top - bottom - height) / 2, w: width, h: height },
     corner: (width * CARD.corner) / CARD.width,
-    source: { x: w / 2, y }, sourceHalf: Math.max(sourceHalf, width * 0.18),
+    source: { x: middle, y }, sourceHalf: Math.max(sourceHalf, width * 0.18),
     spread: Math.min(w, width / 0.84), air: Math.min(w, width * 2.2)
   }
 }

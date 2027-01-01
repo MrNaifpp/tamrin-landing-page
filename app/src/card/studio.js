@@ -19,6 +19,10 @@ import { click } from '../haptics.js'
 const SLOT = 56, SLOT_GAP = 10, SLOT_MARGIN = 8, NEW_LABEL = 20
 const SIZE_ROW = 44, SIZE_GAP = 8, GUIDE_GAP = 10
 
+/// Room for the card and what moves it next to each other, which a phone on
+/// its side needs at any width.
+const isLying = ({ width, height }) => width > height * 1.05 && width > (height > 400 ? 700 : 540)
+
 const clamp = (v, low, high) => Math.min(Math.max(v, low), high)
 
 export function CardStudio({ album, card, attemptsLeft, message, onAnother }) {
@@ -43,9 +47,9 @@ export function CardStudio({ album, card, attemptsLeft, message, onAnother }) {
     // As large as the height left for it, with the portraits' column clear on
     // one side and the same on the other, so the card stays in the middle.
     const cardHeight = (wide, tall) => Math.max(180, Math.min(tall, (wide - 2 * (SLOT + 2 * SLOT_MARGIN)) / CARD_RATIO))
-    const sideBySide = width > 700 && width > height * 1.05
+    const sideBySide = isLying(room)
     const half = (width - 40) / 2
-    const pad = sideBySide ? Math.min(250, half - 80) : Math.min(height * 0.287, width - 120)
+    const pad = sideBySide ? Math.min(250, half - 80, (height - guide - GUIDE_GAP - SIZE_GAP - SIZE_ROW - 10) / PAD_ASPECT) : Math.min(height * 0.287, width - 120)
     const tools = guide + GUIDE_GAP + pad * PAD_ASPECT + SIZE_GAP + SIZE_ROW
     const tall = sideBySide ? cardHeight(half, Math.min(height - 20, 620)) : cardHeight(width, height - tools - 14)
     // Smaller where the card is short and the portraits are many, so the
@@ -90,7 +94,7 @@ export function CardStudio({ album, card, attemptsLeft, message, onAnother }) {
     `
   }
 
-  return html`<div class="studio ${room && room.width > 700 && room.width > room.height * 1.05 ? 'is-wide' : ''} ${tracking ? 'is-tracking' : ''}" ref=${host}>${room && body()}</div>`
+  return html`<div class="studio ${room && isLying(room) ? 'is-wide' : ''} ${tracking ? 'is-tracking' : ''}" ref=${host}>${room && body()}</div>`
 }
 
 /// The card with the portrait still free on it. It glides from one click to

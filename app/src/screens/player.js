@@ -1,6 +1,6 @@
 import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/preact.js'
 import { getRating, submitRating } from '../api.js'
-import { Icon, MemberAvatar, PositionTag, Sheet, useDark, useMedia } from '../ui.js'
+import { ON_ITS_SIDE, Icon, MemberAvatar, PositionTag, Sheet, useDark, useMedia } from '../ui.js'
 import { reduceMotion, useDismissible } from '../motion.js'
 import { arabicDate, arabicTime, parseDate } from '../format.js'
 import { RATING_SPORTS, bandColor, bandInk, bandLabel, exactPosition, isRated, neutralScores, outlierOf, overallFor } from '../sports.js'
@@ -32,7 +32,7 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
   const isMe = player.userId === meId
   const canView = Boolean(player.userId && workspaceId) && isRated(sport)
   const canRate = canView && !isMe
-  const wide = useMedia('(min-width: 900px) and (min-height: 540px)')
+  const wide = useMedia(`(min-width: 900px) and (min-height: 540px), ${ON_ITS_SIDE}`)
 
   const [rating, setRating] = useState(null)
   const [loading, setLoading] = useState(canView)

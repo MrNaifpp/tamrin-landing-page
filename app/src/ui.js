@@ -705,9 +705,13 @@ export function Menu({ items, label, class: extra = '', children }) {
   `
 }
 
+/// A phone on its side, as styles.css has it: no height to stack anything in.
+export const ON_ITS_SIDE = '(min-width: 560px) and (max-height: 520px)'
+
 /// A window wide enough, and lying down, to lay a page out sideways: posters
-/// next to each other, a date's picture beside its list.
-export const useWide = () => useMedia('(min-width: 760px) and (min-aspect-ratio: 1/1)')
+/// next to each other, a date's picture beside its list. A phone on its side is
+/// one, however narrow.
+export const useWide = () => useMedia(`(min-width: 760px) and (min-aspect-ratio: 1/1), ${ON_ITS_SIDE}`)
 
 /// Whether the system is in its dark appearance, for the pages and sheets that
 /// follow it. The ones over a picture are dark always.
