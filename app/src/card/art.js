@@ -231,7 +231,8 @@ function fitted(line) {
 /// The card's writing. Its inks are see-through by `opacity`, which fades the
 /// word as one: joined Arabic letters overlap, and `fill-opacity` would show
 /// every join as a darker seam. `card` is { name, position, sport, scores, overall,
-/// locked, unknown, change, focus, tones }.
+/// locked, unknown, change } and, while he is being rated, { focus, shown, tones }:
+/// the attribute in hand, the ones reached so far, and the colour of each.
 export function lettering(card) {
   const sport = RATING_SPORTS[sportOfPosition(card.position) ?? card.sport] ?? RATING_SPORTS.soccer
   const out = []
@@ -258,7 +259,7 @@ export function lettering(card) {
     const { card: label } = sport.attributes.find((attribute) => attribute.key === key)
     const x = COLUMN_X[c], y = ROW_Y[r]
     const faded = card.focus && card.focus !== key ? ' opacity=".48"' : ''
-    const value = card.unknown ? '—' : Math.round(card.scores?.[key] ?? NEUTRAL)
+    const value = card.unknown || (card.shown && !card.shown.includes(key)) ? '—' : Math.round(card.scores?.[key] ?? NEUTRAL)
     const tone = card.tones?.[key]
     out.push(`<g data-stat="${key}"${faded}><text x="${x}" y="${round(y + 18.24)}" text-anchor="middle" direction="rtl" style="${LABEL_STYLE};font-size:18.541px" opacity=".4">${label}</text>`)
     out.push(card.locked
@@ -266,6 +267,13 @@ export function lettering(card) {
       : `<text class="pc-stat" x="${x}" y="${round(y + 58.46)}" text-anchor="middle" direction="ltr" style="${DIGITS};font-weight:600;font-size:27.812px" ${tone ? `fill="${tone}"` : 'fill-opacity=".75"'}>${value}</text></g>`)
   }))
   return out.join('')
+}
+
+/// The middle of an attribute on the card, in the card's own units: what the
+/// card comes in close on while that attribute is being rated.
+export function centerOf(sport, key) {
+  const column = RATING_SPORTS[sport].columns.findIndex((pair) => pair.includes(key))
+  return { x: COLUMN_X[column], y: ROW_Y[RATING_SPORTS[sport].columns[column].indexOf(key)] + 32.8 }
 }
 
 /// Up or down since it last moved, under the Overall.
@@ -304,6 +312,8 @@ export function PlayerCard({ card, portrait, rect = FULL, handle, middle, hushed
   // The portrait he had gives way to the one he chose, never to an empty card.
   const last = useRef(null)
   const leaving = last.current && portrait && last.current.url !== portrait.url ? last.current : null
+  // One that was still on its way when the card was first seen comes in softly.
+  const waited = useRef(!portrait)
   useEffect(() => { last.current = portrait ? { url: portrait.url, rect } : null })
 
   const place = (to, strength = 1) => {
@@ -325,7 +335,7 @@ export function PlayerCard({ card, portrait, rect = FULL, handle, middle, hushed
         <canvas class="pc-layer" ref=${under} width=${GW} height=${GH}></canvas>
         ${leaving && html`<img class="pc-layer pc-figure pc-leaving" key=${`was-${leaving.url}`} src=${leaving.url} alt=""
                                style=${`transform:${placing(leaving.rect)}`} />`}
-        ${portrait && html`<img class="pc-layer pc-figure ${leaving ? 'pc-coming' : ''}" key=${portrait.url} ref=${figure}
+        ${portrait && html`<img class="pc-layer pc-figure ${leaving || waited.current ? 'pc-coming' : ''}" key=${portrait.url} ref=${figure}
                                 src=${portrait.url} alt="" draggable="false" crossorigin=${portrait.remote ? 'anonymous' : undefined} />`}
         ${middle}
         <div class="pc-layer pc-shade"></div>
@@ -393,13 +403,14 @@ export function portraitOf(image, url) {
 }
 
 /// The portrait behind a url, or null until it is in. A card without one is
-/// still a card: it never waits for its picture.
-export function usePortrait(url) {
+/// still a card: it never waits for its picture. `onLost` hears of one that
+/// will never come.
+export function usePortrait(url, onLost) {
   const [portrait, setPortrait] = useState(null)
   useEffect(() => {
     if (!url) { setPortrait(null); return }
     let live = true
-    readPortrait(url).then((ready) => { if (live) setPortrait(ready) }, () => { if (live) setPortrait(null) })
+    readPortrait(url).then((ready) => { if (live) setPortrait(ready) }, () => { if (live) { setPortrait(null); onLost?.(url) } })
     return () => { live = false }
   }, [url])
   return url ? portrait : null

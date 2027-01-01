@@ -17,13 +17,16 @@ async function unsentCard(user) {
   return { portrait: await openPortrait(shot.cut), rect: placedRect(shot, shot.framing) }
 }
 
-/// { portrait, rect }, with a null portrait while he has none or it is on its
-/// way in.
+/// { has, portrait, rect }, with a null portrait while he has none or it is on
+/// its way in. An address with no picture behind it is no card. A teammate's
+/// is asked for with no `user`: only his own can be waiting on this device.
 export function useWornCard(user, profile) {
-  const url = profile?.player_card_url ?? null
-  const portrait = usePortrait(url)
+  const [lost, setLost] = useState(null)
+  const url = profile?.player_card_url && profile.player_card_url !== lost ? profile.player_card_url : null
+  const portrait = usePortrait(url, setLost)
   const [waiting, setWaiting] = useState(null)
   useEffect(() => {
+    if (!user) return
     let live = true
     unsentCard(user).then((card) => { if (live) setWaiting(card) }, () => {})
     return () => { live = false }

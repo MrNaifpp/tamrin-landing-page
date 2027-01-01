@@ -1,11 +1,11 @@
 import { html, useState, useEffect, useCallback } from '../../vendor/preact.js'
 import { getWorkspace, getWorkspaceEvents, getEventById } from '../api.js'
 import { goBack } from '../router.js'
-import { Spinner, Icon, MemberAvatar, sportOf, usesFootballFeatures } from '../ui.js'
+import { Spinner, Icon, MemberAvatar, sportOf } from '../ui.js'
 import { useBarColor } from '../chrome.js'
 import { parseDate, arabicDay, arabicTime, cleanAmount, counted, NOUNS } from '../format.js'
 import { directionsUrl } from './event.js'
-import { PlayerSheet } from './rating.js'
+import { PlayerSheet } from './player.js'
 
 /// ExerciseDetailsOverlayPage — «تفاصيل التمرين», opened from the exercise
 /// page. Three questions in this order: the standing plan, who is in the
@@ -57,7 +57,6 @@ export function TeamScreen({ workspaceId, eventId, session }) {
   if (!detail) return html`<div class="app"><div class="team">${bar}<${Spinner} /></div></div>`
 
   const workspace = detail.workspace
-  const football = usesFootballFeatures(sportOf(workspace))
   const members = [...(detail.members ?? [])].sort((a, b) => {
     if (a.is_owner !== b.is_owner) return a.is_owner ? -1 : 1
     return nameKey(a.display_name).localeCompare(nameKey(b.display_name), 'ar')
@@ -127,6 +126,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
                                   userId: member.user_id,
                                   name: member.display_name ?? 'عضو',
                                   avatarUrl: member.avatar_url,
+                                  cardUrl: member.player_card_url,
                                   position: member.postion
                                 })}>
                           <${MemberAvatar} name=${member.display_name} url=${member.avatar_url} />
@@ -160,7 +160,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
       ${player && html`<${PlayerSheet}
         player=${player}
         workspaceId=${workspaceId}
-        football=${football}
+        sport=${sportOf(workspace)}
         meId=${userId}
         onClose=${() => setPlayer(null)}
       />`}

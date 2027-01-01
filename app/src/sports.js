@@ -94,6 +94,11 @@ const BANDS = [
 ]
 const bandOf = (value) => BANDS.filter((band) => value >= band.from).pop() ?? BANDS[0]
 export const bandLabel = (value) => bandOf(value).label
+export const bandRank = (value) => BANDS.indexOf(bandOf(value))
+/// What is written on a band's colour: white on the red and the two deep
+/// greens, and on a dark ground only on the deepest.
+export const bandInk = (value, tone = 'dark') =>
+  (tone === 'dark' ? [5] : [0, 4, 5]).includes(bandRank(value)) ? '#fff' : '#141414'
 
 const channels = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]
 /// The band's own colour, mixed with its neighbour's for three points either

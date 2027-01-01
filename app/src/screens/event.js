@@ -14,7 +14,7 @@ import { DeclineSheet } from './decline.js'
 import { RegistrationSheet } from './registration.js'
 import { CardPaymentSheet, resumeCardPayment, verifyMessage } from './card.js'
 import { LineupSection, resolveLineup } from './lineup.js'
-import { PlayerSheet } from './rating.js'
+import { PlayerSheet } from './player.js'
 import { ConfirmSheet } from './confirm.js'
 import { NotifySheet } from './notify.js'
 import { shouldOfferNow } from '../push.js'
@@ -208,6 +208,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
       participantId: row.participant_id,
       name: nameOf(row),
       avatarUrl: row.avatar_url,
+      cardUrl: row.player_card_url,
       position: row.player_position,
       seatNumber,
       registeredBy: !row.user_id ? (row.added_manually ? 'المشرف' : adder ? nameOf(adder) : null) : null,
@@ -470,7 +471,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
       html`<${PlayerSheet}
         player=${player}
         workspaceId=${event.workspace_id}
-        football=${football}
+        sport=${sport}
         meId=${userId}
         onClose=${() => setPlayer(null)}
         onRemove=${player.removable

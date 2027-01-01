@@ -1,5 +1,6 @@
 import { html, render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
 import { useDismissible, EXIT_MS } from './motion.js'
+import { POSITION_TINTS } from './sports.js'
 
 /// Preact's own Fragment, which the standalone bundle does not export: a
 /// component that renders exactly its children, so a row can hand back three
@@ -139,6 +140,12 @@ export function MemberAvatar({ name, url, size }) {
   `
 }
 
+/// The word, on the colour that stands for the position everywhere.
+export const PositionTag = ({ position }) => {
+  const tint = POSITION_TINTS[position] ?? 'currentColor'
+  return html`<span class="position-tag" style=${`--tag:${tint}`} aria-label=${`مركزه: ${position}`}>${position}</span>`
+}
+
 /// TamrinRowCard — the app's list row, used by every list that names things.
 export const RowCard = ({ name, subtitle, avatarUrl, leading, accessory, onClick, index }) => {
   const inner = html`
@@ -208,6 +215,10 @@ export const Icon = {
   court: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
       stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.6"/></svg>`,
   star: () => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`,
+  lockOpen: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 9.7-1.7l-2 .8A2.8 2.8 0 0 0 9.2 8v2h8.4a1.8 1.8 0 0 1 1.8 1.8v7.4a1.8 1.8 0 0 1-1.8 1.8H6.4a1.8 1.8 0 0 1-1.8-1.8v-7.4A1.8 1.8 0 0 1 6.4 10z"/></svg>`,
+  exclamation: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6a9.4 9.4 0 1 1 0 18.8 9.4 9.4 0 0 1 0-18.8zm0 4.3a1.1 1.1 0 0 0-1.1 1.2l.3 5a.8.8 0 0 0 1.6 0l.3-5A1.1 1.1 0 0 0 12 6.9zm0 8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>`,
+  flag: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21V4.2M5.5 4.6c3-1.5 5.4-.9 7.4.1s4 1.300 5.900.3v8.700c-1.900 1-3.900.7-5.900-.3s-4.400-1.600-7.400-.1"/></svg>`,
   sliders: () => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>`,
   lock: () => html`<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h.6A1.8 1.8 0 0 1 19.4 11.8v7.4A1.8 1.8 0 0 1 17.6 21H6.4a1.8 1.8 0 0 1-1.8-1.8v-7.4A1.8 1.8 0 0 1 6.4 10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z"/></svg>`,
@@ -307,11 +318,13 @@ const openBoxes = []
 ///
 /// It plays its own exit before the caller unmounts it, and a flow that
 /// finishes on its own terms («تم», a confirmed decline) passes `closing` in so
-/// the same exit runs for that too.
+/// the same exit runs for that too. With `onBack`, leaving steps back inside
+/// the sheet first.
 export const Sheet = (props) => html`<${Over}><${SheetBox} ...${props} /><//>`
 
-function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trailing, onClose, closing: closingProp, class: extra = '', children }) {
-  const { closing: closingSelf, dismiss } = useDismissible(onClose)
+function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trailing, onClose, onBack, closing: closingProp, class: extra = '', children }) {
+  const { closing: closingSelf, dismiss: close } = useDismissible(onClose)
+  const dismiss = () => (onBack ? onBack() : close())
   const closing = closingProp || closingSelf
   const box = useModal(() => dismiss())
 
@@ -336,7 +349,8 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trail
     pull.current = null
     if (!now) return
     if (now.by > 110 || (now.by > 24 && now.speed > 0.5)) {
-      box.current.style.animation = ''
+      if (onBack) box.current.style.cssText = 'transition:transform 0.32s var(--smooth);animation:none'
+      else box.current.style.animation = ''
       dismiss()
     } else {
       box.current.style.cssText = 'transition:transform 0.32s var(--smooth);animation:none'
@@ -479,14 +493,17 @@ export function Menu({ items, label, class: extra = '', children }) {
 
 /// Whether the system is in its dark appearance, for the pages and sheets that
 /// follow it. The ones over a picture are dark always.
-export function useDark() {
-  const query = '(prefers-color-scheme: dark)'
-  const [dark, setDark] = useState(() => window.matchMedia(query).matches)
+export const useDark = () => useMedia('(prefers-color-scheme: dark)')
+
+/// Whether a media query holds, kept current.
+export function useMedia(query) {
+  const [holds, setHolds] = useState(() => matchMedia(query).matches)
   useEffect(() => {
-    const media = window.matchMedia(query)
-    const change = () => setDark(media.matches)
-    media.addEventListener('change', change)
-    return () => media.removeEventListener('change', change)
-  }, [])
-  return dark
+    const media = matchMedia(query)
+    const read = () => setHolds(media.matches)
+    read()
+    media.addEventListener('change', read)
+    return () => media.removeEventListener('change', read)
+  }, [query])
+  return holds
 }

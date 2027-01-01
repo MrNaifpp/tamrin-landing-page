@@ -177,6 +177,16 @@ const pastEvents = [
           cancelled_at: hoursFromNow(-970), is_cancelled: true })
 ]
 
+/// Drawn people, so a walk with no server still has teammates with cards. The
+/// rest of the cast has neither a picture nor a card, as some always will.
+const FACES = { p0: 'p0', p1: 'p1', p2: 'p2', p3: 'p3', p6: 'p6', [OWNER]: 'owner' }
+const faceOf = (userId, kind) => (FACES[userId] ? new URL(`../assets/demo/${FACES[userId]}-${kind}.webp`, import.meta.url).href : null)
+const facesOf = (userId) => ({
+  avatar_url: userId === ME ? profile?.avatar_url ?? null : faceOf(userId, 'avatar'),
+  player_card_url: userId === ME ? profile?.player_card_url ?? null : faceOf(userId, 'card')
+})
+const withFaces = (rows) => rows.map((row) => (row.user_id && !row.guest_name ? { ...row, ...facesOf(row.user_id) } : row))
+
 let seq = 0
 const seat = (fields) => ({
   participant_id: `seat-${String(++seq).padStart(4, '0')}`,
@@ -208,6 +218,7 @@ const CAST = [
   ['خالد الحربي', 'وسط'], ['نواف المطيري', 'دفاع'], ['ريان الزهراني', 'هجوم'], ['حمزة الغامدي', 'وسط'],
   ['ياسر العنزي', 'دفاع'], ['زياد السبيعي', 'هجوم']
 ]
+const VOLLEY_CAST = ['معدّ', 'ضارب يسار', 'صادّ', 'ليبرو', 'مستقبل', 'ضارب يمين', 'ضارب يسار', 'صادّ', 'مستقبل', 'ضارب يمين']
 const castSeat = ([name, position], i, extra = {}) =>
   seat({ user_id: `p${i}`, display_name: name, player_position: position, ...extra })
 
@@ -240,7 +251,7 @@ const rosters = {
     ...CAST.slice(0, 6).map((person, i) => castSeat(person, i))
   ],
   [NEXT_OWED_EVENT]: CAST.slice(0, 5).map((person, i) => castSeat(person, i, { payment_status: 'pending', payment_declared_at: null })),
-  [VOLLEY_EVENT]: CAST.slice(0, 7).map((person, i) => castSeat(person, i)),
+  [VOLLEY_EVENT]: CAST.slice(0, 7).map(([name], i) => castSeat([name, VOLLEY_CAST[i]], i)),
   [APPROVAL_EVENT]: CAST.slice(0, 6).map((person, i) => castSeat(person, i)),
   [DECLINED_EVENT]: CAST.slice(0, 9).map((person, i) => castSeat(person, i))
 }
@@ -274,23 +285,25 @@ const seedAverage = (userId, sport) => {
   const base = userId === ME ? 74 : 55 + (String(userId).charCodeAt(1) % 30)
   return Object.fromEntries(RATING_SPORTS[sport].attributes.map(({ key }, i) => [key, Math.min(99, base + ((i * 7) % 13) - 4)]))
 }
-const VOLLEY_CAST = ['معدّ', 'ضارب يسار', 'صادّ', 'ليبرو', 'مستقبل', 'ضارب يمين', 'ضارب يسار', 'صادّ', 'مستقبل', 'ضارب يمين']
 
 /// The sports on my profile beyond football: [{ sport, position }].
 let mySports = []
 
+const castIndex = (userId) => Number(/^p(\d+)$/.exec(userId)?.[1] ?? -1)
+const positionOf = (sport, userId) => (userId === ME
+  ? (sport === 'soccer' ? profile.postion : mySports.find((row) => row.sport === sport)?.position) ?? ''
+  : (sport === 'soccer' ? CAST[castIndex(userId)]?.[1] : VOLLEY_CAST[castIndex(userId)]) ?? RATING_SPORTS[sport].fallback)
+
 function ratingFor(sport, userId, workspaceId) {
   const record = ratings[`${sport}:${workspaceId}:${userId}`]
-  const index = Number(/^p(\d+)$/.exec(userId)?.[1] ?? -1)
-  const position = userId === ME
-    ? (sport === 'soccer' ? profile.postion : mySports.find((row) => row.sport === sport)?.position) ?? ''
-    : (sport === 'soccer' ? CAST[index]?.[1] : VOLLEY_CAST[index]) ?? RATING_SPORTS[sport].fallback
+  const index = castIndex(userId), position = positionOf(sport, userId)
   const average = seedAverage(userId, sport)
   const overall = overallFor(average, position, sport)
   return {
     position,
     has_rated: Boolean(record),
-    ratings_count: 4 + (record ? 1 : 0),
+    // Nobody has rated the last of them yet.
+    ratings_count: (index === 9 ? 0 : 4) + (record ? 1 : 0),
     mine: record ? { ...record, overall: overallFor(record, position, sport), updated_at: hoursFromNow(0) } : null,
     average: { ...average, overall },
     trend: userId === ME || index % 3 === 0
@@ -370,7 +383,7 @@ export function demoRpc(name, params = {}) {
       return {
         workspaces,
         events: list,
-        participants: list.flatMap((e) => rosterOf(e.id).map((row) => ({ ...row, event_id: e.id }))),
+        participants: list.flatMap((e) => withFaces(rosterOf(e.id)).map((row) => ({ ...row, event_id: e.id }))),
         responses: []
       }
     }
@@ -380,13 +393,13 @@ export function demoRpc(name, params = {}) {
       const found = workspaces.find((w) => w.id === params.p_workspace_id) ?? workspaces[0]
       return {
         workspace: found,
-        members: [
-          { user_id: OWNER, display_name: 'نايف', avatar_url: null, postion: 'هجوم', is_owner: true },
-          { user_id: ME, display_name: profile.name, avatar_url: null, postion: profile.postion, is_owner: false },
+        members: withFaces([
+          { user_id: OWNER, display_name: 'نايف', postion: found.sport === 'volleyball' ? 'صادّ' : 'هجوم', is_owner: true },
+          { user_id: ME, display_name: profile.name, postion: found.sport === 'volleyball' ? positionOf('volleyball', ME) : profile.postion, is_owner: false },
           ...CAST.map(([memberName, position], i) => ({
-            user_id: `p${i}`, display_name: memberName, avatar_url: null, postion: position, is_owner: false
+            user_id: `p${i}`, display_name: memberName, postion: found.sport === 'volleyball' ? VOLLEY_CAST[i] : position, is_owner: false
           }))
-        ]
+        ])
       }
     }
     case 'get_workspace_events':
@@ -394,7 +407,7 @@ export function demoRpc(name, params = {}) {
     case 'get_event_by_id':
       return eventById(params.p_event_id)
     case 'get_event_participants':
-      return rosterOf(params.p_event_id)
+      return withFaces(rosterOf(params.p_event_id))
     case 'get_event_lineup':
       return mySeat(params.p_event_id) ? lineups[params.p_event_id] ?? null : null
     case 'get_event_payment_destination': {

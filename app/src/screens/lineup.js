@@ -1,8 +1,8 @@
 import { html, useState, useEffect } from '../../vendor/preact.js'
-import { Icon, RowCard } from '../ui.js'
+import { Icon, PositionTag, RowCard } from '../ui.js'
 import { useDismissible } from '../motion.js'
 import { counted, NOUNS } from '../format.js'
-import { POSITION_TINTS, PositionTag } from './rating.js'
+import { POSITION_TINTS } from '../sports.js'
 
 // The published split, as a player sees it (Lineup.swift, LineupPitchView.swift,
 // LineupTeamPage.swift). Read-only: building, trading and publishing are the
