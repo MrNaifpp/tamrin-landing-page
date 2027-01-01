@@ -6,6 +6,7 @@ import { counted, NOUNS } from '../format.js'
 import { forgetFeed, place } from '../feed.js'
 import { useInvite } from '../invite.js'
 import { pushState, shouldOfferNow } from '../push.js'
+import { useTitle } from '../title.js'
 import { NotifySheet } from './notify.js'
 
 /// JoinWorkspaceView — the other end of a shared invite link. On an iPhone
@@ -28,6 +29,7 @@ export function JoinScreen({ code, session, onSignIn }) {
   const isInvalid = invite.error?.cause?.message === 'Invalid invite link'
   const unnamed = !session && invite.error && !isInvalid
   const preview = unnamed ? { name: 'دعوة إلى تمرين' } : invite.preview
+  useTitle(invite.preview ? `دعوة إلى ${invite.preview.name}` : 'دعوة')
 
   const home = () => navigate({ name: 'home' }, { replace: true, direction: 'forward' })
   async function act() {
@@ -48,7 +50,7 @@ export function JoinScreen({ code, session, onSignIn }) {
   if (!preview) {
     return html`
       <div class="app is-wide">
-        <div class="invite-page">
+        <div class="invite-page" role="main">
           <${BarEdges} foot="rgb(26, 77, 59)" />
           ${!invite.error ? html`<${Spinner} />` : html`
             <div class="invite-main enter">
@@ -68,7 +70,7 @@ export function JoinScreen({ code, session, onSignIn }) {
 
   return html`
     <div class="app is-wide">
-      <div class="invite-page">
+      <div class="invite-page" role="main">
         <${BarEdges} foot="rgb(26, 77, 59)" />
         <div class="invite-main enter">
           ${preview.id ? html`<${GroupBadge} id=${preview.id} name=${preview.name} />` : html`<span class="invite-mark"><${Icon.link} /></span>`}

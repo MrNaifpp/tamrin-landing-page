@@ -14,6 +14,7 @@ import { BarEdges, useBarColor } from '../chrome.js'
 import { Icon, Toast, ASSETS } from '../ui.js'
 import { reduceMotion, withTransition } from '../motion.js'
 import { success } from '../haptics.js'
+import { useTitle } from '../title.js'
 import { ConfirmSheet } from './confirm.js'
 import { FlowDots, FlowLater } from '../flow.js'
 
@@ -293,6 +294,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
     result: album.savedId && !step ? 'تعديل البطاقة' : 'بطاقتك جاهزة',
     saved: 'معاينة بطاقتك'
   }[stage]
+  useTitle(title, Boolean(step))
 
   const drop = {
     onDragOver: (event) => { if (stage === 'photo' && attemptsLeft) { event.preventDefault(); setDragging(true) } },

@@ -20,6 +20,7 @@ import { voteWaits } from '../nominee.js'
 import { AwardCall } from './award-call.js'
 import { CardAnnouncement, hasSeenCardAnnouncement } from './announcement.js'
 import { warmMine } from '../mine.js'
+import { useTitle } from '../title.js'
 
 const UPCOMING = 'القادمة', PAST = 'الماضية'
 
@@ -45,6 +46,7 @@ export function HomeScreen({ session, profile }) {
   // What was already here when he left is simply there when he is back.
   const [arrives, setArrives] = useState(!feed)
   const wide = useWide()
+  useTitle(showsPast ? 'التمارين الماضية' : 'التمارين القادمة')
 
   const load = useCallback(async () => {
     try {
@@ -120,6 +122,9 @@ export function HomeScreen({ session, profile }) {
 
   const moveFront = useCallback((id) => { place.front = id; setFront(id) }, [])
 
+  // Back from a date, the focus is on the card it was opened from.
+  useLayoutEffect(() => { if (feed) document.querySelector('.home .is-zoomed')?.focus({ preventScroll: true }) }, [])
+
   const openEvent = (clicked, event) => {
     zoomFrom(clicked.currentTarget, event.id)
     click()
@@ -170,12 +175,11 @@ export function HomeScreen({ session, profile }) {
 
         <header class="home-header">
           <div class="home-topbar">
-            <button class="shelf-title" onClick=${toggle}
-                    aria-label=${showsPast ? PAST : UPCOMING}
+            <h1><button class="shelf-title" onClick=${toggle}
                     title=${showsPast ? 'يعرض التمارين القادمة' : 'يعرض التمارين الماضية'}>
               <span class=${arrives ? 'blur-in' : ''} key=${showsPast}>${showsPast ? PAST : UPCOMING}</span>
               <span class="shelf-chev"><${Icon.upDown} /></span>
-            </button>
+            </button></h1>
             <span class="grow"></span>
             <button class="glass-circle home-control" onClick=${() => setAdding(true)} aria-label="إضافة تمرين" title="إضافة تمرين">
               <${Icon.plus} />
@@ -187,7 +191,7 @@ export function HomeScreen({ session, profile }) {
           </div>
         </header>
 
-        <div class="shelf-body ${showsPast ? (over.length ? 'shelf-mask' : '') : upcoming.length ? 'shelf-mask' : ''} ${arrives ? 'enter-fade' : 'is-back'}" key=${showsPast}>
+        <div role="main" class="shelf-body ${showsPast ? (over.length ? 'shelf-mask' : '') : upcoming.length ? 'shelf-mask' : ''} ${arrives ? 'enter-fade' : 'is-back'}" key=${showsPast}>
           ${showsPast
             ? html`<${PastArchive} past=${past} events=${over} artFor=${artFor} onOpen=${openEvent} onMonth=${setMonth} />`
             : upcoming.length === 0

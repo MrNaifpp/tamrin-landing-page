@@ -4,6 +4,7 @@ import { drawable } from './drawable.js'
 import { useDismissible, reduceMotion, EXIT_MS } from './motion.js'
 import { useLayer } from './router.js'
 import { POSITION_TINTS } from './sports.js'
+import { say, useHeard } from './title.js'
 
 /// Preact's own Fragment, which the standalone bundle does not export: a
 /// component that renders exactly its children, so a row can hand back three
@@ -276,6 +277,7 @@ export const done = (words) => ({ words, isDone: true })
 
 function ToastPill({ text, onDone, duration = 2400 }) {
   const [closing, setClosing] = useState(false)
+  useEffect(() => say(text.words ?? text), [text])
 
   useEffect(() => {
     setClosing(false)
@@ -285,7 +287,7 @@ function ToastPill({ text, onDone, duration = 2400 }) {
   }, [text])
 
   return html`
-    <div class="toast" role="status">
+    <div class="toast" aria-hidden="true">
       <span class=${closing ? 'is-closing' : ''}>${text.isDone && html`<${Icon.checkCircle} />`}${text.words ?? text}</span>
     </div>
   `
@@ -441,15 +443,16 @@ const openBoxes = []
 /// It plays its own exit before the caller unmounts it, and a flow that
 /// finishes on its own terms (a confirmed decline) passes `closing` in so the
 /// same exit runs for that too. With `onBack`, leaving steps back inside the
-/// sheet first.
+/// sheet first. `label` names one that has no title of its own.
 export const Sheet = (props) => html`<${Over}><${SheetBox} ...${props} /><//>`
 
 const openSheets = []
-function SheetBox({ title, subtitle, tone = 'dark', tall = false, leave, action, leading, trailing, busy = false, onClose, onBack, closing: closingProp, class: extra = '', children }) {
+function SheetBox({ title, label = title, subtitle, tone = 'dark', tall = false, leave, action, leading, trailing, busy = false, onClose, onBack, closing: closingProp, class: extra = '', children }) {
   const { closing: closingSelf, dismiss: close } = useDismissible(onClose)
   const dismiss = () => { if (!busy) (onBack ?? close)() }
   const closing = closingProp || closingSelf
   const box = useModal(() => dismiss())
+  useHeard(label)
   useLayer(() => { dismiss(); return !onBack && !busy })
 
   // One that comes up over another of about its size takes its place, and they
@@ -559,7 +562,7 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leave, action,
       <div class="sheet-scrim ${closing ? 'is-closing' : ''}" onClick=${() => dismiss()}></div>
       <${BarVeil} share=${darkens ? 0.6 : 1} after=${120} foot=${surface} gone=${closing} />
       <div class="sheet sheet-${tone} ${tall ? 'sheet-tall' : ''} ${closing ? 'is-closing' : ''} ${extra}"
-           ref=${box} tabindex="-1" role="dialog" aria-modal="true" aria-label=${title ?? ''}>
+           ref=${box} tabindex="-1" role="dialog" aria-modal="true" aria-label=${label}>
         <div class="sheet-top" onPointerDown=${onPointerDown} onPointerMove=${onPointerMove}
              onPointerUp=${onPointerUp} onPointerCancel=${onPointerUp}>
           <div class="sheet-grabber"></div>

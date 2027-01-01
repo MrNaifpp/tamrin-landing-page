@@ -10,6 +10,7 @@ import { portraits } from '../card/service.js'
 import { erasePicture } from '../avatar.js'
 import { useInstall, isInstalled, isOnApple } from '../install.js'
 import { APP_STORE_URL } from '../config.js'
+import { useTitle } from '../title.js'
 import { ConfirmSheet } from './confirm.js'
 
 /// «الإعدادات»: AppSettingsView. How the site behaves on this device, and the
@@ -17,6 +18,7 @@ import { ConfirmSheet } from './confirm.js'
 /// browser cannot do is not shown.
 export function AppSettingsScreen({ session }) {
   useBarColor('.settings-page')
+  useTitle('الإعدادات')
   const user = session.user.id
   // null while the browser is being asked.
   const [push, setPush] = useState(null)
@@ -76,7 +78,7 @@ export function AppSettingsScreen({ session }) {
       <div class="settings-page">
         <header class="sheet-bar">
           <button class="is-round" onClick=${() => goBack({ name: 'settings' })} aria-label="رجوع"><${Icon.back} /></button>
-          <h2>الإعدادات</h2>
+          <h2 aria-level="1">الإعدادات</h2>
           <span></span>
         </header>
 

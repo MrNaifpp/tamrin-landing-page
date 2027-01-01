@@ -60,7 +60,7 @@ export function PaymentSheet({ event, destination, mine, myGuests, onChanged, on
 
   if (isDone) {
     return html`
-      <${Sheet} title="" onClose=${finish} closing=${closing} class="pay">
+      <${Sheet} title="" label="سُجّل تحويلك" onClose=${finish} closing=${closing} class="pay">
         <div class="pay-done change" key="done">
           <span class="pay-seal"><${isCash ? Icon.banknoteFill : Icon.check} /></span>
           <h3>سُجّل تحويلك</h3>

@@ -9,6 +9,7 @@ import { useWornCard } from '../card/worn.js'
 import { BandWord, RatingRuler } from '../ruler.js'
 import { RatingOnboarding, shouldShowRatingOnboarding } from './rating.js'
 import { click, success } from '../haptics.js'
+import { useHeard } from '../title.js'
 
 /// PlayerDetailsSheet, the member's side. It opens on the player himself, his
 /// card when he has one, and what anyone may act on follows underneath.
@@ -83,6 +84,7 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
   }
 
   const key = draft && attributes[draft.step]?.key
+  useHeard(draft ? attributes[draft.step]?.title ?? 'تقييمك' : held ? null : status.title)
   const shown = draft ? attributes.slice(0, draft.reached + 1).map((each) => each.key) : null
   const card = {
     name: player.name, position: positionText, sport,
@@ -129,7 +131,7 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
     ${onRemove && html`<button class="way-out is-danger" onClick=${() => dismiss(onRemove)}>إزالة اللاعب من التمرين</button>`}`
 
   return html`
-    <${Sheet} title="" tone="auto" class=${`player ${worn.has ? 'has-card' : ''} ${draft ? 'is-rating' : ''} ${canRate ? '' : 'is-brief'}`}
+    <${Sheet} title="" label=${player.name} tone="auto" class=${`player ${worn.has ? 'has-card' : ''} ${draft ? 'is-rating' : ''} ${canRate ? '' : 'is-brief'}`}
               closing=${closing} onClose=${onClose} onBack=${draft ? () => setDraft(null) : undefined} leave=${false}
               trailing=${html`<button class="is-strong" onClick=${() => dismiss(onClose)}>تم</button>`}>
       <div class="player-body" ref=${body}>

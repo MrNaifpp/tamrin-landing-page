@@ -29,6 +29,7 @@ import { useAward } from '../award.js'
 import { callNominee } from '../nominee.js'
 import { AwardEntry, AwardPage } from './award.js'
 import { pushState } from '../push.js'
+import { Heard, useTitle } from '../title.js'
 
 /// EventDetailView: artwork at the top, then one panel carrying its own
 /// frost. Everything the member does with an exercise happens here now —
@@ -43,6 +44,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   // straight into it. What follows is only what changed since.
   const [known] = useState(() => knownEvent(eventId))
   const [event, setEvent] = useState(known?.event ?? null)
+  useTitle(event?.name)
   const [roster, setRoster] = useState(known?.roster) // undefined until read, null when that failed
   const [groups, setGroups] = useState(known?.workspaces ?? null)
   const [destination, setDestination] = useState(null)
@@ -249,6 +251,12 @@ export function EventScreen({ eventId, entry, session, profile }) {
     myGuests.length,
     paying ? 'paying' : ''
   ].join('-')
+
+  /// Where he stands, for who hears the page: the piece that shows it is a new
+  /// one each time it changes.
+  const standing = Array.isArray(roster) && !checking && !past && !isOwner && (myWait ? 'أنت في قائمة الانتظار'
+    : mine ? (declared ? 'بانتظار تأكيد الدفع' : settled ? 'مكانك محفوظ، والقطة مدفوعة' : 'مكانك محفوظ')
+      : myRequest === 'pending' ? 'طلبك عند المشرف' : 'لست مسجلًا في هذا الموعد')
 
   const nameOf = (row) => row.display_name ?? row.guest_name ?? 'لاعب'
 
@@ -469,7 +477,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
 
   const page = wide
     ? html`
-        <div class="event-pinned">
+        <div class="event-pinned" role="main">
           <div class="event-stage">
             <img class="event-frost" src=${smallArt(art)} alt="" />
             <div class="event-art"><img class="fade-img" ref=${fadeInImage} src=${art} alt="" /></div>
@@ -492,7 +500,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
             <div class="event-shade"></div>
             <${ArtEdges} art=${art} dim=${[0.68]} gone=${scrolled} />
           </div>
-          <div class="event-scroll">
+          <div class="event-scroll" role="main">
             ${bar}
             <div class="event-window"></div>
             <div class="event-panel">
@@ -505,6 +513,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   return html`
     <div class="app is-event ${wide ? 'is-wide' : ''}">
       ${page}
+      <${Heard} words=${standing} />
 
       ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
 

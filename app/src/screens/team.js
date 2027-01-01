@@ -8,6 +8,7 @@ import { DirectionsMenu, hasDirections } from '../directions.js'
 import { artOf, smallArt } from '../session-art.js'
 import { forgetFeed, knownEvent, place } from '../feed.js'
 import { success } from '../haptics.js'
+import { useTitle } from '../title.js'
 import { ConfirmSheet } from './confirm.js'
 import { JoinRequests } from './join-requests.js'
 import { PlayerSheet } from './player.js'
@@ -45,6 +46,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
   }, [readGroup, eventId])
 
   const group = detail?.workspace ?? known?.workspaces.find(({ id }) => id === workspaceId) ?? null
+  useTitle(group?.name ? `تفاصيل ${group.name}` : 'تفاصيل التمرين')
   const isOwner = group?.owner_id === userId
   const art = plan && group ? artOf(plan, sportOf(group), { over: isPast(plan) }) : null
   useBarColor(art ? { art, dim: 0.31, end: 'foot' } : '.team')
@@ -86,7 +88,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
         ${art && html`<div class="team-ground"><img src=${smallArt(art)} alt="" /><${ArtEdges} art=${art} dim=${[0.31]} /></div>`}
         <header class="team-bar">
           <button class="glass-circle" onClick=${() => goBack()} aria-label="إغلاق تفاصيل التمرين" title="إغلاق"><${Icon.close} /></button>
-          <h2 class="truncate">تفاصيل التمرين</h2>
+          <h2 class="truncate" aria-level="1">تفاصيل التمرين</h2>
           ${group && !isOwner && detail
             ? html`<${Menu} class="glass-circle" label="خيارات التمرين" items=${[
                 { title: 'الخروج من التمرين', icon: Icon.exit, danger: true, onSelect: () => setAsks(true) }
@@ -94,7 +96,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
             : html`<span class="bar-gap"></span>`}
         </header>
 
-        <div class="team-body">
+        <div class="team-body" role="main">
           <div class="team-plan">
             ${plan && html`
               <section class="team-section enter" style="--i:0">

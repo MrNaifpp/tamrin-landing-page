@@ -6,6 +6,7 @@ import { counted, NOUNS } from '../format.js'
 import { POSITION_TINTS } from '../sports.js'
 import { click } from '../haptics.js'
 import { topReaction } from '../talk.js'
+import { useTitle } from '../title.js'
 import { TalkSection, Thought, ThoughtComposer, ThoughtSheet } from './lineup-talk.js'
 import { ArtEdges, barsLeave } from '../chrome.js'
 
@@ -159,6 +160,7 @@ function balancedRows(players) {
 /// players as a list you can read name by name. Its header is the switch
 /// between the two sides; a wide window shows both at once.
 function LineupPage({ lineup, sport, art, initial, wide, from, me, isOwner, canWrite, talk, face, onPlayer, onClose }) {
+  useTitle('التشكيلة', true)
   const [side, setSide] = useState(initial)
   const [writing, setWriting] = useState(false)
   const [opened, setOpened] = useState(null)

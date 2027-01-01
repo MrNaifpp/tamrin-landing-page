@@ -13,6 +13,7 @@ import { WinnerStage } from '../award/stage.js'
 import { walkoutPlace, warmMap } from '../award/map.js'
 import { Cheers } from './award-cheers.js'
 import { ConfirmSheet } from './confirm.js'
+import { useHeard, useTitle } from '../title.js'
 import { ArtEdges, BarEdges, barsLeave } from '../chrome.js'
 
 /// Man of the match on the date's page, and the page it opens
@@ -121,6 +122,7 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
   }), [award?.players, roster, sport])
   const winner = winnerOf(award) && players.find(({ id }) => id === award.winnerId)
 
+  useTitle('رجل المباراة', true)
   const [moment, setMoment] = useState('playing')
   const [run, setRun] = useState(0)
   const [covered, setCovered] = useState(false)
@@ -145,6 +147,12 @@ export function AwardPage({ model, event, sport: groupSport, roster, art, me, on
         : award.status === 'announcing' ? 'announcing'
           : winner ? 'winner'
             : award.status === 'open' || award.status === 'closed' ? 'ballot' : 'none'
+  const voted = award?.status === 'open' && !changing && players.find(({ id }) => id === award.myVoteId)
+  useHeard({
+    waiting: 'ننتظر المرشحين', naming: 'الترشيح', announcing: 'النتيجة بعد لحظات',
+    winner: moment === 'playing' ? 'رجل المباراة' : `رجل المباراة ${winner?.name}`,
+    ballot: voted ? `تصويتك لـ ${voted.name}، بانتظار النتائج` : award?.status === 'open' ? 'التصويت مفتوح' : 'انتهى التصويت'
+  }[phase])
 
   return html`
     <div class="award ${wide ? 'is-wide' : ''}" data-phase=${phase} ref=${(node) => { page.current = node; box.current = node }} tabindex="-1"

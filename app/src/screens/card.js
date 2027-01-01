@@ -129,11 +129,11 @@ export function CardPaymentSheet({ event, quote, onChanged, onClose, onPaid }) {
            onInput=${(event) => { onInput(event.target.value); setError(null) }} ...${more} />`
 
   return html`
-    <${Sheet} title="" busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
+    <${Sheet} title="" label=${state === 'paid' ? 'دُفعت القطة وتأكد مقعدك' : busy ? 'نتحقق من الدفع…' : 'الدفع بالبطاقة'} busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
       ${state === 'paid'
-        ? html`<div class="pay-checks change" key="paid" role="status"><span class="pay-seal is-paid"><${Icon.check} /></span>دُفعت القطة وتأكد مقعدك</div>`
+        ? html`<div class="pay-checks change" key="paid"><span class="pay-seal is-paid"><${Icon.check} /></span>دُفعت القطة وتأكد مقعدك</div>`
         : busy
-          ? html`<div class="pay-checks change" key="busy" role="status"><span class="spinner"></span>نتحقق من الدفع…</div>`
+          ? html`<div class="pay-checks change" key="busy"><span class="spinner"></span>نتحقق من الدفع…</div>`
           : html`
               <form class="pay-step is-account change" key="form" onSubmit=${pay}>
                 <h3>الدفع بالبطاقة</h3>

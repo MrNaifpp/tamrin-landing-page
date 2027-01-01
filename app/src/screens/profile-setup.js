@@ -5,6 +5,7 @@ import { useBarColor } from '../chrome.js'
 import { AvatarPicker } from '../avatar-picker.js'
 import { putUp } from '../avatar.js'
 import { click } from '../haptics.js'
+import { useTitle } from '../title.js'
 
 /// SignupView: a first sign-in has an auth user but no row in public.users,
 /// and every roster reads its name from there. His picture, his name and where
@@ -19,6 +20,7 @@ export function ProfileSetupScreen({ session, onSaved }) {
   const [error, setError] = useState(null)
   const [toast, setToast] = useState(null)
   const trimmed = name.trim()
+  useTitle('كمّل ملفك الشخصي')
 
   async function submit(event) {
     event.preventDefault()

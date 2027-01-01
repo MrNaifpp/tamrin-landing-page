@@ -22,7 +22,7 @@ export function NotifySheet({ message = 'ننبّهك إذا فتح التسجي
   }
 
   return html`
-    <${Sheet} title="" onClose=${() => { rememberLater(); onClose() }} closing=${closing} class="notify">
+    <${Sheet} title="" label="لا يفوتك التمرين" onClose=${() => { rememberLater(); onClose() }} closing=${closing} class="notify">
       <${Bell} />
       <h3>لا يفوتك التمرين</h3>
       <p>${message}</p>

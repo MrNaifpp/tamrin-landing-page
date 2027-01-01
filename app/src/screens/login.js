@@ -5,6 +5,7 @@ import { APP_STORE_URL } from '../config.js'
 import { BarEdges, useBarColor } from '../chrome.js'
 import { useLayer } from '../router.js'
 import { withTransition } from '../motion.js'
+import { useTitle } from '../title.js'
 import { holdKeyboard, Icon, useWide } from '../ui.js'
 
 /// The app's three sign-in screens, in order: LoginOnbord, LoginView, then
@@ -22,6 +23,7 @@ export function LoginScreen({ route, onLeave }) {
   const [step, setStep] = useState('welcome')
   const [email, setEmail] = useState('')
   const at = wide && step === 'welcome' ? 'email' : step
+  useTitle(at === 'code' ? 'رمز التفعيل' : 'تسجيل الدخول')
   const go = (to, direction) => withTransition(direction, () => setStep(to))
   const bound = { event: 'سجّل دخولك، ونفتح لك الموعد اللي وصلك رابطه.', join: 'سجّل دخولك، ونكمّل انضمامك بعدها.' }[route.name]
 
@@ -47,7 +49,7 @@ export function LoginScreen({ route, onLeave }) {
 
   return html`
     <div class="app is-wide">
-      <div class="auth ${wide ? 'is-beside' : ''}">
+      <div class="auth ${wide ? 'is-beside' : ''}" role="main">
         ${at === 'welcome' ? html`
           ${onLeave && html`<${Layer} close=${onLeave} />`}
           <${BarEdges} top="rgb(218, 240, 226)" />

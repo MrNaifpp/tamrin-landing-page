@@ -13,6 +13,7 @@ import { cardPhotoOf, isCardPhoto, putUp, takeDown, turnedDown } from '../avatar
 import { borderOf, hometownColumns, hometownOf, regionLabel } from '../places.js'
 import { HometownSheet } from './hometown.js'
 import { click, success } from '../haptics.js'
+import { useTitle } from '../title.js'
 
 /// «حسابي»: ProfileSettingsView. His card, his picture and his name, where he
 /// is from, and his position in each sport he plays. What he changes stays on
@@ -30,6 +31,7 @@ const samePlace = (a, b) => a === b || (a && b && a.name === b.name && a.lat ===
 
 export function SettingsScreen({ session, profile, onProfile }) {
   useBarColor('.settings-page')
+  useTitle('حسابي')
   const user = session.user.id
   const mine = useMine(user, profile)
   const [draft, setDraft] = useState(() => (aside?.user === user ? aside.draft : draftOf(profile)))
@@ -127,7 +129,7 @@ export function SettingsScreen({ session, profile, onProfile }) {
       <div class="settings-page ${zoomed ? 'is-behind' : ''}">
         <header class="sheet-bar">
           <button onClick=${leave}>إلغاء</button>
-          <h2>حسابي</h2>
+          <h2 aria-level="1">حسابي</h2>
           <button class="is-strong" disabled=${!name || busy} aria-busy=${busy} onClick=${save}>${busy ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'حفظ'}</button>
         </header>
 
