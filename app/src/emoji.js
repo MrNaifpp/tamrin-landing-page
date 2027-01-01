@@ -30,7 +30,7 @@ function favorites(offered) {
 /// its click brings the ready ones, and the plus at their end opens the rest.
 export function ReactionButton({ mine, ready, open, onOpen, onPick, onBrowse, disabled }) {
   const button = useRef(null), bar = useRef(null)
-  const press = useRef(null)
+  const press = useRef(null), settled = useRef(-Infinity), byFinger = useRef(false)
   const [aimed, setAimed] = useState(null)
   // One of his own that is not among the ready ones takes the last place, so
   // what he gave is always there to take back.
@@ -51,7 +51,8 @@ export function ReactionButton({ mine, ready, open, onOpen, onPick, onBrowse, di
     if (next >= 0) click(0.3)
   }
   const down = (event) => {
-    if (event.pointerType === 'mouse' || disabled) return
+    byFinger.current = event.pointerType !== 'mouse'
+    if (!byFinger.current || disabled) return
     const now = press.current = { x: event.clientX, y: event.clientY, held: false, aimed: -1 }
     button.current.setPointerCapture?.(event.pointerId)
     if (!open) now.timer = setTimeout(() => { now.held = true; click(0.7); onOpen(true) }, 280)
@@ -60,7 +61,7 @@ export function ReactionButton({ mine, ready, open, onOpen, onPick, onBrowse, di
     const now = press.current
     if (!now) return
     if (now.held) aim(event)
-    else if (Math.hypot(event.clientX - now.x, event.clientY - now.y) > 16) { clearTimeout(now.timer); now.moved = true }
+    else if (Math.hypot(event.clientX - now.x, event.clientY - now.y) > 16) clearTimeout(now.timer)
   }
   const up = (event) => {
     const now = press.current
@@ -68,14 +69,18 @@ export function ReactionButton({ mine, ready, open, onOpen, onPick, onBrowse, di
     if (!now) return
     clearTimeout(now.timer)
     setAimed(null)
-    if (event.type === 'pointercancel' || now.moved) return
-    if (!now.held) { if (open) onOpen(false); else browse(); return }
+    if (!now.held) return
+    settled.current = performance.now()
     // Let go on nothing, they stay up to be tapped.
-    if (now.aimed >= 0) now.aimed < choices.length ? pick(choices[now.aimed]) : browse()
+    if (event.type !== 'pointercancel' && now.aimed >= 0) now.aimed < choices.length ? pick(choices[now.aimed]) : browse()
   }
-  // A finger's tap is settled by its own events. What is left are a mouse's
-  // click and the keyboard's.
-  const onClick = (event) => { if (event.pointerType === 'touch' || event.pointerType === 'pen') return; onOpen(!open) }
+  // A tap is answered by its click and not by the finger leaving: what opens
+  // under the finger would take the click for itself, and close.
+  const onClick = () => {
+    if (performance.now() - settled.current < 600) return
+    if (open || !byFinger.current) onOpen(!open)
+    else browse()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -87,7 +92,7 @@ export function ReactionButton({ mine, ready, open, onOpen, onPick, onBrowse, di
   return html`
     <span class="reaction">
       <button ref=${button} class="reaction-button ${mine ? 'has-mine' : ''}" disabled=${disabled} aria-label=${mine ? `تفاعلك ${mine}` : 'تفاعل بإيموجي'} aria-expanded=${open}
-              onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onClick=${onClick} onContextMenu=${(event) => event.preventDefault()}>
+              onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onClick=${onClick} onKeyDown=${() => { byFinger.current = false }} onContextMenu=${(event) => event.preventDefault()}>
         <span class="change" key=${mine ?? 'none'}>${mine ?? html`<${Icon.smile} />`}</span>
       </button>
       ${open && html`
