@@ -14,7 +14,6 @@ local fixture — no Supabase project, no email, no writes to a real group.
 
 import http.server
 import os
-import socketserver
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
@@ -50,7 +49,12 @@ class SiteHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
-socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(("127.0.0.1", PORT), SiteHandler) as httpd:
+class SiteServer(http.server.ThreadingHTTPServer):
+    # The web app is a few dozen small modules asked for at once; one at a time
+    # with a short queue, some of them were refused and the page stayed empty.
+    request_queue_size = 128
+
+
+with SiteServer(("127.0.0.1", PORT), SiteHandler) as httpd:
     print(f"تمرين على http://localhost:{PORT}  (تطبيق الويب: /app/?demo=1)")
     httpd.serve_forever()
