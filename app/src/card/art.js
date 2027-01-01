@@ -31,7 +31,9 @@ function smoothRect(x, y, w, h, r, bottom = true) {
   return `${d}L${p(x, y + A)}C${p(x, y + B)} ${p(x, y + C)} ${p(x + E, y + D)}C${p(x + G, y + F)} ${p(x + F, y + G)} ${p(x + D, y + E)}C${p(x + C, y)} ${p(x + B, y)} ${p(x + A, y)}Z`
 }
 export const CARD_SHAPE = smoothRect(0, 0, CARD.width, CARD.height, CARD.corner)
-export const PANEL_SHAPE = smoothRect(0, CARD.panelTop, CARD.width, CARD.height - CARD.panelTop, CARD.panelCorner, false)
+/// It runs on past the card's foot, where the card itself cuts it: ending
+/// together, the two would let a hair of the portrait through under it.
+export const PANEL_SHAPE = smoothRect(0, CARD.panelTop, CARD.width, CARD.height - CARD.panelTop + 8, CARD.panelCorner, false)
 
 const asMask = (shape) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CARD.width} ${CARD.height}" preserveAspectRatio="none"><path d="${shape}"/></svg>`)}")`
@@ -228,9 +230,14 @@ function fitted(line) {
   return { text: `${text}…`, scale: 0.5 }
 }
 
-/// The card's writing. Its inks are see-through by `opacity`, which fades the
-/// word as one: joined Arabic letters overlap, and `fill-opacity` would show
-/// every join as a darker seam. `card` is { name, position, sport, scores, overall,
+/// A word faded as one: joined Arabic letters overlap, and `fill-opacity` would
+/// show every join as a darker seam. Safari cuts what it fades to the line's own
+/// height, which is less than a «ع» reaches down, so the empty box says how much
+/// room the word really takes.
+const faded = (opacity, x, y, w, h, word) =>
+  `<g opacity="${opacity}"><rect x="${round(x)}" y="${round(y)}" width="${w}" height="${h}" fill="none"/>${word}</g>`
+
+/// The card's writing. `card` is { name, position, sport, scores, overall,
 /// locked, unknown, change } and, while he is being rated, { focus, shown, tones }:
 /// the attribute in hand, the ones reached so far, and the colour of each.
 /// `award` letters the man of the match's green card: white, with its Overall in
@@ -251,19 +258,21 @@ export function lettering(card) {
 
   nameLines(card.name).forEach((line, i) => {
     const { text, scale } = fitted(line)
-    out.push(`<text class="pc-name" x="${RIGHT}" y="${round(22.18 + i * 42 + 21 + 12.17 * scale)}" direction="rtl" text-anchor="start" style="${NAME_STYLE};font-size:${round(32.447 * scale)}px" opacity=".85">${escape(text)}</text>`)
+    out.push(faded('.85', RIGHT - 170, 6 + i * 42, 190, 76,
+      `<text class="pc-name" x="${RIGHT}" y="${round(22.18 + i * 42 + 21 + 12.17 * scale)}" direction="rtl" text-anchor="start" style="${NAME_STYLE};font-size:${round(32.447 * scale)}px">${escape(text)}</text>`))
   })
   const word = POSITION_WORDS[String(card.position ?? '').trim()]
   if (word) out.push(`<path class="pc-position" d="${word.d}" transform="translate(${RIGHT} 146) scale(${1 / WORD_UNIT})" opacity=".5"/>`)
-  else if (card.position) out.push(`<text class="pc-position" x="${RIGHT}" y="146" direction="rtl" text-anchor="start" style="${LABEL_STYLE};font-size:20px" opacity=".5">${escape(card.position)}</text>`)
+  else if (card.position) out.push(faded('.5', RIGHT - 170, 118, 190, 50, `<text class="pc-position" x="${RIGHT}" y="146" direction="rtl" text-anchor="start" style="${LABEL_STYLE};font-size:20px">${escape(card.position)}</text>`))
 
   sport.columns.forEach((column, c) => column.forEach((key, r) => {
     const { card: label } = sport.attributes.find((attribute) => attribute.key === key)
     const x = COLUMN_X[c], y = ROW_Y[r]
-    const faded = card.focus && card.focus !== key ? ' opacity=".48"' : ''
+    const aside = card.focus && card.focus !== key ? ' opacity=".48"' : ''
     const value = card.unknown || (card.shown && !card.shown.includes(key)) ? '—' : Math.round(card.scores?.[key] ?? NEUTRAL)
     const tone = card.tones?.[key]
-    out.push(`<g data-stat="${key}"${faded}><text x="${x}" y="${round(y + 18.24)}" text-anchor="middle" direction="rtl" style="${LABEL_STYLE};font-size:18.541px" opacity=".4">${label}</text>`)
+    out.push(`<g data-stat="${key}"${aside}>${faded('.4', x - 62, y - 8, 124, 44,
+      `<text x="${x}" y="${round(y + 18.24)}" text-anchor="middle" direction="rtl" style="${LABEL_STYLE};font-size:18.541px">${label}</text>`)}`)
     out.push(card.locked
       ? `<rect x="${x - 18}" y="${round(y + 42.1)}" width="36" height="14" rx="7" fill-opacity=".09"/></g>`
       : `<text class="pc-stat" x="${x}" y="${round(y + 58.46)}" text-anchor="middle" direction="ltr" style="${DIGITS};font-weight:600;font-size:27.812px" ${tone ? `fill="${tone}"` : 'fill-opacity=".75"'}>${value}</text></g>`)
@@ -352,9 +361,10 @@ const placing = (to) => `translate(${to.x * 100}%, ${to.y * 100}%) scale(${to.w}
 /// The masks and the panel's shadow are the same for every card, so they are
 /// one stylesheet, written the first time a card is needed.
 if (typeof document !== 'undefined') {
+  const GLASS_MASK = `${asMask(PANEL_SHAPE)} 0 0/100% calc(100% - 2px) no-repeat,linear-gradient(#000 0 0) 0 100%/100% 4px no-repeat`
   const style = document.createElement('style')
   style.textContent = `.pc-body{-webkit-mask:${asMask(CARD_SHAPE)} 0 0/100% 100% no-repeat;mask:${asMask(CARD_SHAPE)} 0 0/100% 100% no-repeat}
-.pc-glass{-webkit-mask:${asMask(PANEL_SHAPE)} 0 0/100% 100% no-repeat;mask:${asMask(PANEL_SHAPE)} 0 0/100% 100% no-repeat}
+.pc-glass.pc-glass{height:calc(100% + 2px);-webkit-mask:${GLASS_MASK};mask:${GLASS_MASK}}
 .pc-shade{background:url(${shadePicture().toDataURL()}) 0 0/100% 100% no-repeat}`
   document.head.append(style)
 }
@@ -476,7 +486,7 @@ export function compose(context, x, y, width, letters, portrait, rect = FULL) {
   context.drawImage(shadePicture(), 0, 0, CARD.width, CARD.height)
   context.save()
   context.clip(new Path2D(PANEL_SHAPE))
-  context.drawImage(glass, 0, 0, CARD.width, CARD.height)
+  context.drawImage(glass, 0, 0, CARD.width, CARD.height + 2)
   context.restore()
   if (letters) context.drawImage(letters, 0, 0, CARD.width, CARD.height)
   context.restore()
