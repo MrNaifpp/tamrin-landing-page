@@ -341,8 +341,10 @@ function reveal(box) {
   let scroller = field.parentElement
   while (scroller !== box && !(scroller.scrollHeight > scroller.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement
   const room = scroller.getBoundingClientRect(), at = field.getBoundingClientRect()
-  const bar = scroller === box ? box.querySelector('.sheet-top')?.offsetHeight ?? 0 : 0
-  const by = Math.min(Math.max(0, at.bottom + 72 - room.bottom), at.top - 16 - room.top - bar) || Math.min(0, at.top - 16 - room.top - bar)
+  const isTight = box.dataset.tight != null
+  const bar = scroller === box && !isTight ? box.querySelector('.sheet-top')?.offsetHeight ?? 0 : 0
+  const over = at.top - (isTight ? 4 : 16) - room.top - bar
+  const by = Math.min(Math.max(0, at.bottom + 72 - room.bottom), over) || Math.min(0, over)
   if (by) scroller.scrollBy({ top: by, behavior: reduceMotion() ? 'auto' : 'smooth' })
 }
 
@@ -488,6 +490,7 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leave, action,
       above = head
       node.style.setProperty('--keyboard', `${taken}px`)
       node.style.setProperty('--above', `${above}px`)
+      node.toggleAttribute('data-tight', taken > 0 && view.height < 200)
       clearTimeout(timer)
       if (taken) timer = setTimeout(show, 300)
     }
