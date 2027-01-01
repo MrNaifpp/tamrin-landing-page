@@ -1,24 +1,35 @@
 import { html, useState } from '../../vendor/preact.js'
 import { updateProfile } from '../api.js'
-import { POSITIONS } from '../ui.js'
+import { POSITIONS, Toast } from '../ui.js'
 import { useBarColor } from '../chrome.js'
+import { AvatarPicker } from '../avatar-picker.js'
+import { putUp } from '../avatar.js'
+import { click } from '../haptics.js'
 
 /// SignupView: a first sign-in has an auth user but no row in public.users,
-/// and every roster reads its name from there.
-export function ProfileSetupScreen({ userId, initialName = '', onSaved }) {
-  useBarColor('.light-page')
-  const [name, setName] = useState(initialName)
+/// and every roster reads its name from there. His picture, his name and where
+/// he plays; where he is from and his card wait for him on his profile.
+export function ProfileSetupScreen({ session, onSaved }) {
+  useBarColor('.settings-page')
+  const user = session.user
+  const [name, setName] = useState(user.user_metadata?.full_name ?? '')
   const [position, setPosition] = useState('وسط')
+  const [photo, setPhoto] = useState({ kind: 'none', url: null })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [toast, setToast] = useState(null)
+  const trimmed = name.trim()
 
-  async function submit() {
-    const trimmed = name.trim()
-    if (!trimmed) { setError('اكتب اسمك كما يعرفك أعضاء تمرينك.'); return }
+  async function submit(event) {
+    event.preventDefault()
+    if (!trimmed || busy) return
     setBusy(true)
     setError(null)
     try {
-      await updateProfile(userId, { name: trimmed, postion: position })
+      await updateProfile(user.id, { name: trimmed, postion: position })
+      // A picture that does not get through should not keep him at the door: it
+      // can be added from his profile.
+      if (photo.jpeg) await putUp(session, photo.jpeg).catch(() => {})
       await onSaved()
     } catch (failure) {
       setError(failure.message)
@@ -27,40 +38,31 @@ export function ProfileSetupScreen({ userId, initialName = '', onSaved }) {
   }
 
   return html`
-    <div class="app">
-      <div class="light-page">
-        <div class="auth-page">
-          <div class="auth-avatar">👤</div>
-          <h1 class="auth-title">كمــل ملفـك الشخـصي</h1>
-
+    <div class="app is-wide">
+      <div class="settings-page setup">
+        <form class="setup-form enter" onSubmit=${submit}>
+          <h1>كمــل ملفـك الشخـصي</h1>
+          <p>هذا اللي يشوفه أصحابك في قائمة التمرين.</p>
+          <${AvatarPicker} name=${trimmed} photo=${photo} size=${112}
+                           onPhoto=${(next) => setPhoto(next.jpeg ? next : { kind: 'none', url: null })}
+                           onUnreadable=${() => setToast('تعذّر فتح الصورة. جرّب صورة ثانية.')} />
           <div>
-            <label class="field-label" style="opacity:1;color:#808080;font-size:17px" for="name">اسـم الكريـم</label>
-            <input id="name" class="auth-field" placeholder="اسـم الكريـم" value=${name}
-                   onInput=${(e) => setName(e.target.value)} />
+            <label class="field-label" for="name">اسـم الكريـم</label>
+            <input id="name" class="text-field" value=${name} placeholder="الاسم" autocomplete="name" maxlength="60" enterkeyhint="done"
+                   onInput=${(event) => setName(event.target.value)} />
           </div>
-
           <div>
-            <span class="field-label" style="opacity:1;color:#808080;font-size:17px">المركـز المفضـل</span>
-            <div class="chips">
-              ${POSITIONS.map(
-                (option) => html`
-                  <button class="chip" style=${position === option
-                      ? 'background:var(--accent-blue);color:#fff'
-                      : 'background:#ebebeb;color:#333'}
-                          aria-pressed=${position === option}
-                          onClick=${() => setPosition(option)}>${option}</button>
-                `
-              )}
+            <span class="field-label" id="setup-position">مركزك في الملعب</span>
+            <div class="position-grid" role="group" aria-labelledby="setup-position">
+              ${POSITIONS.map((each) => html`
+                <button type="button" class="chip" key=${each} aria-pressed=${position === each} onClick=${() => { click(); setPosition(each) }}>${each}</button>`)}
             </div>
           </div>
-
-          ${error && html`<div class="auth-error">${error}</div>`}
-          <div class="auth-spacer"></div>
-          <button class="auth-button auth-dark" disabled=${busy} onClick=${submit}>
-            ${busy ? '…' : 'التالي'}
-          </button>
-        </div>
+          ${error && html`<div class="notice notice-error" role="alert">${error}</div>`}
+          <button class="solid-button" disabled=${!trimmed || busy} aria-busy=${busy}>${busy ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'التالي'}</button>
+        </form>
       </div>
+      ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
     </div>
   `
 }

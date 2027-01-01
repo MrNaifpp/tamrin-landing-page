@@ -1,0 +1,125 @@
+import { html, useEffect, useState } from '../../vendor/preact.js'
+import { deleteAccount, signOut } from '../api.js'
+import { pushState, enable, disable } from '../push.js'
+import { goBack, href } from '../router.js'
+import { Icon, Toast } from '../ui.js'
+import { useBarColor } from '../chrome.js'
+import { hapticsAvailable, hapticsOn, setHaptics, click } from '../haptics.js'
+import { forgetAlbum, forgetPictures } from '../card/album.js'
+import { ConfirmSheet } from './confirm.js'
+
+/// «الإعدادات»: AppSettingsView. How the site behaves on this device, and the
+/// two ways out of the account. Every row does something: one that this
+/// browser cannot do is not shown.
+export function AppSettingsScreen({ session }) {
+  useBarColor('.settings-page')
+  const user = session.user.id
+  // null while the browser is being asked.
+  const [push, setPush] = useState(null)
+  const [pushBusy, setPushBusy] = useState(false)
+  const [buzz, setBuzz] = useState(hapticsOn)
+  const [asks, setAsks] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [refused, setRefused] = useState(null)
+  const [toast, setToast] = useState(null)
+
+  useEffect(() => {
+    const read = () => pushState().then(setPush, () => setPush('unsupported'))
+    read()
+    // Permission is usually changed in the browser's own page, and he comes
+    // back from it to this one.
+    const back = () => { if (!document.hidden) read() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
+
+  async function togglePush() {
+    setPushBusy(true)
+    try {
+      push === 'on' ? await disable() : await enable()
+      setPush(await pushState())
+    } catch { setToast('تعذّر تغيير الإشعارات. حاول مرة ثانية.') } finally { setPushBusy(false) }
+  }
+
+  const home = () => { location.href = href({ name: 'home' }) }
+  async function logOut() {
+    await forgetPictures(user).catch(() => {})
+    await signOut()
+    home()
+  }
+  async function remove() {
+    setDeleting(true)
+    setRefused(null)
+    try {
+      await deleteAccount()
+    } catch (failure) {
+      setRefused(failure.message)
+      setDeleting(false)
+      return
+    }
+    await forgetAlbum(user).catch(() => {})
+    await signOut().catch(() => {})
+    home()
+  }
+
+  const pushLine = { on: 'مفعّلة', off: 'متوقفة', blocked: 'محظورة من المتصفح' }[push]
+
+  return html`
+    <div class="app is-wide">
+      <div class="settings-page">
+        <header class="sheet-bar">
+          <button class="is-round" onClick=${() => goBack({ name: 'settings' })} aria-label="رجوع"><${Icon.back} /></button>
+          <h2>الإعدادات</h2>
+          <span></span>
+        </header>
+
+        <main class="settings-list enter">
+          ${push && push !== 'unsupported' && html`
+            <section>
+              <h3 class="field-label">التنبيهات</h3>
+              <div class="rows">
+                <${SwitchRow} icon=${Icon.bell} title="الإشعارات" line=${pushLine} on=${push === 'on'}
+                              disabled=${pushBusy || push === 'blocked'} onChange=${togglePush} />
+              </div>
+              ${push === 'blocked' && html`<p class="rows-note">اضغط الرمز بجانب عنوان الموقع في المتصفح، واسمح بالإشعارات، ثم ارجع هنا.</p>`}
+            </section>`}
+
+          ${hapticsAvailable && html`
+            <section>
+              <h3 class="field-label">التطبيق</h3>
+              <div class="rows">
+                <${SwitchRow} icon=${Icon.hand} title="الاهتزاز" line="اهتزاز خفيف عند التسجيل والتأكيد" on=${buzz}
+                              onChange=${() => { setHaptics(!buzz); setBuzz(!buzz); if (!buzz) click(1) }} />
+              </div>
+            </section>`}
+
+          <section class="ways-out">
+            <button class="way-out" disabled=${deleting} onClick=${() => setAsks('leave')}><${Icon.exit} /> تسجيل الخروج</button>
+            <button class="way-out is-danger" disabled=${deleting} onClick=${() => setAsks('delete')}>
+              ${deleting ? html`<span class="card-spin"></span> جارٍ الحذف…` : html`<${Icon.trash} /> حذف الحساب`}
+            </button>
+            ${refused && html`<div class="notice notice-error" role="alert">${refused}</div>`}
+            <p class="rows-note">حذف الحساب نهائي ولا يمكن استرجاع بياناتك بعده.</p>
+          </section>
+        </main>
+      </div>
+
+      ${asks === 'leave' && html`<${ConfirmSheet} tone="auto" title="تسجيل الخروج؟" message="بطاقتك وبياناتك محفوظة، وتلقاها لما ترجع."
+                                   confirm="تسجيل الخروج" onConfirm=${logOut} onClose=${() => setAsks(null)} />`}
+      ${asks === 'delete' && html`<${ConfirmSheet} tone="auto" title="حذف الحساب نهائيًا؟"
+                                   message="سيُحذف حسابك وكل بياناتك: تمارينك، مواعيدك، تسجيلاتك ومدفوعاتك. لا يمكن التراجع عن هذا الإجراء."
+                                   confirm="حذف الحساب" onConfirm=${() => { setAsks(null); remove() }} onClose=${() => setAsks(null)} />`}
+      ${toast && html`<${Toast} text=${toast} onDone=${() => setToast(null)} />`}
+    </div>
+  `
+}
+
+function SwitchRow({ icon, title, line, on, disabled, onChange }) {
+  return html`
+    <label class="row">
+      <span class="row-icon"><${icon} /></span>
+      <span class="row-words"><strong>${title}</strong>${line && html`<small>${line}</small>`}</span>
+      <input type="checkbox" role="switch" class="switch" checked=${on} disabled=${disabled} onChange=${onChange} aria-label=${title} />
+    </label>
+  `
+}

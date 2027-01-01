@@ -179,6 +179,12 @@ export async function updateProfile(userId, columns) {
     .update(columns)
     .eq('user_id', userId)
     .select('user_id')
+  // A server without the border column yet still keeps the place itself; the
+  // map then lights his region.
+  if (error && 'hometown_boundary' in columns && /hometown_boundary/.test(error.message ?? '')) {
+    const { hometown_boundary: _, ...rest } = columns
+    return updateProfile(userId, rest)
+  }
   if (error) throw translate(error)
   if (data?.length) return
 
@@ -187,6 +193,11 @@ export async function updateProfile(userId, columns) {
     .insert({ user_id: userId, ...columns })
   if (insertError) throw translate(insertError)
 }
+
+/// Strips every personal field, blocks sign-in and unlinks the identities. One
+/// anonymous row stays behind, so the history other members share does not go
+/// with it. Refused while he still owns a group other people are in.
+export const deleteAccount = () => rpc('delete_account')
 
 // ── Workspaces ────────────────────────────────────────────────────────────
 

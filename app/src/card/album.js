@@ -76,6 +76,7 @@ export class CardAlbum {
   #user = null
   #kept = []
   #remembered = []
+  #unsent = false
   #ready = new Map()
   #listeners = new Set()
 
@@ -114,6 +115,7 @@ export class CardAlbum {
     }
     this.#kept = this.shots.map((shot) => ({ ...shot }))
     this.savedId = index?.savedId ?? null
+    this.#unsent = index?.unsent ?? false
     this.selectedId = this.has(this.savedId) ? this.savedId : this.shots.at(-1)?.id ?? null
     this.#changed()
   }
@@ -161,18 +163,24 @@ export class CardAlbum {
 
   /// Makes the portrait on screen the one his card wears.
   async commit() {
-    const before = [this.#kept, this.savedId]
+    const before = [this.#kept, this.savedId, this.#unsent]
     this.#kept = this.shots.map((shot) => ({ ...shot }))
     this.savedId = this.selectedId
+    this.#unsent = true
     try { await this.#write() } catch (failure) {
-      [this.#kept, this.savedId] = before
+      [this.#kept, this.savedId, this.#unsent] = before
       throw failure
     }
     this.#changed()
   }
+  /// His teammates have it now.
+  async sent() {
+    this.#unsent = false
+    await this.#write().catch(() => {})
+  }
 
   #write() {
-    return write('albums', this.#user, { shots: [...this.#kept, ...this.#remembered], savedId: this.savedId })
+    return write('albums', this.#user, { shots: [...this.#kept, ...this.#remembered], savedId: this.savedId, unsent: this.#unsent })
   }
 }
 
@@ -189,6 +197,21 @@ export async function wornPhoto(user) {
   const id = (await read('albums', user))?.savedId
   const picture = id && await read('pictures', `${user}/${id}`)
   return picture?.photo ? { id, photo: unpack(picture).photo } : null
+}
+
+/// The portrait his card wears and where he put it, and whether his teammates
+/// are still to get it. Null when it is not on this device.
+export async function wornShot(user) {
+  const index = await read('albums', user)
+  const shot = index?.shots?.find((each) => each.id === index.savedId)
+  const picture = shot && await read('pictures', `${user}/${shot.id}`)
+  return picture ? { ...shot, cut: unpack(picture).cut, unsent: Boolean(index.unsent) } : null
+}
+
+/// A card that was waiting has got through.
+export async function markSent(user) {
+  const index = await read('albums', user)
+  if (index?.unsent) await write('albums', user, { ...index, unsent: false })
 }
 
 /// His face leaves this device with him. The places he gave it stay.

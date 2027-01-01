@@ -240,6 +240,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
     setMessage(null)
     try {
       const url = await portraits.publish(await album.render(800), user)
+      await album.sent()
       onProfile({ player_card_url: url, player_card_generated_at: new Date().toISOString() })
       // The picture on his profile, when it is the card's to give.
       putUpFromCard(session, album.photo(album.savedId)).then((avatar) => { if (avatar) onProfile({ avatar_url: avatar }) }, () => {})

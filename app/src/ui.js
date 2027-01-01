@@ -1,10 +1,23 @@
-import { html, useEffect, useState } from '../vendor/preact.js'
+import { html, render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
 import { useDismissible, EXIT_MS } from './motion.js'
 
 /// Preact's own Fragment, which the standalone bundle does not export: a
 /// component that renders exactly its children, so a row can hand back three
 /// siblings without a wrapper element.
 const Fragment = (props) => props.children
+
+/// Draws its children at the end of the page. What opens over a screen must not
+/// live inside it: a parent that is still moving, or that clips, would carry it
+/// along.
+export function Over({ children }) {
+  const host = useRef(null)
+  useLayoutEffect(() => {
+    host.current = document.body.appendChild(document.createElement('div'))
+    return () => { render(null, host.current); host.current.remove() }
+  }, [])
+  useLayoutEffect(() => { render(children, host.current) })
+  return null
+}
 
 /// The app's own images live beside src/, under whatever folder the app is
 /// served from — /app/ on the site — so they never collide with the landing
@@ -112,12 +125,19 @@ export const fadeInImage = (node) => {
 export const Spinner = () => html`<div class="center-pad"><div class="spinner"></div></div>`
 
 /// The one place a person is drawn: their photo when there is one, their
-/// initial when there is not.
-export const MemberAvatar = ({ name, url, size }) => html`
-  <div class="member-avatar" style=${size ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.44)}px` : ''}>
-    ${url ? html`<img src=${url} alt="" loading="lazy" />` : String(name ?? '؟').trim().slice(0, 1)}
-  </div>
-`
+/// initial when there is not. An address can outlive its picture, so one that
+/// will not load is the same as none.
+export function MemberAvatar({ name, url, size }) {
+  const [broken, setBroken] = useState(null)
+  const initial = String(name ?? '').trim().slice(0, 1)
+  return html`
+    <div class="member-avatar" style=${size ? `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.44)}px` : ''}>
+      ${url && broken !== url
+        ? html`<img src=${url} alt="" loading="lazy" onError=${() => setBroken(url)} />`
+        : initial || html`<${Icon.person} />`}
+    </div>
+  `
+}
 
 /// TamrinRowCard — the app's list row, used by every list that names things.
 export const RowCard = ({ name, subtitle, avatarUrl, leading, accessory, onClick, index }) => {
@@ -191,13 +211,42 @@ export const Icon = {
   sliders: () => html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>`,
   lock: () => html`<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h.6A1.8 1.8 0 0 1 19.4 11.8v7.4A1.8 1.8 0 0 1 17.6 21H6.4a1.8 1.8 0 0 1-1.8-1.8v-7.4A1.8 1.8 0 0 1 6.4 10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z"/></svg>`,
+  gear: () => html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linejoin="round"><path d="M10.2 3.2h3.6l.5 2.5 1.7.7 2.1-1.4 2.5 2.5-1.4 2.1.7 1.7 2.5.5v.4 3.2l-2.5.5-.7 1.7 1.4 2.1-2.5 2.5-2.1-1.4-1.7.7-.5 2.5h-3.6l-.5-2.5-1.7-.7-2.1 1.4-2.5-2.5 1.4-2.1-.7-1.7-2.5-.5v-3.6l2.5-.5.7-1.7-1.4-2.1 2.5-2.5 2.1 1.4 1.7-.7z" transform="translate(.4 0) scale(.967)"/><circle cx="12" cy="12" r="3.1"/></svg>`,
+  camera: () => html`<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path fill-rule="evenodd" d="M9 4.2h6l1.5 2.2h2.3A3.2 3.2 0 0 1 22 9.6v7.6a3.2 3.2 0 0 1-3.2 3.2H5.2A3.2 3.2 0 0 1 2 17.2V9.6a3.2 3.2 0 0 1 3.2-3.2h2.3zM12 8.9a4.3 4.3 0 1 0 0 8.6 4.3 4.3 0 0 0 0-8.6zm0 2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z"/></svg>`,
+  photo: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="15" rx="3.4"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="M4 17l4.6-4.2 3.2 2.8 3.6-3.8L20.6 17"/></svg>`,
+  cardPerson: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="4.6" y="2.8" width="14.8" height="18.4" rx="3.6"/><circle cx="12" cy="9.4" r="2.7"/><path d="M7.4 17.4c.5-2.5 2.3-3.7 4.6-3.7s4.1 1.2 4.6 3.7"/></svg>`,
+  trash: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 6.6h15.2M9.4 6.4V4.6c0-.7.5-1.2 1.2-1.2h2.8c.7 0 1.2.5 1.2 1.2v1.8M6.4 6.8l.8 11.6c.1 1.2 1 2.2 2.3 2.2h5c1.3 0 2.200-1 2.300-2.200l.8-11.600M10.200 10.600v6M13.800 10.600v6"/></svg>`,
+  pin: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.200c4.200-4.300 6.600-7.700 6.600-11.100a6.600 6.600 0 1 0-13.200 0c0 3.400 2.400 6.800 6.600 11.100z"/><circle cx="12" cy="10" r="2.400"/></svg>`,
+  search: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round"><circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.600 15.600 20.400 20.400"/></svg>`,
+  bell: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10.400a6 6 0 0 1 12 0c0 4.600 1.700 5.600 1.700 6.800H4.300c0-1.200 1.700-2.200 1.700-6.800zM9.800 20.400c.5.700 1.300 1.100 2.200 1.100s1.700-.4 2.200-1.100"/></svg>`,
+  hand: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.600V6.100a1.500 1.500 0 0 1 3 0v5l4.300.9c1.200.3 2 1.400 1.800 2.600l-.7 4c-.2 1.100-1.100 1.900-2.300 1.900h-3.800c-.8 0-1.500-.3-2-.9l-3.700-4.500c-.5-.6-.4-1.500.2-2 .6-.4 1.300-.4 1.800.1z"/><path d="M7.400 8.400a4.300 4.300 0 1 1 8.300-.8"/></svg>`,
+  phone: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+      stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="6.400" y="2.600" width="11.200" height="18.800" rx="3"/><path d="M10.600 18.400h2.800"/></svg>`,
+  exit: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M10.400 4.200H7.600a3 3 0 0 0-3 3v9.600a3 3 0 0 0 3 3h2.800M15.200 8.200 19 12l-3.800 3.800M18.600 12H9.800"/></svg>`,
+  globe: () => html`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+      stroke-width="1.700"><circle cx="12" cy="12" r="8.800"/><path d="M3.400 12h17.200M12 3.200c2.400 2.400 3.600 5.300 3.600 8.800s-1.200 6.400-3.600 8.800c-2.400-2.400-3.600-5.300-3.600-8.800s1.200-6.400 3.600-8.800z"/></svg>`,
+  soccer: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+      stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8.300l3.600 2.600-1.400 4.200H9.800l-1.400-4.200zM12 8.300V4.200M15.600 10.900l4.200-1.300M14.200 15.100l2.600 3.600M9.800 15.100l-2.600 3.600M8.400 10.900 4.200 9.600"/></svg>`,
+  volleyball: () => html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+      stroke-width="1.700" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12c0-3.800 1.600-6.700 4.300-8M12 12c3.300 1.900 5 4.700 4.700 7.600M12 12c-3.300 1.900-6.600 2-9 .5M8.600 3.700c-1.200 2.600-1.100 5.600.3 9.100M20.900 11c-2.800-.300-5.500.9-7.800 3.700M6.900 19.400c1.700 2.200 4.700-.100 6.600-3.700"/></svg>`,
   eyeSlash: () => html`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 9 4.6 9.8 7-.3.9-1.1 2.2-2.3 3.5M6.4 6.6C4.3 8 2.8 10.1 2.2 12c.8 2.4 4.8 7 9.8 7 1.6 0 3-.4 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`
 }
 
 /// The app's floating confirmation capsule. It owns its own life: it shows,
 /// waits, then leaves the way it came in and tells the caller it is gone.
-export function Toast({ text, onDone, duration = 2400 }) {
+export const Toast = (props) => html`<${Over}><${ToastPill} ...${props} /><//>`
+
+function ToastPill({ text, onDone, duration = 2400 }) {
   const [closing, setClosing] = useState(false)
 
   useEffect(() => {
@@ -212,46 +261,110 @@ export function Toast({ text, onDone, duration = 2400 }) {
 
 
 
-/// A bottom sheet. `tone` picks the surface: the event's sheets are presented
-/// from a screen pinned to dark, the profile sheet follows the system.
-/// A bottom sheet. It plays its own exit before the caller unmounts it, and a
-/// flow that finishes on its own terms — «تم», a confirmed decline — passes
-/// `closing` in so the same exit runs for that too.
-export function Sheet({ title, subtitle, tone = 'dark', leading, trailing, onClose, closing: closingProp, children }) {
-  const { closing: closingSelf, dismiss } = useDismissible(onClose)
-  const closing = closingProp || closingSelf
-
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') dismiss() }
-    const previous = document.body.style.overflow
+/// Keeps the keyboard inside whatever is open over the page, and gives the
+/// focus back to where it was when that closes. `dismiss` is what Escape does.
+export function useModal(dismiss) {
+  const box = useRef(null)
+  const leave = useRef(dismiss)
+  leave.current = dismiss
+  useLayoutEffect(() => {
+    const before = document.activeElement
+    if (!box.current.contains(before)) box.current.focus({ preventScroll: true })
+    const onKey = (event) => {
+      // The one on top answers; a menu or a second sheet may be over this one.
+      if (event.defaultPrevented || !box.current || openBoxes.at(-1) !== box.current) return
+      if (event.key === 'Escape') { event.preventDefault(); leave.current?.(); return }
+      if (event.key !== 'Tab') return
+      const all = [...box.current.querySelectorAll('button:not([disabled]),[href],input:not([type=hidden]):not([hidden]),textarea,select,[tabindex="0"]')]
+        .filter((each) => each.offsetParent !== null)
+      if (!all.length) { event.preventDefault(); return }
+      const edge = event.shiftKey ? all[0] : all.at(-1)
+      if (document.activeElement === edge || !box.current.contains(document.activeElement) || (event.shiftKey && document.activeElement === box.current)) {
+        event.preventDefault()
+        ;(event.shiftKey ? all.at(-1) : all[0]).focus()
+      }
+    }
+    const node = box.current
+    openBoxes.push(node)
+    const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKey)
     return () => {
-      document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
+      openBoxes.splice(openBoxes.indexOf(node), 1)
+      document.body.style.overflow = overflow
+      if (before?.isConnected) before.focus?.({ preventScroll: true })
     }
-  }, [dismiss])
+  }, [])
+  return box
+}
+const openBoxes = []
+
+/// A bottom sheet; on a computer, a panel in the middle. `tone` picks the
+/// surface: the event's sheets are presented from a screen pinned to dark, and
+/// `auto` follows the system as the profile's do. `tall` takes the whole height
+/// it may and scrolls under its own header.
+///
+/// It plays its own exit before the caller unmounts it, and a flow that
+/// finishes on its own terms («تم», a confirmed decline) passes `closing` in so
+/// the same exit runs for that too.
+export const Sheet = (props) => html`<${Over}><${SheetBox} ...${props} /><//>`
+
+function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trailing, onClose, closing: closingProp, class: extra = '', children }) {
+  const { closing: closingSelf, dismiss } = useDismissible(onClose)
+  const closing = closingProp || closingSelf
+  const box = useModal(() => dismiss())
+
+  // Pulled down by its top, as on the phone.
+  const pull = useRef(null)
+  const onPointerDown = (event) => {
+    if (event.pointerType === 'mouse' || event.target.closest('button, input, a')) return
+    pull.current = { from: event.clientY, by: 0, at: performance.now(), speed: 0 }
+    try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
+  }
+  const onPointerMove = (event) => {
+    const now = pull.current
+    if (!now) return
+    const by = Math.max(0, event.clientY - now.from), time = performance.now()
+    now.speed = (by - now.by) / Math.max(1, time - now.at)
+    now.by = by
+    now.at = time
+    box.current.style.cssText = `transform:translateY(${by}px);animation:none`
+  }
+  const onPointerUp = () => {
+    const now = pull.current
+    pull.current = null
+    if (!now) return
+    if (now.by > 110 || (now.by > 24 && now.speed > 0.5)) {
+      box.current.style.animation = ''
+      dismiss()
+    } else {
+      box.current.style.cssText = 'transition:transform 0.32s var(--smooth);animation:none'
+    }
+  }
 
   return html`
     <${Fragment}>
       <div class="sheet-scrim ${closing ? 'is-closing' : ''}" onClick=${() => dismiss()}></div>
-      <div class="sheet sheet-${tone} ${closing ? 'is-closing' : ''}"
-           role="dialog" aria-modal="true" aria-label=${title ?? ''}>
-        <div class="sheet-grabber"></div>
-        <div class="sheet-bar">
-          ${leading ?? html`<span style="min-width:44px"></span>`}
-          <h2>
-            ${title}
-            ${subtitle && html`<span class="sub">${subtitle}</span>`}
-          </h2>
-          ${trailing ?? html`<button class="plain" onClick=${() => dismiss()} aria-label="إغلاق"><${Icon.close} /></button>`}
+      <div class="sheet sheet-${tone} ${tall ? 'sheet-tall' : ''} ${closing ? 'is-closing' : ''} ${extra}"
+           ref=${box} tabindex="-1" role="dialog" aria-modal="true" aria-label=${title ?? ''}>
+        <div class="sheet-top" onPointerDown=${onPointerDown} onPointerMove=${onPointerMove}
+             onPointerUp=${onPointerUp} onPointerCancel=${onPointerUp}>
+          <div class="sheet-grabber"></div>
+          <div class="sheet-bar">
+            ${leading ?? html`<span style="min-width:44px"></span>`}
+            <h2>
+              ${title}
+              ${subtitle && html`<span class="sub">${subtitle}</span>`}
+            </h2>
+            ${trailing ?? html`<button class="plain" onClick=${() => dismiss()} aria-label="إغلاق"><${Icon.close} /></button>`}
+          </div>
         </div>
         ${children}
       </div>
     <//>
   `
 }
-
 
 /// ArtworkPalette.averageColor: the photo's mean colour with its brightness
 /// capped at 0.44, which the poster's bottom gradient is tinted with so the
@@ -314,4 +427,66 @@ export function averageArtColor(src) {
     }))
   }
   return averageCache.get(src)
+}
+
+// ── Menus ─────────────────────────────────────────────────────────────────
+
+/// A short list that opens from the control it belongs to. `items` are
+/// { title, icon, danger, onSelect }, and a null among them is skipped.
+export function Menu({ items, label, class: extra = '', children }) {
+  const [open, setOpen] = useState(false)
+  const host = useRef(null), list = useRef(null)
+  const choices = items.filter(Boolean)
+
+  useLayoutEffect(() => {
+    if (!open) return
+    const panel = list.current
+    // Up instead of down when the page ends first.
+    const below = window.innerHeight - host.current.getBoundingClientRect().bottom
+    panel.classList.toggle('opens-up', below < panel.offsetHeight + 24)
+    panel.querySelector('button')?.focus({ preventScroll: true })
+    const away = (event) => { if (!host.current?.contains(event.target)) setOpen(false) }
+    document.addEventListener('pointerdown', away, true)
+    return () => document.removeEventListener('pointerdown', away, true)
+  }, [open])
+
+  const close = () => { setOpen(false); host.current?.querySelector('button')?.focus({ preventScroll: true }) }
+  const key = (event) => {
+    if (!open) return
+    if (event.key === 'Escape') { event.stopPropagation(); close(); return }
+    const by = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+    if (!by) return
+    event.preventDefault()
+    const all = [...list.current.querySelectorAll('button')]
+    all[(all.indexOf(document.activeElement) + by + all.length) % all.length].focus()
+  }
+
+  return html`
+    <div class="menu-host" ref=${host} onKeyDown=${key}>
+      <button type="button" class=${extra} aria-haspopup="menu" aria-expanded=${open} aria-label=${label}
+              onClick=${() => setOpen(!open)}>${children}</button>
+      ${open && html`
+        <div class="menu" role="menu" ref=${list}>
+          ${choices.map(({ title, icon, danger, onSelect }) => html`
+            <button type="button" role="menuitem" key=${title} class=${danger ? 'is-danger' : ''}
+                    onClick=${() => { close(); onSelect() }}>
+              ${icon && html`<${icon} />`}<span>${title}</span>
+            </button>`)}
+        </div>`}
+    </div>
+  `
+}
+
+/// Whether the system is in its dark appearance, for the pages and sheets that
+/// follow it. The ones over a picture are dark always.
+export function useDark() {
+  const query = '(prefers-color-scheme: dark)'
+  const [dark, setDark] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const change = () => setDark(media.matches)
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
+  return dark
 }

@@ -99,3 +99,36 @@ export async function putUpFromCard(session, jpeg) {
   const takes = row?.avatar_url ? isCardPhoto(row.avatar_url) : !turnedDown(session)
   return takes ? putUp(session, jpeg, { fromCard: true }) : null
 }
+
+/// Once a visit, quietly: an address whose file was deleted is taken off his
+/// profile, and a profile with no picture takes its card's. Answers the new
+/// address, null for none, or undefined when nothing changed.
+export async function tidyPhoto(session, profile) {
+  const user = session.user.id
+  let url = profile.avatar_url, cleared = false
+  if (url && !DEMO && await isMissing(url)) {
+    const { error } = await supabase.from('users').update({ avatar_url: null }).eq('user_id', user).eq('avatar_url', url)
+    if (error) return undefined
+    url = null
+    cleared = true
+  }
+  if (!url && profile.player_card_url && !turnedDown(session)) {
+    const taken = await putUpFromCard(session, await cardPhotoOf(user, profile))
+    if (taken) return taken
+  }
+  return cleared ? null : undefined
+}
+
+/// Only when the server itself says so: no connection is not a missing picture.
+async function isMissing(url) {
+  const loads = await new Promise((done) => {
+    const image = new Image()
+    image.onload = () => done(true)
+    image.onerror = () => done(false)
+    image.src = url
+  })
+  if (loads) return false
+  const answer = await fetch(url).catch(() => null)
+  if (!answer || answer.ok) return false
+  return (await answer.json().catch(() => null))?.message === 'Object not found'
+}

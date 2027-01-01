@@ -292,10 +292,11 @@ export function cardLabel(card) {
 /// `portrait` is what `readPortrait` gives, or null while there is none. `rect`
 /// places a cut-out; a saved portrait already fills the card. `handle` receives
 /// { place(rect, strength), write(card, strength) } for whoever moves the
-/// portrait or the writing frame by frame, outside a render. `middle` stands
+/// portrait or the writing frame by frame, outside a render. `stir` is what the
+/// card is about: when it changes, the new writing comes in softly. `middle` stands
 /// where the portrait does, between the ground and the panel, and `hushed`
 /// keeps a portrait that has not come in yet from darkening either.
-export function PlayerCard({ card, portrait, rect = FULL, handle, middle, hushed = false, letters = true, class: extra = '', decorative = false }) {
+export function PlayerCard({ card, portrait, rect = FULL, handle, middle, hushed = false, letters = true, stir, class: extra = '', decorative = false }) {
   const under = useRef(null), glass = useRef(null), figure = useRef(null), writing = useRef(null)
   const fontsIn = useCardFonts()
   const markup = letters ? lettering(card) : ''
@@ -314,7 +315,9 @@ export function PlayerCard({ card, portrait, rect = FULL, handle, middle, hushed
   useLayoutEffect(() => {
     if (handle) handle.current = { place, write: (to) => { writing.current.innerHTML = lettering(to) } }
   })
-  useLayoutEffect(() => { if (writing.current) writing.current.innerHTML = markup }, [markup, fontsIn])
+  useLayoutEffect(() => { if (writing.current) writing.current.innerHTML = markup }, [markup, fontsIn, stir])
+  const first = useRef(stir)
+  const stirred = stir !== first.current
 
   return html`
     <div class="pc ${extra}" ...${decorative ? { 'aria-hidden': 'true' } : { role: 'img', 'aria-label': cardLabel(card) }}>
@@ -327,7 +330,7 @@ export function PlayerCard({ card, portrait, rect = FULL, handle, middle, hushed
         ${middle}
         <div class="pc-layer pc-shade"></div>
         <canvas class="pc-layer pc-glass" ref=${glass} width=${GW} height=${GH}></canvas>
-        <svg class="pc-layer pc-letters" ref=${writing} viewBox=${`0 0 ${CARD.width} ${CARD.height}`}></svg>
+        <svg class="pc-layer pc-letters ${stirred ? 'is-new' : ''}" key=${stir ?? 'letters'} ref=${writing} viewBox=${`0 0 ${CARD.width} ${CARD.height}`}></svg>
       </div>
     </div>
   `

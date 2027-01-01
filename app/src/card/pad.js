@@ -233,7 +233,7 @@ function spoken({ column, row }) {
 ///
 /// The chosen mark and the rise beside it are both read from one moving place,
 /// so the mark stays in the middle of its rise on the way there too.
-export function PortraitSize({ zoom, width, onZoom }) {
+export function PortraitSize({ zoom, width, onZoom, label = 'حجم اللاعب', percent = (at) => 1.07 ** at * 100 }) {
   const marks = useRef(null)
   const place = useRef(null)
   const again = useRef(0)
@@ -301,8 +301,8 @@ export function PortraitSize({ zoom, width, onZoom }) {
     <div class="size" style=${`width:${width}px`}>
       <button type="button" tabindex="-1" aria-hidden="true" disabled=${zoom <= -ZOOMS} ...${hold(-1)}>
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14" /></svg></button>
-      <div class="size-marks" ref=${marks} role="slider" tabindex="0" aria-label="حجم اللاعب"
-           aria-valuemin=${-ZOOMS} aria-valuemax=${ZOOMS} aria-valuenow=${zoom} aria-valuetext=${`${Math.round(1.07 ** zoom * 100)}%`}
+      <div class="size-marks" ref=${marks} role="slider" tabindex="0" aria-label=${label}
+           aria-valuemin=${-ZOOMS} aria-valuemax=${ZOOMS} aria-valuenow=${zoom} aria-valuetext=${`${Math.round(percent(zoom))}%`}
            onPointerDown=${along} onPointerMove=${along} onKeyDown=${key}>
         ${Array.from({ length: ZOOMS * 2 + 1 }, (_, i) => html`<span key=${i}></span>`)}
       </div>

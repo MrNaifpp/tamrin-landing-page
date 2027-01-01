@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, useCallback } from '../vendor/preact.js'
+import { html, render, useState, useEffect, useCallback, useRef } from '../vendor/preact.js'
 import { getSession, onAuthChange, getProfile } from './api.js'
 import { repair as repairPush } from './push.js'
 import { useRoute } from './router.js'
@@ -10,7 +10,10 @@ import { EventScreen } from './screens/event.js'
 import { JoinScreen } from './screens/join.js'
 import { TeamScreen } from './screens/team.js'
 import { SettingsScreen } from './screens/settings.js'
+import { AppSettingsScreen } from './screens/app-settings.js'
 import { PlayerCardScreen } from './screens/player-card.js'
+import { tidyPhoto } from './avatar.js'
+import { sendUnsent } from './card/worn.js'
 
 /// The member-side web build of تمرين. Everything an organizer does — creating
 /// a group, opening a workout, confirming that money arrived — stays in the
@@ -43,6 +46,21 @@ function App() {
   /// What a screen has just written to his profile, without reading it back.
   const changeProfile = useCallback((columns) => setProfile((now) => ({ ...now, ...columns })), [])
 
+  // What a visit sets right by itself, once the page has settled: a card that
+  // never got through is sent, and a profile with no picture takes its card's.
+  const settled = useRef(null)
+  useEffect(() => {
+    if (!session || !profile || settled.current === session.user.id) return
+    settled.current = session.user.id
+    const timer = setTimeout(async () => {
+      const url = await sendUnsent(session.user.id).catch(() => null)
+      if (url) changeProfile({ player_card_url: url })
+      const picture = await tidyPhoto(session, { ...profile, ...(url && { player_card_url: url }) }).catch(() => undefined)
+      if (picture !== undefined) changeProfile({ avatar_url: picture })
+    }, 2500)
+    return () => clearTimeout(timer)
+  }, [session, profile === undefined || profile === null])
+
   // Notifications allowed but the subscription lost, or a new account on this
   // browser: re-save quietly. Never prompts.
   useEffect(() => { if (session) repairPush().catch(() => {}) }, [session])
@@ -58,11 +76,7 @@ function App() {
 
   if (profile === null) {
     return html`
-      <div class="enter-fade" key="setup"><${ProfileSetupScreen}
-        userId=${session.user.id}
-        initialName=${session.user.user_metadata?.full_name ?? ''}
-        onSaved=${loadProfile}
-      /></div>
+      <div class="enter-fade" key="setup"><${ProfileSetupScreen} session=${session} onSaved=${loadProfile} /></div>
     `
   }
 
@@ -78,6 +92,8 @@ function App() {
                       session=${session} />`
       case 'settings':
         return html`<${SettingsScreen} session=${session} profile=${profile} onProfile=${changeProfile} />`
+      case 'app-settings':
+        return html`<${AppSettingsScreen} session=${session} />`
       case 'player-card':
         return html`<${PlayerCardScreen} session=${session} profile=${profile} sport=${route.sport} onProfile=${changeProfile} />`
       default:

@@ -8,7 +8,8 @@
 // opens later, guests switched off, and asking an organizer who approves by
 // hand — can be exercised on a
 // laptop with no Supabase project, no email code, no card, and no risk of
-// writing to a real group. The flag is sticky for the tab so navigation keeps it.
+// writing to a real group. The flag is sticky for the tab so navigation keeps
+// it. `?demo=new` is the same walk by someone signing in for the first time.
 
 import { RATING_SPORTS, overallFor } from './sports.js'
 
@@ -53,7 +54,7 @@ const CASH_METHOD = '88888888-8888-4888-8888-888888888888'
 
 const hoursFromNow = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString()
 
-let profile = {
+let profile = new URLSearchParams(location.search).get('demo') === 'new' ? null : {
   user_id: ME, name: 'فارس', postion: 'وسط', avatar_url: null, stc_pay_number: null,
   player_card_url: null, player_card_generated_at: null,
   hometown_name: null, hometown_lat: null, hometown_lng: null, hometown_region_id: null, hometown_boundary: null

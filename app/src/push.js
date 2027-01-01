@@ -11,6 +11,9 @@ const SW_URL = '/app/sw.js'
 const SW_SCOPE = '/app/'
 const LATER_KEY = 'tamrin.push.laterAt'
 const OFF_KEY = 'tamrin.push.off'
+/// The demo has no server to subscribe to, so its switch keeps its own answer
+/// and the browser is never asked.
+const DEMO_KEY = 'tamrin.demo.push'
 
 function read(key) {
   try { return localStorage.getItem(key) } catch { return null }
@@ -22,15 +25,18 @@ function write(key, value) {
 /// Feature-detected, not sniffed: this is false in Instagram's and Snapchat's
 /// in-app browsers, in incognito, and in iPhone Safari outside the home screen.
 export function isSupported() {
-  return !DEMO &&
-    typeof window !== 'undefined' &&
+  if (DEMO) return true
+  return typeof window !== 'undefined' &&
     window.isSecureContext &&
     'serviceWorker' in navigator &&
     'PushManager' in window &&
     'Notification' in window
 }
 
-const currentPermission = () => (isSupported() ? Notification.permission : 'default')
+const currentPermission = () => {
+  if (DEMO) return read(DEMO_KEY) ? 'granted' : 'default'
+  return isSupported() ? Notification.permission : 'default'
+}
 
 async function save(subscription) {
   const { endpoint, keys } = subscription.toJSON()
@@ -60,6 +66,7 @@ async function existingSubscription() {
 /// Call this directly from a tap: Chrome only shows its prompt in response to
 /// one, so requestPermission is the first thing that happens.
 export async function enable() {
+  if (DEMO) { write(DEMO_KEY, '1'); return true }
   if (!isSupported()) return false
   const answer = await Notification.requestPermission()
   if (answer !== 'granted') return false
@@ -71,6 +78,7 @@ export async function enable() {
 /// Turning the switch off is remembered so repair() leaves it off. Signing out
 /// passes rememberOff: false, so whoever signs in next is repaired normally.
 export async function disable({ rememberOff = true } = {}) {
+  if (DEMO) return write(DEMO_KEY, null)
   if (!isSupported()) return
   if (rememberOff) write(OFF_KEY, '1')
   const subscription = await existingSubscription()
@@ -83,11 +91,12 @@ export async function disable({ rememberOff = true } = {}) {
 /// (site data cleared, a new account on this browser), put it back quietly.
 /// Saving also refreshes last_seen_at and binds the browser to this account.
 export async function repair() {
-  if (!isSupported() || currentPermission() !== 'granted' || read(OFF_KEY) === '1') return
+  if (DEMO || !isSupported() || currentPermission() !== 'granted' || read(OFF_KEY) === '1') return
   await save(await subscribe())
 }
 
 export async function pushState() {
+  if (DEMO) return read(DEMO_KEY) ? 'on' : 'off'
   if (!isSupported()) return 'unsupported'
   return switchState({
     supported: true,

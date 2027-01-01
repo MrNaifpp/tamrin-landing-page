@@ -42,6 +42,10 @@ async function load(user, show) {
   }))
 }
 
+/// Brought in from Home once it has settled, so «حسابي» opens with his numbers
+/// already on the card.
+export const warmMine = (user) => { if (kept?.user !== user) load(user, () => {}).catch(() => {}) }
+
 export function useMine(user, profile) {
   const [mine, setMine] = useState(() => (kept?.user === user ? kept : blank(user)))
   useEffect(() => {
