@@ -702,7 +702,7 @@ export async function demoRpc(name, params = {}) {
       const { group, policy = 'open' } = invited(params.p_code)
       const isMember = workspaces.some(({ id }) => id === group.id)
       return {
-        id: group.id, name: group.name, owner_name: group.owner_id === ME ? profile.name : 'نايف', member_count: group.member_count,
+        id: group.id, name: group.name, owner_name: group.owner_id === ME ? profile?.name : 'نايف', member_count: group.member_count,
         is_member: !demoAuth.session() ? false : isMember, join_policy: policy, my_request_status: isMember ? null : asked[group.id] ?? null
       }
     }
@@ -757,14 +757,14 @@ export async function demoRpc(name, params = {}) {
 /// What the parts of the demo kept in their own files ask of this one.
 const world = {
   me: ME,
-  name: () => profile.name,
+  name: () => profile?.name,
   profile: () => profile ?? {},
   seats: liveSeats,
   event: eventById,
   isOwner: (groupId) => workspaces.find(({ id }) => id === groupId)?.owner_id === ME,
   /// Dates of mine that are over, whose three are still to be named.
   toName: () => [MINE_EVENT],
-  nameOf: (userId) => (userId === ME ? profile.name : CAST[castIndex(userId)]?.[0] ?? 'نايف'),
+  nameOf: (userId) => (userId === ME ? profile?.name : CAST[castIndex(userId)]?.[0] ?? 'نايف'),
   faces: (userId) => (userId ? facesOf(userId) : { avatar_url: null, player_card_url: null }),
   /// His Overall in football, or null when nobody has rated him.
   overall(userId) {

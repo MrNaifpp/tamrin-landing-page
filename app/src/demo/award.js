@@ -33,7 +33,7 @@ function needs(userId, world) {
   if (!userId) return { card: false, place: false }
   if (userId === world.me) {
     const mine = world.profile()
-    return { card: !mine.player_card_url, place: !mine.hometown_name }
+    return { card: !mine?.player_card_url, place: !mine?.hometown_name }
   }
   const missing = finished.has(userId) ? null : MISSING[userId]
   return { card: Boolean(missing?.card), place: Boolean(missing?.place) }

@@ -308,9 +308,6 @@ export const getEventPaymentDestination = (eventId) =>
 export const declareEventPayment = (eventId, paymentMethodId) =>
   rpc('declare_event_payment', { p_event_id: eventId, p_payment_method_id: paymentMethodId })
 
-export const leaveEvent = (eventId, userId) =>
-  rpc('leave_event', { p_event_id: eventId, p_user_id: userId })
-
 export const declineEvent = (eventId, reasonCode = null, reasonText = null) =>
   rpc('decline_event', {
     p_event_id: eventId,
@@ -320,9 +317,6 @@ export const declineEvent = (eventId, reasonCode = null, reasonText = null) =>
 
 export const joinWaitlist = (eventId, userId) =>
   rpc('join_waitlist', { p_event_id: eventId, p_user_id: userId })
-
-export const leaveWaitlist = (eventId, userId) =>
-  rpc('leave_waitlist', { p_event_id: eventId, p_user_id: userId })
 
 /// A guest this member added, taken back off the roster. The seat is freed
 /// for the waiting list, and a card-paid seat is refunded before kickoff —
