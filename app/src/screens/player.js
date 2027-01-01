@@ -123,9 +123,9 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
   const facts = html`
     ${(player.seatNumber || player.joinedAt || (worn.has && player.registeredBy)) && html`
       <div class="facts">
-        ${player.seatNumber && html`<${Fact} icon=${Icon.flag} caption="ترتيبه في التسجيل" value=${ordinal(player.seatNumber)} />`}
-        ${worn.has && player.registeredBy && html`<${Fact} icon=${Icon.person} caption="سجّله" value=${player.registeredBy} />`}
-        ${player.joinedAt && html`<${Fact} icon=${Icon.clock} caption="سجّل يوم"
+        ${player.seatNumber && html`<${Fact} icon=${Icon.flag} caption=${isMe ? 'ترتيبك في التسجيل' : 'ترتيبه في التسجيل'} value=${ordinal(player.seatNumber)} />`}
+        ${worn.has && player.registeredBy && html`<${Fact} icon=${Icon.person} caption=${isMe ? 'سجّلك' : 'سجّله'} value=${player.registeredBy} />`}
+        ${player.joinedAt && html`<${Fact} icon=${Icon.clock} caption=${isMe ? 'سجّلت يوم' : 'سجّل يوم'}
             value=${`${arabicDate(parseDate(player.joinedAt))} · ${arabicTime(parseDate(player.joinedAt))}`} />`}
       </div>`}
     ${onRemove && html`<button class="way-out is-danger" onClick=${() => dismiss(onRemove)}>إزالة اللاعب من التمرين</button>`}`
