@@ -15,6 +15,7 @@ import { APP_STORE_URL } from '../config.js'
 import { RatingOnboarding, shouldShowRatingOnboarding } from './rating.js'
 import { useBarColor } from '../chrome.js'
 import { click } from '../haptics.js'
+import { voteWaits } from '../nominee.js'
 import { warmMine } from '../mine.js'
 
 const UPCOMING = 'القادمة', PAST = 'الماضية'
@@ -53,7 +54,8 @@ export function HomeScreen({ session, profile }) {
   useEffect(() => {
     load().then((answer) => {
       if (!answer?.workspaces?.length) return
-      if (shouldShowRatingOnboarding()) setOnboarding(true)
+      // One thing at a time: a vote that waits for him comes before it.
+      if (shouldShowRatingOnboarding()) voteWaits().then((waits) => { if (!waits) setOnboarding(true) })
       warmMine(userId)
     })
     // A tab coming back into view is the web's return to the foreground.

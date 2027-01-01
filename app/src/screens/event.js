@@ -6,7 +6,7 @@ import {
 } from '../api.js'
 import { pendingOpening, needsApproval, addsGuestsLater, requestStatus } from '../registration-rules.js'
 import { RegistrationCountdownPanel } from './countdown.js'
-import { goBack, navigate } from '../router.js'
+import { goBack, navigate, settleAddress } from '../router.js'
 import { Spinner, Icon, Over, Toast, RowCard, sportOf, fadeInImage, useWide } from '../ui.js'
 import { parseDate, arabicDay, arabicTime, isPast } from '../format.js'
 import { MemberCTA, OverduePanel, PastPanel, CancellationPanel, OwnerNote } from './event-status.js'
@@ -25,6 +25,7 @@ import { knownEvent, place } from '../feed.js'
 import { useLineupTalk } from '../talk.js'
 import { rememberGroup } from '../mine.js'
 import { useAward } from '../award.js'
+import { callNominee } from '../nominee.js'
 import { AwardEntry, AwardPage } from './award.js'
 import { pushState } from '../push.js'
 
@@ -69,7 +70,15 @@ export function EventScreen({ eventId, entry, session, profile }) {
 
   // Man of the match belongs to a date that is over, and stays with it.
   const award = useAward(eventId, me, Boolean(event) && isPast(event) && !event.cancelled_at)
-  const [awardOpen, setAwardOpen] = useState(entry === 'award')
+  const [awardOpen, setAwardOpen] = useState(() => {
+    if (entry === 'award') settleAddress({ name: 'event', eventId })
+    return entry === 'award'
+  })
+  useEffect(() => {
+    const open = () => setAwardOpen(true)
+    window.addEventListener('tamrin:award-open', open)
+    return () => window.removeEventListener('tamrin:award-open', open)
+  }, [])
   const [hears, setHears] = useState(false)
   useEffect(() => { pushState().then((state) => setHears(state === 'on')).catch(() => {}) }, [])
 
@@ -348,7 +357,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   `
 
   const trophy = past && !cancelled && html`
-    <${AwardEntry} award=${award.award} endedAt=${parseDate(event.end_date) ?? startAt} me=${me} hears=${hears} onOpen=${() => setAwardOpen(true)} />
+    <${AwardEntry} award=${award.award} endedAt=${parseDate(event.end_date) ?? startAt} me=${me} hears=${hears} onOpen=${() => (award.award?.todo && !award.award.waiting ? callNominee() : setAwardOpen(true))} />
   `
 
   const directions = hasDirections(event) && html`
@@ -480,7 +489,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
 
       ${awardOpen && past && !cancelled && html`
         <${Over}><${AwardPage} model=${award} event=${event} sport=${sport} roster=${roster} art=${smallArt(art)} me=${me}
-          onTodo=${() => {}} onClose=${() => setAwardOpen(false)} /><//>`}
+          onTodo=${callNominee} onClose=${() => setAwardOpen(false)} /><//>`}
 
       ${(sheet === 'register' || sheet === 'guests' || sheet === 'pay') &&
       html`<${RegistrationSheet}

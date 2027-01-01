@@ -67,6 +67,11 @@ export function useMine(user, profile) {
     first: last && isRated(sportOf(last)) ? sportOf(last) : 'soccer',
     addable: RATED_SPORTS.filter((sport) => !sports.includes(sport)),
     /// A sport he plays through a group stays while he is in it.
+    /// What one of his groups plays, where it is a sport with ratings.
+    sportOfGroup(id) {
+      const group = mine.groups.find((each) => each.id === id)
+      return group && isRated(sportOf(group)) ? sportOf(group) : null
+    },
     fromGroup: (sport) => sport === 'soccer' || mine.groups.some((group) => sportOf(group) === sport),
     positionIn,
     summary: (sport) => mine.summaries[sport] ?? null,

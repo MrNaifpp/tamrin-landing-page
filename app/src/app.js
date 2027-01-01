@@ -14,6 +14,7 @@ import { AppSettingsScreen } from './screens/app-settings.js'
 import { PlayerCardScreen } from './screens/player-card.js'
 import { tidyPhoto } from './avatar.js'
 import { sendUnsent } from './card/worn.js'
+import { NomineeWatch } from './screens/nominee.js'
 import { forgetFeed } from './feed.js'
 
 /// The member-side web build of تمرين. Everything an organizer does — creating
@@ -113,6 +114,7 @@ function App() {
     <div>
       ${error && html`<div class="app"><div class="event-panel"><div class="notice notice-error">${error}</div></div></div>`}
       <div class="enter-fade" key="signed-in">${screen()}</div>
+      <${NomineeWatch} session=${session} profile=${profile} route=${route} onProfile=${changeProfile} />
     </div>
   `
 }

@@ -118,4 +118,6 @@ export function drawMap(context, place, size, ratio, zoom, down = 0) {
 /// loses focus: a little larger, soft, then gone. Its words arrive as the camera
 /// does.
 export const mapLook = (appear, dissolve) => ({ opacity: appear * (1 - dissolve), scale: 1 + 0.06 * dissolve, blur: 12 * dissolve })
+/// The country's own outline, without which there is no map to draw.
+export const mapReady = () => loadCountry()
 export const warmMap = () => { loadCountry().catch(() => {}) }

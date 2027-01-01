@@ -3,6 +3,7 @@ import { cheerMatchAward, getMatchAward, nominateMatchAward, voteMatchAward } fr
 import { regionLabel } from './places.js'
 import { firstName } from './format.js'
 import { click, success } from './haptics.js'
+import { DEMO } from './fixture.js'
 
 /// Man of the match (MatchAwardModel.swift, MatchAwardService.swift). The
 /// organizer names three when the match ends, those who played in it vote for
@@ -64,15 +65,22 @@ export function countdown(until, now = Date.now()) {
 /// The server's window: from the end of the match for 48 hours.
 export const inWindow = (endedAt, now = Date.now()) => Boolean(endedAt) && endedAt <= now && now < endedAt.getTime() + 48 * 3_600_000
 
-/// The reveal plays once for each match.
-const SEEN = 'matchAward.walkoutSeen.'
-const seenNow = new Set()
-export const hasSeenWalkout = (id) => { if (seenNow.has(id)) return true; try { return localStorage.getItem(SEEN + id) === '1' } catch { return false } }
-export function markWalkoutSeen(id, kept = true) {
-  seenNow.add(id)
-  if (kept) try { localStorage.setItem(SEEN + id, '1') } catch {}
+/// What this browser remembers about a match. The demo forgets it with the page,
+/// so the next visit can be tried from the start.
+const notes = new Map()
+const KEPT = 'matchAward.'
+export const noted = (what, id) => { const key = KEPT + what + id; if (notes.has(key)) return notes.get(key); try { return (!DEMO && localStorage.getItem(key)) || null } catch { return null } }
+export function note(what, id, value) {
+  const key = KEPT + what + id
+  value == null ? notes.delete(key) : notes.set(key, String(value))
+  if (!DEMO) try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, value) } catch {}
 }
-export const forgetWalkout = (id) => { seenNow.delete(id); try { localStorage.removeItem(SEEN + id) } catch {} }
+
+/// The reveal plays once for each match.
+const SEEN = 'walkoutSeen.'
+export const hasSeenWalkout = (id) => noted(SEEN, id) === '1'
+export const markWalkoutSeen = (id) => note(SEEN, id, 1)
+export const forgetWalkout = (id) => note(SEEN, id, null)
 
 // ── The model ─────────────────────────────────────────────────────────────
 

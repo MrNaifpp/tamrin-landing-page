@@ -15,6 +15,7 @@ import { Icon, Toast, ASSETS } from '../ui.js'
 import { reduceMotion, withTransition } from '../motion.js'
 import { success } from '../haptics.js'
 import { ConfirmSheet } from './confirm.js'
+import { FlowDots, FlowLater } from '../flow.js'
 
 /// The player card flow: PlayerCardPage.swift. His photo goes to the
 /// player-portrait function, which spends one of his three tries and has a
@@ -49,10 +50,14 @@ const FAILED = {
   make: 'ما قدرنا نجهّز صورتك، والمحاولة ما انحسبت. جرّب مرة ثانية.',
   keep: 'تعذّر حفظ البطاقة على جهازك. حاول مرة ثانية.',
   publish: 'حُفظت البطاقة على جهازك، وباقي توصل لفريقك. تأكد من الاتصال وحاول مرة ثانية.',
+  handOver: 'تعذّر حفظ بطاقتك. تأكد من الاتصال وحاول مرة ثانية.',
   share: 'تعذّر تجهيز الصورة. حاول مرة أخرى.'
 }
 
-export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) {
+/// `step` is set where the card is one step of a longer flow (flow.js). The page
+/// then has no way out of its own, and its end is the next step and not the
+/// preview: somebody is waiting for this card.
+export function PlayerCardScreen({ session, profile, sport: asked, onProfile, step = null }) {
   const user = session.user.id
   const mine = useMine(user, profile)
   const sport = RATING_SPORTS[asked] ? asked : mine.first
@@ -71,6 +76,8 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
   const [asksExit, setAsksExit] = useState(false)
   const [toast, setToast] = useState(null)
   const [dragging, setDragging] = useState(false)
+  const [hadTrouble, setHadTrouble] = useState(false)
+  useEffect(() => { if (message) setHadTrouble(true) }, [message])
   const picker = useRef(null)
   const whole = useRef(null)
   const visit = useRef(null)
@@ -229,9 +236,29 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
     try {
       await album.commit()
     } catch { setMessage(FAILED.keep); return }
+    if (step) { handOver(); return }
     success()
     move('saved')
     publish()
+  }
+
+  async function sendCard() {
+    const url = await portraits.publish(await album.render(800), user)
+    await album.sent()
+    onProfile({ player_card_url: url, player_card_generated_at: new Date().toISOString() })
+    // The picture on his profile, when it is the card's to give.
+    putUpFromCard(session, album.photo(album.savedId)).then((avatar) => { if (avatar) onProfile({ avatar_url: avatar }) }, () => {})
+  }
+
+  /// The next step waits until the server has the card. It is safe on the
+  /// device meanwhile, and pressing save again sends it again.
+  async function handOver() {
+    setPublishing(true)
+    setMessage(null)
+    try { await sendCard() } catch { setMessage(FAILED.handOver); setPublishing(false); return }
+    success()
+    await step.finished()
+    setPublishing(false)
   }
 
   async function publish() {
@@ -239,11 +266,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
     setUnsent(false)
     setMessage(null)
     try {
-      const url = await portraits.publish(await album.render(800), user)
-      await album.sent()
-      onProfile({ player_card_url: url, player_card_generated_at: new Date().toISOString() })
-      // The picture on his profile, when it is the card's to give.
-      putUpFromCard(session, album.photo(album.savedId)).then((avatar) => { if (avatar) onProfile({ avatar_url: avatar }) }, () => {})
+      await sendCard()
     } catch {
       setUnsent(true)
       setMessage(FAILED.publish)
@@ -255,14 +278,19 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
   const unsaved = stage === 'result' && album.hasChanges
   const leave = () => goBack({ name: 'settings' })
   const close = () => (unsaved ? setAsksExit(true) : leave())
-  useLeaveGuard(unsaved && !asksExit, () => setAsksExit(true))
+  useLeaveGuard(unsaved && !asksExit && !step, () => setAsksExit(true))
+  /// Nothing made and nothing left to make one with.
+  const isSpent = stage === 'photo' && attemptsLeft === 0
+  /// A flow keeps him until the card is done, unless nobody waits for it any
+  /// more or it cannot be done now.
+  const mayLeave = !step || step.isOptional || hadTrouble || isSpent
 
   const canGoBack = album.shots.length > 0 && (stage === 'saved' || stage === 'photo')
   const title = {
     opening: album.shots.length || profile.player_card_url ? 'بطاقتك' : 'أنشئ بطاقتك',
     photo: album.shots.length ? 'صورة جديدة' : 'أنشئ بطاقتك',
     processing: firstEver ? 'أنشئ بطاقتك' : 'صورة جديدة',
-    result: album.savedId ? 'تعديل البطاقة' : 'بطاقتك جاهزة',
+    result: album.savedId && !step ? 'تعديل البطاقة' : 'بطاقتك جاهزة',
     saved: 'معاينة بطاقتك'
   }[stage]
 
@@ -279,12 +307,16 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
 
   return html`
     <div class="card-page ${dragging ? 'is-dragging' : ''}" data-stage=${stage} ...${drop}>
-      <header class="card-bar">
+      <header class="card-bar ${step ? 'is-step' : ''}">
         ${canGoBack
           ? html`<button class="card-round" onClick=${() => move('result')} aria-label="العودة لتعديل البطاقة"><${Icon.back} /></button>`
           : html`<span></span>`}
-        <h1 class="change" key=${title}>${title}</h1>
-        <button class="card-round" onClick=${close} aria-label="إغلاق"><${Icon.close} /></button>
+        <div>
+          <h1 class="change" key=${title}>${title}</h1>
+          ${step && html`<${FlowDots} step=${step} />`}
+        </div>
+        ${!step ? html`<button class="card-round" onClick=${close} aria-label="إغلاق"><${Icon.close} /></button>`
+          : mayLeave ? html`<${FlowLater} onClick=${step.leave} />` : html`<span></span>`}
       </header>
 
       <main class="card-main" key=${stage}>
@@ -295,7 +327,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
             <${CardAssembly} card=${card} portrait=${arrived?.portrait ?? null} rect=${arrived?.rect}
                              onFinished=${() => whole.current?.()} />
             <h2>نجهّز بطاقتك</h2>
-            <${Waiting} since=${startedAt} />
+            <${Waiting} since=${startedAt} inFlow=${Boolean(step)} />
           </div>`}
         ${stage === 'result' && html`
           <${CardStudio} album=${album} card=${card} attemptsLeft=${attemptsLeft ?? 0} message=${message} onAnother=${() => move('photo')} />`}
@@ -310,7 +342,8 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile }) 
                  onChange=${(event) => { const [file] = event.target.files; event.target.value = ''; begin(file) }} />
           <button class="card-action" onClick=${() => picker.current.click()}>اختر صورة</button>
           <p class="card-tries">${attemptsLeft ? `المحاولات المتبقية: ${attemptsLeft}` : ' '}</p>`}
-        ${stage === 'result' && html`<button class="card-action" onClick=${save}>حفظ</button>`}
+        ${isSpent && step && html`<button class="card-action" onClick=${step.finished}>متابعة</button>`}
+        ${stage === 'result' && html`<button class="card-action" onClick=${save} disabled=${publishing} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'حفظ'}</button>`}
         ${stage === 'saved' && (unsent
           ? html`<button class="card-action" onClick=${publish}>أرسلها لفريقك</button>`
           : html`<button class="card-action" onClick=${leave} aria-busy=${publishing}>${publishing ? html`<span class="card-spin" aria-label="نحفظ…"></span>` : 'تم'}</button>`)}
@@ -349,7 +382,7 @@ function PhotoStep({ attemptsLeft }) {
   `
 }
 
-function Waiting({ since }) {
+function Waiting({ since, inFlow }) {
   const [, tick] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), 1000)
@@ -360,7 +393,7 @@ function Waiting({ since }) {
     <div class="card-wait-words">
       <p class="change" role="status" key=${elapsed < 45}>${elapsed < 45 ? 'نصمّم صورتك بإضاءة الاستوديو…' : 'اللمسات الأخيرة…'}</p>
       <p class="small">${elapsed} ثانية · عادةً أقل من 10 ثواني</p>
-      <p class="small">تقدر تقفل الصفحة، وبتلقى صورتك هنا لما تفتحها.</p>
+      <p class="small">${inFlow ? 'تقدر تطلع من الموقع، وبتلقى صورتك هنا لما ترجع.' : 'تقدر تقفل الصفحة، وبتلقى صورتك هنا لما تفتحها.'}</p>
     </div>
   `
 }

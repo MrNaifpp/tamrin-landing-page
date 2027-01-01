@@ -2926,7 +2926,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 /* Between the steps the card itself stays and everything around it changes:
    it grows out of its own making into the studio, and from there into the
    finished one. */
-.assembly .pc, .studio-card .pc, .card-shown .pc { view-transition-name: player-card; }
+.assembly .pc, .studio-card .pc, .card-shown .pc, .flow-card .pc { view-transition-name: player-card; }
 :root[data-nav='stage']::view-transition-old(root) { animation: leave-fade 0.2s ease both; }
 :root[data-nav='stage']::view-transition-new(root) { animation: enter-fade 0.32s ease both; }
 :root[data-nav='stage'] .card-action { view-transition-name: card-action; }
@@ -3083,7 +3083,7 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
 .is-breathing { animation: award-breath 3.25s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
 .is-held .is-breathing { animation-play-state: paused; }
 @keyframes award-breath { from { opacity: 0.869; } to { opacity: 1; } }
-.walkout-map { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 43%; opacity: 0; will-change: transform, opacity; }
+.walkout-map { position: absolute; inset-inline: 0; width: 100%; opacity: 0; will-change: transform, opacity; }
 .walkout-place { position: absolute; top: 58%; bottom: 0; inset-inline: 24px; height: fit-content; margin-block: auto; text-align: center; color: #fff; will-change: transform, opacity; }
 .walkout-place-name { margin: -0.02em 0 0.36em; font-weight: 700; line-height: 1.3; direction: rtl; }
 .walkout-place-region { font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.55); direction: rtl; }
@@ -3165,3 +3165,53 @@ button.team-card-head { width: 100%; text-align: start; color: inherit; }
   .ballot-card { transform: none; }
   .is-breathing { animation: none; }
 }
+
+/* ── A flow of steps over the page ─────────────────────────────────────── */
+
+/* What a nominee is asked for before his vote goes out. The page he was on
+   stays under it, blurred and dark, and the steps change on that one ground. */
+.nominee { position: fixed; inset: 0; z-index: 50; overflow: hidden; outline: none; color: #fff; }
+.nominee-ground { position: absolute; inset: 0; background: linear-gradient(rgba(12, 12, 12, 0.52), rgba(12, 12, 12, 0.6) 50%, rgba(12, 12, 12, 0.76)); -webkit-backdrop-filter: blur(36px) saturate(0.9); backdrop-filter: blur(36px) saturate(0.9); }
+.nominee .card-page { position: absolute; inset: 0; height: auto; background: none; }
+.flow-page { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+
+.card-bar.is-step { grid-template-columns: minmax(var(--touch), 1fr) auto minmax(var(--touch), 1fr); min-height: 66px; }
+.card-bar.is-step > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 44px; }
+.card-bar.is-step > :last-child { justify-self: end; }
+.flow-dots { display: flex; gap: 6px; }
+.flow-dots i { width: 6px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); }
+.flow-dots .is-on { width: 20px; background: #fff; }
+.flow-later { position: relative; height: 38px; padding: 0 17px; border-radius: 999px; font-size: 15px; font-weight: 700; color: #fff; background: var(--glass-strong); animation: fade-in 0.3s var(--smooth) both; }
+.flow-later::after { content: ''; position: absolute; inset: -4px 0; }
+@media (hover: hover) and (pointer: fine) { .flow-later:hover { background: rgba(255, 255, 255, 0.22); } }
+
+.flow-main { display: grid; grid-template-rows: minmax(min-content, 38fr) minmax(0, 62fr); min-height: 0; }
+.flow-words { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 28px; text-align: center; }
+.flow-words small { max-width: 100%; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+.flow-words h1 { margin: 0; font-size: min(27px, 6.9vw); font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.flow-words p { margin: 0; max-width: 400px; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.66); text-wrap: balance; }
+.flow-art { container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
+.flow-art .assembly { width: min(260px, 42dvh); width: min(260px, (100cqh - 28px) * 0.7273); }
+.flow-card { width: min(260px, 38dvh); width: min(260px, (100cqh - 64px) * 0.7273); }
+.flow-place { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, 0.6); }
+.flow-place svg { width: 15px; height: 15px; }
+/* The button stands where the card page has its own, whatever is under it. */
+.flow-under { display: grid; place-items: center; min-height: 20px; font-size: 13px; font-weight: 500; line-height: 20px; color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
+.flow-under p { margin: 0; }
+.flow-under button { margin: -12px 0; padding: 12px 24px; font-size: 13px; font-weight: 500; line-height: 20px; color: rgba(255, 255, 255, 0.7); }
+
+/* Where he is from, on the reveal's own map. */
+.flow-map { position: relative; min-height: 0; }
+.flow-page > header, .flow-page > footer { position: relative; z-index: 1; }
+.flow-dive, .flow-dive > div { position: absolute; inset: 0; }
+.flow-map > p { position: absolute; top: 83%; inset-inline: 28px; max-width: 360px; margin: 0 auto; transform: translateY(-50%); text-align: center; font-size: 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.66); text-wrap: balance; transition: opacity 0.3s var(--smooth); }
+.flow-map > p.is-away { opacity: 0; }
+
+/* One step fades into the next on the same ground; the card and the button
+   that both have stay where they are. */
+.nominee-ground { view-transition-name: flow-ground; }
+.nominee > .card-page { view-transition-name: flow-page; }
+::view-transition-old(flow-ground) { display: none; }
+::view-transition-new(flow-ground) { animation: none; }
+::view-transition-old(flow-page) { animation: leave-fade 0.26s ease both; }
+::view-transition-new(flow-page) { animation: enter-fade 0.45s ease both; }

@@ -10,7 +10,8 @@
 // laptop with no Supabase project, no email code, no card, and no risk of
 // writing to a real group. The flag is sticky for the tab so navigation keeps
 // it. `?demo=new` is the same walk by someone signing in for the first time,
-// and `?demo=nominee` by someone the organizer has just named.
+// and `?demo=nominee` by someone the organizer has just named, who has neither
+// a card nor a place; `nominee-card` and `nominee-place` miss only that one.
 
 import { RATING_SPORTS, overallFor } from './sports.js'
 import { talkRpc } from './demo/talk.js'
@@ -61,10 +62,14 @@ const CASH_METHOD = '88888888-8888-4888-8888-888888888888'
 
 const hoursFromNow = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString()
 
-let profile = new URLSearchParams(location.search).get('demo') === 'new' ? null : {
+const WALK = new URLSearchParams(location.search).get('demo')
+const named = WALK?.startsWith('nominee')
+let profile = WALK === 'new' ? null : {
   user_id: ME, name: 'فارس', postion: 'وسط', avatar_url: null, stc_pay_number: null,
   player_card_url: null, player_card_generated_at: null,
-  hometown_name: null, hometown_lat: null, hometown_lng: null, hometown_region_id: null, hometown_boundary: null
+  hometown_name: null, hometown_lat: null, hometown_lng: null, hometown_region_id: null, hometown_boundary: null,
+  ...(WALK === 'nominee-place' && { player_card_url: new URL('../assets/demo/me-card.webp', import.meta.url).href, player_card_generated_at: new Date().toISOString() }),
+  ...(WALK === 'nominee-card' && { hometown_name: 'حائل', hometown_lat: 27.5219, hometown_lng: 41.6907, hometown_region_id: 'SA-06' })
 }
 
 const workspace = (fields) => ({
@@ -411,7 +416,14 @@ export const demoAuth = {
   session: () => ({ user: { id: ME, email: 'demo@tamrien.app', user_metadata: {} } }),
   profile: () => profile,
   /// Columns of `users`, exactly as they would be written.
-  update: (columns) => { profile = { ...profile, ...columns } }
+  update: async (columns) => { refuse('users'); profile = { ...profile, ...columns } }
+}
+
+/// Names of calls, or `users` for the profile, kept in this tab's storage under
+/// `tamrin.demo.fail`: those come back as a lost connection, so what a page
+/// says then can be tried too.
+function refuse(name) {
+  if ((sessionStorage.getItem('tamrin.demo.fail') ?? '').split(',').includes(name)) throw new Error('تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.')
 }
 
 function feedEvents() {
@@ -421,7 +433,8 @@ function feedEvents() {
 
 /// Answers an RPC out of the fixture. Unknown names throw, so a call this
 /// walkthrough has not thought about is loud rather than silently empty.
-export function demoRpc(name, params = {}) {
+export async function demoRpc(name, params = {}) {
+  refuse(name)
   switch (name) {
     case 'get_my_workspaces':
       return workspaces
@@ -660,6 +673,6 @@ const world = {
   hasLineup: (id) => lineups[id]?.status === 'published' && Boolean(mySeat(id))
 }
 
-if (DEMO) seedAwards(world, { open: VOTE_EVENT, old: PAST_B, named: new URLSearchParams(location.search).get('demo') === 'nominee' })
+if (DEMO) seedAwards(world, { open: VOTE_EVENT, old: PAST_B, named })
 /// «خيارات التجربة» on the award's page: the hour of a vote in one tap.
 export const demoAwardOptions = (eventId, award) => (DEMO ? awardOptions(world, eventId, award) : [])

@@ -202,7 +202,7 @@ export function awardOptions(world, id, award) {
     options.push(
       ['المرشحون كمّلوا بياناتهم', () => poll.three.forEach((row) => finished.add(row.user_id))],
       ['مرّت 15 دقيقة، ووصلني التنبيه', () => { poll.namedAt = Date.now() - NOMINEE_TIME }],
-      ['مرّت 20 دقيقة، وينزل التصويت', () => { poll.namedAt = Date.now() - NOMINEE_TIME - LAST_CALL }]
+      ['مرّت 20 دقيقة، وينزل التصويت', () => { poll.namedAt = Date.now() - NOMINEE_TIME - LAST_CALL; poll.alertedAt = poll.namedAt + NOMINEE_TIME }]
     )
   }
   if (world.isOwner(world.event(id).workspace_id)) {

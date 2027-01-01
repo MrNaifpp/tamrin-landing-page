@@ -11,11 +11,12 @@ const jobs = []
 const made = new Map()
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
-/// `tamrin.demo.portrait` in this tab's storage sets another wait, or `fail`.
+/// `tamrin.demo.portrait` in this tab's storage sets another wait, or `fail`
+/// for a portrait that comes to nothing, or `spent` for no tries left.
 const setting = () => { try { return sessionStorage.getItem('tamrin.demo.portrait') } catch { return null } }
 
 function settle(job) {
-  const seconds = Number(setting() ?? SECONDS) || (setting() === '0' ? 0 : SECONDS)
+  const seconds = setting() === 'fail' ? 2 : Number(setting() ?? SECONDS) || (setting() === '0' ? 0 : SECONDS)
   if (job.status === 'running' && Date.now() - job.startedAt > seconds * 1000) {
     job.status = setting() === 'fail' ? 'failed' : 'done'
     job.finishedAt = Date.now()
@@ -24,7 +25,7 @@ function settle(job) {
   return { ...job }
 }
 
-const left = () => TRIES - jobs.filter((job) => settle(job).status !== 'failed').length
+const left = () => setting() === 'spent' ? 0 : TRIES - jobs.filter((job) => settle(job).status !== 'failed').length
 
 export const demoPortraits = {
   async expireStaleJobs() {},

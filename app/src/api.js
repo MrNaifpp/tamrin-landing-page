@@ -326,8 +326,21 @@ export async function nominateMatchAward(eventId, playerIds) {
 
 /// The vote that waits for me: I am one of its three and my card or my place
 /// is missing. Null when none does, and on a server that holds none back.
-export const getMatchAwardTodo = () => rpc('my_match_award_todo').catch((failure) => {
-  if (isMissing(failure)) return null
+let hasTodo = true
+export const getMatchAwardTodo = async () => {
+  if (!hasTodo) return null
+  try { return await rpc('my_match_award_todo') } catch (failure) {
+    if (!isMissing(failure)) throw failure
+    // A project that does not know the question is not asked it again.
+    hasTodo = false
+    return null
+  }
+}
+
+/// The awards that matter to me now: votes still open, and the results of the
+/// last day.
+export const getMyMatchAwards = () => rpc('get_my_match_awards').catch((failure) => {
+  if (isMissing(failure)) return []
   throw failure
 })
 

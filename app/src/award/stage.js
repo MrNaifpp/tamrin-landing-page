@@ -5,7 +5,8 @@ import { reduceMotion } from '../motion.js'
 import { click, success } from '../haptics.js'
 import { ARROW, ARROW_SIDE, MARGIN, awardFaces } from './faces.js'
 import { lightPictures } from './light.js'
-import { drawMap, mapLook } from './map.js'
+import { mapStage } from './map-stage.js'
+import { el, fade, layer } from './layers.js'
 import { createLean } from './lean.js'
 import { between, lerp, out4, reveal, smooth, timeline } from './reveal.js'
 
@@ -49,14 +50,6 @@ const insets = () => {
   return { top: parseFloat(paddingTop) || 0, bottom: parseFloat(paddingBottom) || 0 }
 }
 
-/// A layer: a picture where it belongs, fading. Only what changed is written.
-function layer(node) {
-  const last = {}
-  return (styles) => { for (const key in styles) if (last[key] !== styles[key]) node.style[key] = last[key] = styles[key] }
-}
-const fade = (x) => (x < 0.002 ? '0' : Math.min(1, x).toFixed(3))
-
-const el = (className, parent, tag = 'div') => { const node = document.createElement(tag); node.className = className; parent.append(node); return node }
 function put(parent, picture, className = '') {
   const { canvas, frame } = picture.canvas ? picture : { canvas: picture, frame: null }
   canvas.className = `walkout-layer ${className}`
@@ -80,18 +73,7 @@ async function build(box, { geometry, line, place, position, overall, face, isSt
   box.parentElement.style.setProperty('--credit', `${card.y + card.h + 14}px`)
 
   // ── Before the light ──────────────────────────────────────────────────
-  const map = place && el('walkout-map', box, 'canvas')
-  const mapRatio = Math.min(2, ratio), mapSize = { w, h: h * 0.6 }
-  if (map) { map.width = Math.round(w * mapRatio); map.height = Math.round(h * mapRatio) }
-  const mapPaint = map?.getContext('2d'), mapLayer = map && layer(map)
-  const words = place && el('walkout-place', box)
-  if (words) {
-    const name = el('walkout-place-name', words)
-    name.textContent = place.title
-    name.style.fontSize = `${Math.min(56, w * 0.14)}px`
-    if (place.subtitle) el('walkout-place-region', words).textContent = place.subtitle
-  }
-  const wordsLayer = words && layer(words)
+  const map = place && mapStage(box, { w, h }, place, line)
   const title = el('walkout-word', box)
   title.textContent = position ?? ''
   title.style.fontSize = `${Math.min(150, w * 0.3, h * 0.17)}px`
@@ -122,23 +104,12 @@ async function build(box, { geometry, line, place, position, overall, face, isSt
   put(lit, inside(faces.lit))
   const letters = put(lit, inside(faces.letters)), glare = put(lit, inside(faces.glare))
 
-  let zoomed = null, shown = null, turn = ''
+  let shown = null, turn = ''
   let scaled = 1, tipped = 0
   const place3d = () => stand({ transform: `scale(${scaled.toFixed(4)})${turn}${tipped > 0.01 ? ` perspective(${(card.h / 0.5).toFixed(0)}px) rotateX(${tipped.toFixed(3)}deg)` : ''}` })
 
   function drawBefore(t) {
-    if (map) {
-      const on = t < line.mapEnd, { opacity, scale, blur } = mapLook(line.mapAppear(t), line.mapDissolve(t))
-      const zoom = line.mapZoom(t)
-      if (on && zoomed !== zoom) { drawMap(mapPaint, place, mapSize, mapRatio, zoom, h * 0.13); zoomed = zoom }
-      mapLayer({ display: on ? '' : 'none', opacity: fade(opacity), transform: `scale(${scale.toFixed(4)})`, filter: blur > 0.05 ? `blur(${blur.toFixed(1)}px)` : 'none' })
-      const arrive = line.labelAppear(t), leave = line.mapDissolve(t), away = 1 - arrive
-      wordsLayer({
-        display: on && t > 5.7 ? '' : 'none', opacity: fade(arrive * (1 - leave)),
-        transform: `translateY(${(14 * away).toFixed(1)}px) scale(${(1 + 0.06 * leave).toFixed(4)})`,
-        filter: away + leave > 0.01 ? `blur(${(6 * away + 12 * leave).toFixed(1)}px)` : 'none'
-      })
-    }
+    map?.draw(t)
     const word = line.hasPosition && t >= line.position.from && t < line.position.to
     if (word) {
       const enter = out4(between(t, line.position.from, line.position.in)), exit = smooth(between(t, line.position.out, line.position.to))

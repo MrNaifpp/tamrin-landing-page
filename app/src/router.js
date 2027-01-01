@@ -94,6 +94,14 @@ export function navigate(route, { replace = false, direction = 'forward' } = {})
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
+/// The address without the step it was opened on: what that step opened is on
+/// screen now, and the page under it is what a reload or a copied link is for.
+export function settleAddress(route) {
+  if (location.protocol === 'file:' || location.hash.startsWith('#/')) return
+  history.replaceState(history.state, '', href(route))
+  here = location.href
+}
+
 /// Back to the page this one came from, or to `parent` when it came from
 /// outside.
 export function goBack(parent = { name: 'home' }) {
