@@ -85,7 +85,7 @@ export function TeamScreen({ workspaceId, eventId, session }) {
   return html`
     <div class="app is-wide is-team">
       <div class="team ${wide ? 'is-beside' : ''}">
-        ${art && html`<div class="team-ground"><img src=${smallArt(art)} alt="" /><${ArtEdges} art=${art} dim=${[0.31]} /></div>`}
+        ${art && html`<div class="team-ground"><img src=${smallArt(art)} alt="" /><${ArtEdges} art=${art} dim=${[0.31]} /><i class="bar-tail is-foot" style="--edge:var(--bar)" aria-hidden="true"></i></div>`}
         <header class="team-bar">
           <button class="glass-circle" onClick=${() => goBack()} aria-label="إغلاق تفاصيل التمرين" title="إغلاق"><${Icon.close} /></button>
           <h2 class="truncate" aria-level="1">تفاصيل التمرين</h2>
