@@ -58,7 +58,8 @@ export const demoPortraits = {
     return made.get(id)
   },
   async discardResults() { jobs.length = 0; made.clear() },
-  async publishedCard() { return null },
+  async worn() { return demoAuth.profile() },
+  async card(address) { return (await fetch(address)).blob() },
   async publish(png) {
     await wait(700)
     const url = URL.createObjectURL(png)

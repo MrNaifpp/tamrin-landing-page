@@ -64,7 +64,7 @@ export function useNominee({ user, held, onCard }) {
     // A card he saved that never got through. He did his part, so it is sent
     // again before he is asked for it.
     if (found.needsCard) {
-      const url = await sendUnsent(user).catch(() => null)
+      const url = await sendUnsent(user, null).catch(() => null)
       if (url) {
         onCard(url)
         const left = await ask()

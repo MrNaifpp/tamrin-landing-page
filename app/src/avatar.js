@@ -2,8 +2,9 @@ import { supabase } from './supabase.js'
 import { DEMO } from './fixture.js'
 import { getProfile, updateProfile } from './api.js'
 import { portraits } from './card/service.js'
-import { shotFrom, shotFromCard } from './card/picture.js'
-import { wornPhoto } from './card/album.js'
+import { openImage, shotFrom, shotFromCard } from './card/picture.js'
+import { cardToMatch, wornAs } from './card/match.js'
+import { keepLent, wornPhoto } from './card/album.js'
 
 /// The picture on his profile, and the one his card lends it.
 /// AuthService.swift and HomeStore+CardPhoto.swift.
@@ -80,19 +81,34 @@ export const erasePicture = (user) => inTurn(async () => {
 
 /// The picture his card offers, as a JPEG, or null when he has no card.
 export async function cardPhotoOf(user, profile) {
-  const worn = await wornPhoto(user)
-  if (worn) return worn.photo
-  if (!profile?.player_card_url) return null
-  try {
-    // Another device made the card. The server still has the portrait as it
-    // came back, with its studio behind him.
-    const latest = (await portraits.keptResults(user)).filter((job) => (job.finishedAt ?? 0) <= Date.parse(profile.player_card_generated_at ?? '') + 1000).pop()
-    if (latest) return (await shotFrom(await portraits.result(latest))).photo
-  } catch {}
-  try {
-    const card = await portraits.publishedCard(user)
-    return card ? (await shotFromCard(card)).photo : null
-  } catch { return null }
+  const worn = await wornPhoto(user, profile)
+  const card = profile?.player_card_url
+  if (worn || !card) return worn
+  // Asked for from two places as a visit begins; read off the card once.
+  reading[card] ??= readOff(user, profile).catch(() => null).finally(() => { delete reading[card] })
+  return reading[card]
+}
+const reading = {}
+
+/// Another device made the card. The server still has his portraits as they
+/// came back, with their studio behind him, and the card says which of them it
+/// was made of. When it is none of them, the card is all there is to go by.
+async function readOff(user, profile) {
+  const card = await cardToMatch(await portraits.card(profile.player_card_url))
+  const saved = Date.parse(profile.player_card_generated_at ?? '') + 1000
+  const jobs = (await portraits.keptResults(user).catch(() => [])).filter((job) => !(job.finishedAt > saved)).reverse()
+  let photo = null
+  for (const job of jobs) {
+    try {
+      const shot = await shotFrom(await portraits.result(job))
+      const { image, close } = await openImage(shot.cut)
+      try { if (wornAs(card, image, shot).framing) photo = shot.photo } finally { close() }
+    } catch { continue }
+    if (photo) break
+  }
+  photo ??= (await shotFromCard(card.blob)).photo
+  await keepLent(user, profile.player_card_url, photo)
+  return photo
 }
 
 /// A profile with no picture takes the card's, and one that wears the card's

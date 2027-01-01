@@ -83,7 +83,7 @@ function App() {
     if (!session || !profile || !isRead || settled.current === session.user.id) return
     settled.current = session.user.id
     const timer = setTimeout(async () => {
-      const url = await sendUnsent(session.user.id).catch(() => null)
+      const url = await sendUnsent(session.user.id, profile).catch(() => null)
       if (url) changeProfile({ player_card_url: url })
       const picture = await tidyPhoto(session, { ...profile, ...(url && { player_card_url: url }) }).catch(() => undefined)
       if (picture !== undefined) changeProfile({ avatar_url: picture })

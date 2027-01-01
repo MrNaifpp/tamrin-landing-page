@@ -92,12 +92,18 @@ const serverPortraits = {
     if (files.length) or(await supabase.storage.from(PRIVATE).remove(files.map((file) => `${folder}/${file.name}`)))
   },
 
-  /// The card his teammates see, for a device that has nothing else of it.
-  async publishedCard(user) {
-    const [row] = or(await supabase.from('users').select('player_card_url').eq('user_id', user).limit(1))
-    if (!row?.player_card_url) return null
-    const response = await fetch(row.player_card_url)
-    return response.ok ? response.blob() : null
+  /// Where the card his teammates see is, and when he saved it, in his
+  /// profile's own columns: as they are now, which may be newer than the page.
+  async worn(user) {
+    const [row] = or(await supabase.from('users').select('player_card_url, player_card_generated_at').eq('user_id', user).limit(1))
+    return row ?? {}
+  },
+
+  /// That card itself.
+  async card(address) {
+    const response = await fetch(address)
+    if (!response.ok) throw new Error(`card ${response.status}`)
+    return response.blob()
   },
 
   /// Uploads the finished card for his teammates and points his profile at it.

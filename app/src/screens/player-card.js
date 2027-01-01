@@ -5,6 +5,7 @@ import { CardAlbum, useAlbum } from '../card/album.js'
 import { CardAssembly } from '../card/assembly.js'
 import { CardStudio } from '../card/studio.js'
 import { portraits } from '../card/service.js'
+import { cardToMatch } from '../card/match.js'
 import { photoToSend, shotFrom, shotFromCard } from '../card/picture.js'
 import { DESTINATIONS, GLYPHS, cardPictures, canShareFiles, send } from '../card/share.js'
 import { putUpFromCard } from '../avatar.js'
@@ -28,7 +29,8 @@ import { FlowDots, FlowLater } from '../flow.js'
 ///
 /// Every portrait made for him is kept (`CardAlbum`). With one or more of them
 /// the page opens on the studio, where he picks between them and places them,
-/// before the first save and at any time after it.
+/// before the first save and at any time after it. It opens on the card he
+/// wears as he wears it, whichever device he made it on.
 
 const sleep = (ms, signal) => new Promise((resolve, reject) => {
   const timer = setTimeout(resolve, ms)
@@ -114,23 +116,25 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
   async function open(signal) {
     await album.open(user)
     signal.throwIfAborted()
-    const hadNone = !album.shots.length
-    if (!hadNone) move('result')
+    // At once, when the card he wears is the one he saved here.
+    if (album.shots.length && !album.isBehind(profile)) move('result')
     await portraits.expireStaleJobs().catch(() => {})
     // What he has that this device does not: a job still running or never
-    // seen, and the portraits the server kept. With none here the page waits
-    // for that answer, so a card made on his phone never opens on «أنشئ».
-    const [left, pending, kept] = await Promise.all([
+    // seen, the portraits the server kept, and the card itself. With none here
+    // the page waits for that answer, so a card made on his phone never opens
+    // on «أنشئ».
+    const [left, pending, kept, worn] = await Promise.all([
       portraits.attemptsLeft().catch(() => null),
       portraits.latestUnsavedJob(user).catch(() => null),
-      portraits.keptResults(user).catch(() => [])
+      portraits.keptResults(user).catch(() => []),
+      portraits.worn(user).catch(() => profile)
     ])
     signal.throwIfAborted()
     setAttemptsLeft(left)
     const missing = kept.filter((job) => !album.has(job.id) && job.id !== pending?.id)
     if (pending && !album.has(pending.id)) await pickUp(pending, signal)
-    else if (stageNow.current === 'opening' && !missing.length && !(hadNone && profile.player_card_url)) move('photo')
-    await restore(missing, hadNone, signal)
+    else if (!album.shots.length && !missing.length && !worn.player_card_url) move('photo')
+    await restore(missing, worn, signal)
     if (stageNow.current === 'opening') move(album.shots.length ? 'result' : 'photo')
   }
 
@@ -146,24 +150,39 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
     }
   }
 
-  /// The portraits the server still holds and this device never had. The one
-  /// his card wears comes first, and the page opens on it without waiting for
-  /// the rest.
-  async function restore(missing, hadNone, signal) {
-    const order = [...missing].reverse().sort((a, b) => (b.id === album.savedId) - (a.id === album.savedId))
-    for (const [i, job] of order.entries()) {
-      try {
-        const shot = await shotFrom(await portraits.result(job))
-        signal.throwIfAborted()
-        await album.add(shot, { id: job.id, madeAt: job.finishedAt ?? Date.now(), select: hadNone && i === 0 })
-      } catch (failure) { if (gaveUp(failure)) throw failure; continue }
-      if (stageNow.current === 'opening') move('result')
-    }
-    if (album.shots.length) return
-    const published = await portraits.publishedCard(user).catch(() => null)
+  /// The portraits the server still holds and this device never had, and the
+  /// card he wears, when he saved it on another device. The page opens on that
+  /// card without waiting for the rest: on the portrait it was made of, placed
+  /// as it is on it, or on the card itself when no portrait of his is the one.
+  async function restore(missing, worn, signal) {
+    let card = album.isBehind(worn) ? await portraits.card(worn.player_card_url).then(cardToMatch).catch(() => null) : null
     signal.throwIfAborted()
-    if (!published) return
-    await album.add(await shotFromCard(published), { id: crypto.randomUUID(), madeAt: 0, select: true, wearing: true })
+    const wear = async (id, place) => {
+      card = null
+      await album.wear(id, worn, place, stageNow.current === 'opening' || !album.hasChanges)
+    }
+    // The newest first, after the one he is known to wear. One made after his
+    // card was saved is not the one on it.
+    const saved = Date.parse(worn.player_card_generated_at ?? '') + 1000
+    const order = [...album.shots, ...missing.map((job) => ({ id: job.id, madeAt: job.finishedAt ?? Date.now(), job }))]
+      .sort((a, b) => (b.id === album.savedId) - (a.id === album.savedId) || (a.madeAt > saved) - (b.madeAt > saved) || b.madeAt - a.madeAt)
+    for (const { id, madeAt, job } of order) {
+      if (job) {
+        try {
+          const shot = await shotFrom(await portraits.result(job))
+          signal.throwIfAborted()
+          await album.add(shot, { id, madeAt })
+        } catch (failure) { if (gaveUp(failure)) throw failure; continue }
+      }
+      const place = card && album.placeOn(card, id)
+      if (place) await wear(id, place)
+      if (!card && stageNow.current === 'opening') move('result')
+    }
+    if (!card) return
+    const id = crypto.randomUUID(), shot = await shotFromCard(card.blob)
+    signal.throwIfAborted()
+    await album.add(shot, { id, madeAt: 0 })
+    await wear(id)
   }
 
   // ── Making one ──────────────────────────────────────────────────────────
@@ -236,7 +255,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
 
   async function save() {
     try {
-      await album.commit()
+      await album.commit(profile.player_card_url)
     } catch { setMessage(FAILED.keep); return }
     if (step) { handOver(); return }
     success()
@@ -246,7 +265,7 @@ export function PlayerCardScreen({ session, profile, sport: asked, onProfile, st
 
   async function sendCard() {
     const url = await portraits.publish(await album.render(800), user)
-    await album.sent()
+    await album.sent(url)
     onProfile({ player_card_url: url, player_card_generated_at: new Date().toISOString() })
     // The picture on his profile, when it is the card's to give.
     putUpFromCard(session, album.photo(album.savedId)).then((avatar) => { if (avatar) onProfile({ avatar_url: avatar }) }, () => {})
