@@ -1,7 +1,7 @@
 import { html, useCallback, useEffect, useState } from '../../vendor/preact.js'
 import { getWorkspace, getWorkspaceEvents, getEventById, leaveWorkspace } from '../api.js'
 import { goBack, goHome } from '../router.js'
-import { done, FitLine, Icon, MemberAvatar, Menu, RowCard, Toast, sportOf, useWide } from '../ui.js'
+import { done, FitLine, Icon, Menu, RowCard, Toast, sportOf, useWide } from '../ui.js'
 import { useBarColor } from '../chrome.js'
 import { parseDate, arabicDay, arabicTime, cleanAmount, counted, isPast, NOUNS } from '../format.js'
 import { DirectionsMenu, hasDirections } from '../directions.js'

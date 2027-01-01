@@ -1,5 +1,5 @@
 import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
-import { PlayerCard, CARD_RATIO } from '../card/art.js'
+import { PlayerCard } from '../card/art.js'
 import { CardAlbum, useAlbum } from '../card/album.js'
 import { CardAssembly } from '../card/assembly.js'
 import { CardStudio } from '../card/studio.js'

@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js'
-import { DEMO, demoAuth } from './fixture.js'
+import { DEMO } from './fixture.js'
 import { getProfile, updateProfile } from './api.js'
 import { portraits } from './card/service.js'
 import { shotFrom, shotFromCard } from './card/picture.js'

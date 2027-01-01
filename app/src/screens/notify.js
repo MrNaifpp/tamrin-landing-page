@@ -1,12 +1,13 @@
 import { html, useState } from '../../vendor/preact.js'
 import { Sheet } from '../ui.js'
+import { Bell } from '../bell.js'
 import { useDismissible } from '../motion.js'
 import { enable, rememberLater } from '../push.js'
 
-/// Shown once a registration succeeds — the moment reminders and payment
-/// notices obviously matter. The browser's own prompt follows the tap on
-/// «فعّل التنبيهات»; closing the sheet any other way counts as «لاحقًا».
-export function NotifySheet({ message = 'نذكّرك قبل التمرين، ونبلغك بالدفع وبكل جديد في مجموعتك.', onClose, onEnabled, onFailed }) {
+/// NotificationReminderSheet, shown once a registration succeeds: the moment
+/// reminders obviously matter. The browser's own question follows the press;
+/// closing the sheet any other way counts as «later».
+export function NotifySheet({ message = 'ننبّهك إذا فتح التسجيل وقبل موعد التمرين.', onClose, onEnabled, onFailed }) {
   const { closing, dismiss } = useDismissible(null)
   const [busy, setBusy] = useState(false)
 
@@ -20,15 +21,14 @@ export function NotifySheet({ message = 'نذكّرك قبل التمرين، و
     }
   }
 
-  const later = () => { rememberLater(); onClose() }
-
   return html`
-    <${Sheet} title="تبي ننبهك؟" onClose=${later} closing=${closing}>
-      <div class="vstack" style="gap:14px">
-        <p class="confirm-message">${message}</p>
-        <button class="action action-prominent" disabled=${busy} onClick=${turnOn}>فعّل التنبيهات</button>
-        <button class="action action-glass" disabled=${busy} onClick=${() => dismiss(later)}>لاحقًا</button>
-      </div>
+    <${Sheet} title="" onClose=${() => { rememberLater(); onClose() }} closing=${closing} class="notify">
+      <${Bell} />
+      <h3>لا يفوتك التمرين</h3>
+      <p>${message}</p>
+      <button class="action action-prominent" disabled=${busy} aria-busy=${busy} onClick=${turnOn}>
+        ${busy ? html`<span class="card-spin" aria-label="لحظة…"></span>` : 'تفعيل التنبيهات'}
+      </button>
     <//>
   `
 }

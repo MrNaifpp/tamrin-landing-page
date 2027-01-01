@@ -1,7 +1,7 @@
 import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/preact.js'
 import { getRating } from '../api.js'
-import { Icon, MemberAvatar, Menu, Sheet, Spinner, useModal, useWide } from '../ui.js'
-import { reduceMotion, SETTLE, useDismissible } from '../motion.js'
+import { Icon, MemberAvatar, Menu, Spinner, useModal, useWide } from '../ui.js'
+import { reduceMotion, SETTLE } from '../motion.js'
 import { useLayer } from '../router.js'
 import { counted, firstName, parseDate } from '../format.js'
 import { exactPosition, isRated } from '../sports.js'
@@ -12,6 +12,7 @@ import { countdown, hasSeenWalkout, inWindow, markWalkoutSeen, missingDetails, m
 import { WinnerStage } from '../award/stage.js'
 import { walkoutPlace, warmMap } from '../award/map.js'
 import { Cheers } from './award-cheers.js'
+import { ConfirmSheet } from './confirm.js'
 
 /// Man of the match on the date's page, and the page it opens
 /// (MatchAwardEntryView.swift, MatchAwardFlowView.swift).
@@ -250,7 +251,7 @@ function Naming({ award, players, model, me, onTodo }) {
       </button>
       <p class="award-note">التصويت سرّي ومدته ساعة، وينتهي قبلها إذا صوّت الجميع.</p>
     <//>
-    ${asking && html`<${Question} title="نشر المرشحين الثلاثة؟"
+    ${asking && html`<${ConfirmSheet} kind="action-prominent" title="نشر المرشحين الثلاثة؟"
       message=${left
         // Before he commits to them, not after: he may rather name someone who
         // is ready.
@@ -462,22 +463,5 @@ function Winner({ award, winner, ask, run, held, onMoment }) {
     <${WinnerStage} name=${winner.name} place=${made.place} placeName=${placeOf(winner)} position=${winner.position}
       overall=${made.stats?.overall ?? null} face=${{ card: cardOf(winner, ask.sport, made.stats), portrait: made.portrait }}
       startsRevealed=${seen.current} held=${held} run=${run} onMoment=${onMoment} />
-  `
-}
-
-// ── A question over the page ──────────────────────────────────────────────
-
-/// Not a warning: what it asks for is the ordinary next step, so its button is
-/// the page's own and not the red one.
-function Question({ title, message, confirm, onConfirm, onClose }) {
-  const { closing, dismiss } = useDismissible(null)
-  return html`
-    <${Sheet} title=${title} onClose=${onClose} closing=${closing} class="confirm">
-      <div class="vstack" style="gap:14px">
-        <p class="confirm-message">${message}</p>
-        <button class="action action-prominent" onClick=${() => dismiss(onConfirm)}>${confirm}</button>
-        <button class="action action-glass" onClick=${() => dismiss(onClose)}>تراجع</button>
-      </div>
-    <//>
   `
 }

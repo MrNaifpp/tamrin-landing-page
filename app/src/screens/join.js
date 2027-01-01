@@ -95,7 +95,7 @@ export function JoinScreen({ code, session, onSignIn }) {
             : !request && session && !preview.is_member && html`<button class="invite-quiet" onClick=${home}>ليس الآن</button>`}
         </footer>
       </div>
-      ${offers && html`<${NotifySheet} message="ننبهك أول ما يقبلك المشرف، ونذكّرك قبل تمارينك." onClose=${() => setOffers(false)} onEnabled=${listen} onFailed=${() => {}} />`}
+      ${offers && html`<${NotifySheet} message="ننبّهك أول ما يقبلك المشرف، وقبل موعد كل تمرين." onClose=${() => setOffers(false)} onEnabled=${listen} onFailed=${() => {}} />`}
     </div>
   `
 }

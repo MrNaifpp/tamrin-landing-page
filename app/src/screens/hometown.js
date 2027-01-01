@@ -52,7 +52,7 @@ export function HometownSheet({ place, onPick, onRemove, onClose }) {
   }
 
   return html`
-    <${Sheet} title="من وين طال عمرك؟" tone="auto" tall closing=${closing} onClose=${onClose} class="places">
+    <${Sheet} title="من وين طال عمرك؟" tone="auto" tall leave="إلغاء" closing=${closing} onClose=${onClose} class="places">
       <label class="search-field">
         <${Icon.search} />
         <input ref=${input} type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"

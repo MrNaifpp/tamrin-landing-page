@@ -134,8 +134,7 @@ function AvatarFraming({ image, url, onDone, onClose }) {
 
   return html`
     <${Sheet} title="صورتك" tone="auto" closing=${closing} onClose=${onClose}
-      leading=${html`<button onClick=${() => dismiss(onClose)}>إلغاء</button>`}
-      trailing=${html`<button class="is-strong" disabled=${busy} onClick=${done}>تم</button>`}>
+      leave="إلغاء" action=${{ title: 'تم', run: done }} busy=${busy}>
       <div class="framing">
         <div class="framing-field" ref=${field} tabindex="0" role="application" aria-label="حرّك الصورة داخل الدائرة بالأسهم"
              onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onKeyDown=${key}>

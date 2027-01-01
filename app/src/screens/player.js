@@ -130,7 +130,7 @@ export function PlayerSheet({ player, workspaceId, sport, meId, onRemove, onClos
 
   return html`
     <${Sheet} title="" tone="auto" class=${`player ${worn.has ? 'has-card' : ''} ${draft ? 'is-rating' : ''}`}
-              closing=${closing} onClose=${onClose} onBack=${draft ? () => setDraft(null) : undefined}
+              closing=${closing} onClose=${onClose} onBack=${draft ? () => setDraft(null) : undefined} leave=${false}
               trailing=${html`<button class="is-strong" onClick=${() => dismiss(onClose)}>تم</button>`}>
       <div class="player-body" ref=${body}>
         ${worn.has
@@ -342,7 +342,7 @@ function RatingPanel({ box, player, sport, position, draft, onDraft, rating, ove
 function OutlierSheet({ outlier, onSend, onClose }) {
   const { closing, dismiss } = useDismissible(null)
   return html`
-    <${Sheet} title=${outlier.title} tone="auto" class="confirm" closing=${closing} onClose=${onClose}>
+    <${Sheet} title=${outlier.title} tone="auto" class="confirm" leave=${false} closing=${closing} onClose=${onClose}>
       <div class="vstack" style="gap:14px">
         <p class="confirm-message">${outlier.message}</p>
         <button class="blue-button" onClick=${() => dismiss(onClose)}>أعدّل التقييم</button>

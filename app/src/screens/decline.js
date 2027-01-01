@@ -1,131 +1,131 @@
-import { html, useState, useRef } from '../../vendor/preact.js'
+import { html, useEffect, useRef, useState } from '../../vendor/preact.js'
 import { declineEvent } from '../api.js'
+import { Icon, Sheet } from '../ui.js'
 import { useDismissible } from '../motion.js'
-import { Sheet } from '../ui.js'
+import { click, success } from '../haptics.js'
+import { SheetTrouble } from './register.js'
 
-/// MemberDeclineSheet, both of its steps: the decision, then the reason.
-/// Giving up a seat frees it for someone else, so the commitment is deliberate
-/// — on the phone it takes a slide rather than a tap, and it does here too.
+/// MemberDeclineSheet. Two sheets, not two steps in one: the first confirms
+/// the decision, and only once it is confirmed does a second come up to attach
+/// an optional reason. Giving up a seat frees it for someone else, so the
+/// commitment is deliberate: it takes a slide, not a tap.
 const REASONS = [
   { code: null, title: 'بدون سبب' },
   { code: 'traveling', title: 'مسافر' },
   { code: 'tired', title: 'تعبان' },
   { code: 'injured', title: 'مصاب' },
   { code: 'commitment', title: 'لدي ارتباط' },
-  { code: 'other', title: 'أخرى', free: true }
+  { code: 'other', title: 'أخرى', isFree: true }
 ]
+const REASON_MAX = 500
 
-export function DeclineSheet({ eventId, refundNotice = null, onClose, onDone }) {
-  const [step, setStep] = useState('confirm')
-  const [reason, setReason] = useState(REASONS[0])
+export function DeclineSheet({ eventId, refundNotice = null, onChanged, onClose, onDone }) {
+  const { closing, dismiss } = useDismissible(null)
+  const [asks, setAsks] = useState(false)
+  return html`
+    <${Sheet} title="الاعتذار عن الموعد" tone="auto" onClose=${onClose} closing=${closing}
+      leave="إلغاء">
+      <div class="sheet-form">
+        <div class="decline-words">
+          <${Icon.warning} />
+          <p>هل أنت متأكد من الاعتذار؟ سيتاح مكانك لبقية أعضاء التمرين، ويمكنك إضافة السبب بشكل اختياري.${refundNotice && html`<span>${refundNotice}</span>`}</p>
+        </div>
+        <${SlideToConfirm} title="اسحب لتأكيد الاعتذار" onConfirm=${() => setAsks(true)} />
+      </div>
+    <//>
+    ${asks && html`<${ReasonSheet} eventId=${eventId} onChanged=${onChanged} onBack=${() => setAsks(false)} onDone=${() => dismiss(onDone)} />`}
+  `
+}
+
+function ReasonSheet({ eventId, onChanged, onBack, onDone }) {
+  const { closing, dismiss } = useDismissible(null)
+  const [at, setAt] = useState(0)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const { closing, dismiss } = useDismissible(null)
+  const words = useRef(null)
+  const reason = REASONS[at]
+  useEffect(() => { if (reason.isFree) words.current?.focus({ preventScroll: true }) }, [at])
 
   async function submit() {
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
-      await declineEvent(eventId, reason.code, reason.free ? text.trim() || null : null)
-      dismiss(onDone)
+      await declineEvent(eventId, reason.code, reason.isFree ? text.trim() || null : null)
+      success()
+      await onChanged()
+      // The question under it goes at the same time.
+      dismiss()
+      onDone()
     } catch (failure) {
       setError(failure.message)
       setBusy(false)
     }
   }
 
-  if (step === 'confirm') {
-    return html`
-      <${Sheet} title="الاعتذار عن الموعد" onClose=${onClose} closing=${closing}>
-        <div class="vstack change" key="confirm" style="gap:18px;padding-bottom:6px">
-          <div class="hstack" style="align-items:flex-start;gap:10px">
-            <span style="color:var(--orange);font-size:18px">⚠︎</span>
-            <p style="margin:0;font-size:17px;opacity:0.75">
-              هل أنت متأكد من الاعتذار؟ سيتاح مكانك لبقية أعضاء التمرين، ويمكنك إضافة السبب بشكل اختياري.
-              ${refundNotice && html`<span style="display:block;margin-top:12px">${refundNotice}</span>`}
-            </p>
-          </div>
-          <${SlideToConfirm} title="اسحب لتأكيد الاعتذار" onConfirm=${() => setStep('reason')} />
-        </div>
-      <//>
-    `
-  }
-
   return html`
-    <${Sheet}
-      title="سبب الاعتذار"
-      subtitle="تحب تضيف سبب اعتذارك؟ اختياري، ويساعد المشرف يرتب الموعد."
-      onClose=${onClose}
-      closing=${closing}
-    >
-      <div class="vstack change" key="reason">
-        <div class="chips">
-          ${REASONS.map(
-            (option) => html`
-              <button class="chip" key=${option.title}
-                      aria-pressed=${reason.title === option.title}
-                      onClick=${() => setReason(option)}>
-                ${option.title}
-              </button>
-            `
-          )}
-        </div>
-        ${reason.free &&
-        html`<textarea class="guest-field" style="height:88px;border-radius:20px;padding:12px 16px;resize:none"
-                       maxlength="500" placeholder="اكتب السبب"
-                       value=${text} onInput=${(e) => setText(e.target.value)}></textarea>`}
-        ${error && html`<div class="notice notice-error">${error}</div>`}
-        <button class="action" style="background:var(--danger);color:#fff" disabled=${busy} onClick=${submit}>
-          ${busy ? '…' : 'تأكيد الاعتذار'}
-        </button>
-      </div>
+    <${Sheet} title="سبب الاعتذار" tone="auto" busy=${busy} onClose=${onBack} closing=${closing}
+      leave="رجوع" action=${{ title: 'تأكيد الاعتذار', run: submit, isDanger: true }}>
+      <form class="sheet-form" onSubmit=${(event) => { event.preventDefault(); submit() }}>
+        <p class="sheet-hint">تحب تضيف سبب اعتذارك؟ اختياري، ويساعد المشرف يرتب الموعد.</p>
+        <label class="sheet-pick">
+          <select aria-label="سبب الاعتذار" value=${at} disabled=${busy} onChange=${(event) => { click(0.4); setAt(Number(event.target.value)) }}>
+            ${REASONS.map(({ title }, i) => html`<option key=${title} value=${i}>${title}</option>`)}
+          </select>
+          <span class="chev"><${Icon.upDown} /></span>
+        </label>
+        ${reason.isFree && html`
+          <textarea class="sheet-words change" ref=${words} rows="2" maxlength=${REASON_MAX} placeholder="اكتب السبب" aria-label="اكتب السبب" value=${text} readonly=${busy}
+                    onInput=${(event) => setText(event.target.value)}></textarea>`}
+        <${SheetTrouble}>${error}<//>
+      </form>
     <//>
   `
 }
 
-/// The app's slide-to-confirm: a tinted capsule with a knob that has to travel
-/// most of the way before it counts.
+/// SlideToConfirmButton: nothing happens until the knob has been drawn most of
+/// the way across, so a stray tap never gives up a seat. It runs the way the
+/// page reads. Enter does it from a keyboard.
+const KNOB = 54, THRESHOLD = 0.82
 function SlideToConfirm({ title, onConfirm }) {
-  const [offset, setOffset] = useState(0)
-  const [travel, setTravel] = useState(1)
-  const trackRef = useRef(null)
-  const KNOB = 54
-  const THRESHOLD = 0.82
-  const progress = offset / travel
+  const track = useRef(null)
+  const drag = useRef(null)
+  const [progress, setProgress] = useState(0)
+  const [held, setHeld] = useState(false)
+  const passed = progress > THRESHOLD
 
-  function start(event) {
-    const track = trackRef.current
-    if (!track) return
-    // The knob rests on the reading edge — the right one — and travels left,
-    // so the gesture is measured as distance away from where it started.
-    const span = Math.max(track.clientWidth - KNOB - 8, 1)
-    setTravel(span)
-    const originX = event.clientX
-    const clamp = (x) => Math.min(Math.max(originX - x, 0), span)
-
-    const move = (moveEvent) => setOffset(clamp(moveEvent.clientX))
-    const end = (endEvent) => {
-      const finished = clamp(endEvent.clientX) / span > THRESHOLD
-      setOffset(0)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', end)
-      if (finished) onConfirm()
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', end)
+  const down = (event) => {
+    if (event.button) return
+    const isRtl = getComputedStyle(track.current).direction === 'rtl'
+    drag.current = { from: event.clientX, sign: isRtl ? -1 : 1, travel: Math.max(track.current.clientWidth - KNOB - 8, 1), passed: false }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setHeld(true)
+  }
+  const move = (event) => {
+    const now = drag.current
+    if (!now) return
+    const by = Math.min(Math.max(((event.clientX - now.from) * now.sign) / now.travel, 0), 1)
+    if (by > THRESHOLD !== now.passed) { now.passed = by > THRESHOLD; if (now.passed) click(1) }
+    setProgress(by)
+  }
+  const up = (event) => {
+    if (!drag.current) return
+    const { passed: isOver } = drag.current
+    drag.current = null
+    setHeld(false)
+    setProgress(0)
+    if (isOver && event.type === 'pointerup') { success(); onConfirm() }
   }
 
   return html`
-    <div class="slide-track" ref=${trackRef}>
-      <span class="slide-label" style=${`opacity:${0.92 - progress * 0.65}`}>${title}</span>
-      <span
-        class="slide-knob"
-        style=${`transform:translateX(${-offset}px)`}
-        onPointerDown=${start}
-        role="button"
-        aria-label=${title}
-      >${progress > 0.78 ? '✓' : '‹‹'}</span>
+    <div class="slide ${held ? 'is-held' : ''}" ref=${track} style=${`--by:${progress}`}>
+      <span aria-hidden="true">${title}</span>
+      <button type="button" aria-label=${title} aria-description="اسحب للتأكيد، أو اضغط Enter"
+              onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+              onKeyDown=${(event) => { if (event.key === 'Enter' && !event.repeat) { event.preventDefault(); onConfirm() } }}>
+        <${passed ? Icon.check : Icon.chevrons} />
+      </button>
     </div>
   `
 }

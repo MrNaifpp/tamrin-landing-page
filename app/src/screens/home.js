@@ -656,7 +656,7 @@ function Welcome({ profile, onJoin }) {
 /// is the organizer's half of the product and lives in the iOS app.
 function QuickAddSheet({ onClose, onJoin }) {
   return html`
-    <${Sheet} title="إضافة" tone="auto" onClose=${onClose}>
+    <${Sheet} title="إضافة" tone="auto" leave="إلغاء" onClose=${onClose}>
       <div class="choices">
         <button class="choice" onClick=${onJoin}>
           <span class="choice-mark"><${Icon.link} /></span>
@@ -690,7 +690,7 @@ function JoinByCodeSheet({ onClose, onJoined }) {
   }
 
   return html`
-    <${Sheet} title="انضم إلى تمرين" tone="auto" onClose=${onClose} closing=${closing}>
+    <${Sheet} title="انضم إلى تمرين" tone="auto" leave="إلغاء" busy=${busy} onClose=${onClose} closing=${closing}>
       <form class="code-form" onSubmit=${submit}>
         <p>ألصق رابط الدعوة أو رمزها الذي وصلك من مشرف التمرين.</p>
         <input class="code-field" dir="ltr" name="invite" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"

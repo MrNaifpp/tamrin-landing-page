@@ -1,4 +1,4 @@
-import { html, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
+import { html, useEffect, useRef, useState } from '../vendor/preact.js'
 import { Icon, Sheet, Spinner } from './ui.js'
 import { useDismissible } from './motion.js'
 import { click } from './haptics.js'

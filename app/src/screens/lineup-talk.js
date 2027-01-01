@@ -104,9 +104,7 @@ export function ThoughtComposer({ existing, onSave, onClose }) {
 
   return html`
     <${Sheet} title="خاطرتك" tone="auto" closing=${closing} onClose=${onClose} class="composer"
-      leading=${html`<button onClick=${() => dismiss()}>إلغاء</button>`}
-      trailing=${html`<button class="is-strong" disabled=${busy || !typed || typed === existing} aria-busy=${busy} onClick=${() => save(typed)}>
-        ${busy ? html`<span class="card-spin"></span>` : 'نشر'}</button>`}>
+      leave="إلغاء" action=${{ title: 'نشر', run: () => save(typed), ready: Boolean(typed) && typed !== existing }} busy=${busy}>
       <form class="vstack" onSubmit=${(event) => { event.preventDefault(); save(typed) }}>
         <label class="line-field">
           <input ref=${input} type="text" dir=${text ? 'auto' : undefined} enterkeyhint="done" autocomplete="off" placeholder="وش في بالك عن التشكيلة؟"
@@ -159,8 +157,7 @@ export function ThoughtSheet({ talk, authorId, me, face, canWrite, actions, onEd
 
   return html`
     <${Sheet} title=${isMine ? 'خاطرتك' : thought?.name ?? ''} tone="auto" closing=${closing} onClose=${onClose} class="thought-sheet"
-      leading=${html`<button onClick=${() => dismiss()}>إغلاق</button>`}
-      trailing=${isMine && open ? html`<button onClick=${() => dismiss(onEdit)}>تعديل</button>` : html`<span style="min-width:44px"></span>`}>
+      leave="إغلاق" trailing=${isMine && open ? html`<button type="button" onClick=${() => dismiss(onEdit)}>تعديل</button>` : undefined}>
       <div class="thought-body">
         ${!thought ? html`<p class="thought-gone">انحذفت الخاطرة</p>` : html`
           ${open && html`

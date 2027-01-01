@@ -2,6 +2,9 @@ import { html, useState } from '../../vendor/preact.js'
 import { verifyCardPayment } from '../api.js'
 import { DEMO } from '../fixture.js'
 import { Sheet, Icon } from '../ui.js'
+import { useDismissible } from '../motion.js'
+import { success } from '../haptics.js'
+import { SheetTrouble } from './register.js'
 import { href } from '../router.js'
 import { cleanAmount, asciiDigits, counted, NOUNS } from '../format.js'
 
@@ -57,7 +60,10 @@ export async function resumeCardPayment(eventId) {
   return verifyUntilSettled(pending.paymentId, moyasarId)
 }
 
-export function CardPaymentSheet({ event, quote, onClose, onPaid }) {
+/// The browser's own side of it fills the card in, so the fields say which is
+/// which, and Enter in any of them pays once the card is whole.
+export function CardPaymentSheet({ event, quote, onChanged, onClose, onPaid }) {
+  const { closing, dismiss } = useDismissible(null)
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
   const [expiry, setExpiry] = useState('')
@@ -105,8 +111,10 @@ export function CardPaymentSheet({ event, quote, onClose, onPaid }) {
         setError(message)
         return
       }
+      success()
       setState('paid')
-      setTimeout(() => onPaid(), 900)
+      onChanged()
+      setTimeout(() => dismiss(onPaid), 1100)
     } catch (failure) {
       setState('failed')
       setError(failure.message || 'لم تنجح عملية الدفع. تحقق من البطاقة وحاول مرة أخرى.')
@@ -116,38 +124,34 @@ export function CardPaymentSheet({ event, quote, onClose, onPaid }) {
   const amount = (quote.amount ?? 0) / 100
   const busy = state === 'processing'
 
-  return html`
-    <${Sheet} title="" onClose=${busy ? () => {} : onClose}>
-      <div class="vstack card-pay" style="gap:14px">
-        <div class="card-amount">
-          <strong>الدفع بالبطاقة</strong>
-          <span class="card-event">${event.name}</span>
-          <span class="card-total">${cleanAmount(amount)} ريال</span>
-          ${quote.seat_count > 1 && html`<span class="card-seats">لعدد ${counted(quote.seat_count, NOUNS.player)}</span>`}
-        </div>
+  const field = (label, value, onInput, more) => html`
+    <input class="sheet-field" dir="ltr" aria-label=${label} placeholder=${label} value=${value}
+           onInput=${(event) => { onInput(event.target.value); setError(null) }} ...${more} />`
 
-        ${state === 'paid'
-          ? html`<div class="card-state card-paid change" key="paid"><span class="dot-check dot-green"><${Icon.seal} /></span>دُفعت القطة وتأكد مقعدك</div>`
+  return html`
+    <${Sheet} title="" busy=${busy || state === 'paid'} onClose=${onClose} closing=${closing} class="pay">
+      ${state === 'paid'
+        ? html`<div class="pay-checks change" key="paid" role="status"><span class="pay-seal is-paid"><${Icon.check} /></span>دُفعت القطة وتأكد مقعدك</div>`
+        : busy
+          ? html`<div class="pay-checks change" key="busy" role="status"><span class="spinner"></span>نتحقق من الدفع…</div>`
           : html`
-              <form class="vstack" style="gap:10px" onSubmit=${pay}>
-                <input class="guest-field" autocomplete="cc-name" placeholder="الاسم على البطاقة" dir="ltr"
-                       value=${name} onInput=${(e) => setName(e.target.value)} disabled=${busy} />
-                <input class="guest-field" autocomplete="cc-number" inputmode="numeric" placeholder="رقم البطاقة" dir="ltr"
-                       value=${number} onInput=${(e) => setNumber(groupDigits(e.target.value))} disabled=${busy} />
-                <div class="hstack" style="gap:10px">
-                  <input class="guest-field grow" autocomplete="cc-exp" inputmode="numeric" placeholder="MM / YY" dir="ltr"
-                         value=${expiry} onInput=${(e) => setExpiry(formatExpiry(e.target.value))} disabled=${busy} />
-                  <input class="guest-field grow" autocomplete="cc-csc" inputmode="numeric" placeholder="CVC" dir="ltr"
-                         maxlength="4" value=${cvc} onInput=${(e) => setCvc(asciiDigits(e.target.value))} disabled=${busy} />
+              <form class="pay-step is-account change" key="form" onSubmit=${pay}>
+                <h3>الدفع بالبطاقة</h3>
+                <p class="pay-event">${event.name}</p>
+                <strong class="pay-amount">${cleanAmount(amount)} ر.س</strong>
+                ${quote.seat_count > 1 && html`<small>لعدد ${counted(quote.seat_count, NOUNS.player)}</small>`}
+                <div class="pay-card">
+                  ${field('الاسم على البطاقة', name, setName, { autocomplete: 'cc-name', dir: name ? 'auto' : 'rtl' })}
+                  ${field('رقم البطاقة', number, (text) => setNumber(groupDigits(text)), { autocomplete: 'cc-number', inputmode: 'numeric', dir: number ? 'ltr' : 'rtl' })}
+                  <div class="pay-pair">
+                    ${field('MM / YY', expiry, (text) => setExpiry(formatExpiry(text)), { autocomplete: 'cc-exp', inputmode: 'numeric', 'aria-label': 'تاريخ الانتهاء' })}
+                    ${field('CVC', cvc, (text) => setCvc(asciiDigits(text).slice(0, 4)), { autocomplete: 'cc-csc', inputmode: 'numeric', 'aria-label': 'رمز الأمان' })}
+                  </div>
+                  <small>مدى · Visa · Mastercard</small>
                 </div>
-                <div class="card-networks">مدى · Visa · Mastercard</div>
-                ${error && html`<div class="notice notice-error">${error}</div>`}
-                <button class="action action-money" type="submit" disabled=${!valid || busy}>
-                  ${busy ? 'نتحقق من الدفع…' : state === 'failed' ? 'حاول مرة أخرى' : `ادفع ${cleanAmount(amount)} ريال`}
-                </button>
-              </form>
-            `}
-      </div>
+                <${SheetTrouble}>${error}<//>
+                <button class="action action-money" type="submit" disabled=${!valid}>${state === 'failed' ? 'حاول مرة أخرى' : `ادفع ${cleanAmount(amount)} ر.س`}</button>
+              </form>`}
     <//>
   `
 }

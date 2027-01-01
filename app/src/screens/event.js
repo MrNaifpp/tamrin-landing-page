@@ -12,7 +12,8 @@ import { parseDate, arabicDay, arabicTime, counted, isPast, NOUNS } from '../for
 import { MemberCTA, OverduePanel, PastPanel, CancellationPanel, OwnerNote } from './event-status.js'
 import { DirectionsMenu, hasDirections } from '../directions.js'
 import { DeclineSheet } from './decline.js'
-import { RegistrationSheet } from './registration.js'
+import { RegisterSheet, CompanionSheet } from './register.js'
+import { PaymentSheet } from './payment.js'
 import { CardPaymentSheet, resumeCardPayment, verifyMessage } from './card.js'
 import { LineupSection, resolveLineup } from './lineup.js'
 import { PlayerSheet } from './player.js'
@@ -48,7 +49,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
   const [lineupRecord, setLineupRecord] = useState(null)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState(null)
-  const [toast, setToast] = useState(null)
+  const [toast, setToast] = useState(() => { const left = place.toast; place.toast = null; return left })
   const [sheet, setSheet] = useState(null) // register | guests | pay | decline | card
   const [quote, setQuote] = useState(null)
   const [paying, setPaying] = useState(false)
@@ -141,15 +142,12 @@ export function EventScreen({ eventId, entry, session, profile }) {
 
   /// A debt was the only reason a finished date was still on Home's shelf.
   /// Settled, it has nothing left to do here, and Home says where it went.
-  const settle = useCallback(async (message) => {
+  const settle = useCallback((message) => {
     if (event && isPast(event)) {
       place.toast = done('انتقل التمرين إلى الماضية')
       goBack()
-      return
-    }
-    if (message) flash(done(message))
-    await refresh()
-  }, [event, refresh])
+    } else if (message) flash(done(message))
+  }, [event])
 
   useEffect(() => {
     let live = true
@@ -164,6 +162,7 @@ export function EventScreen({ eventId, entry, session, profile }) {
           return
         }
         if (!entry) return
+        settleAddress({ name: 'event', eventId })
         const mine = rows?.find((row) => row.user_id === userId && !row.guest_name && !row.is_waitlisted)
         // The entry segment opens the step it names: registration for
         // «سجّل», and the payment for an exercise still owed. Nothing opens
@@ -295,6 +294,10 @@ export function EventScreen({ eventId, entry, session, profile }) {
   }
 
   // ── The page's pieces, which the two layouts arrange ─────────────────────
+
+  // A fresh registration is when notifications earn their ask; bringing someone
+  // or paying is not.
+  const registered = () => setSheet(shouldOfferNow() ? 'notify' : null)
 
   const openDetails = () => navigate({ name: 'team', workspaceId: event.workspace_id, eventId: event.id })
 
@@ -505,58 +508,27 @@ export function EventScreen({ eventId, entry, session, profile }) {
         <${Over}><${AwardPage} model=${award} event=${event} sport=${sport} roster=${roster} art=${smallArt(art)} me=${me}
           onTodo=${callNominee} onClose=${() => setAwardOpen(false)} /><//>`}
 
-      ${(sheet === 'register' || sheet === 'guests' || sheet === 'pay') &&
-      html`<${RegistrationSheet}
-        event=${event}
-        profile=${profile}
-        destination=${destination}
-        mine=${mine}
-        myGuests=${myGuests}
-        mode=${sheet}
-        onStale=${refresh}
-        onClose=${() => setSheet(null)}
-        onDone=${async (message) => {
-          // A fresh registration is when notifications earn their ask; adding
-          // guests or paying is not.
-          const offer = sheet === 'register' && shouldOfferNow()
-          const paid = sheet === 'pay'
-          setSheet(offer ? 'notify' : null)
-          if (paid) { await settle(message); return }
-          if (message) flash(done(message))
-          await refresh()
-        }}
-      />`}
+      ${sheet === 'register' && html`
+        <${RegisterSheet} event=${event} profile=${profile} destination=${destination} onChanged=${refresh} onClose=${() => setSheet(null)}
+          onDone=${registered} />`}
 
-      ${sheet === 'card' && quote &&
-      html`<${CardPaymentSheet}
-        event=${event}
-        quote=${quote}
-        onClose=${() => { setSheet(null); setQuote(null) }}
-        onPaid=${async () => {
-          setSheet(null)
-          setQuote(null)
-          await settle('دُفعت القطة وتأكد مقعدك')
-        }}
-      />`}
+      ${sheet === 'guests' && html`
+        <${CompanionSheet} event=${event} destination=${destination} onChanged=${refresh} onClose=${() => setSheet(null)} onDone=${() => setSheet(null)} />`}
 
-      ${sheet === 'notify' &&
-      html`<${NotifySheet}
-        onClose=${() => setSheet(null)}
-        onEnabled=${() => flash(done('فعّلنا التنبيهات'))}
-        onFailed=${flash}
-      />`}
+      ${sheet === 'pay' && html`
+        <${PaymentSheet} event=${event} destination=${destination} mine=${mine} myGuests=${myGuests} onChanged=${refresh} onClose=${() => setSheet(null)}
+          onDone=${() => { setSheet(null); settle() }} />`}
 
-      ${sheet === 'decline' &&
-      html`<${DeclineSheet}
-        eventId=${event.id}
-        refundNotice=${refundNotice}
-        onClose=${() => setSheet(null)}
-        onDone=${async () => {
-          setSheet(null)
-          flash(done('سُجّل اعتذارك عن الموعد'))
-          await refresh()
-        }}
-      />`}
+      ${sheet === 'card' && quote && html`
+        <${CardPaymentSheet} event=${event} quote=${quote} onChanged=${refresh} onClose=${() => { setSheet(null); setQuote(null) }}
+          onPaid=${() => { setSheet(null); setQuote(null); settle('دُفعت القطة وتأكد مقعدك') }} />`}
+
+      ${sheet === 'notify' && html`
+        <${NotifySheet} onClose=${() => setSheet(null)} onEnabled=${() => flash(done('فعّلنا التنبيهات'))} onFailed=${flash} />`}
+
+      ${sheet === 'decline' && html`
+        <${DeclineSheet} eventId=${event.id} refundNotice=${refundNotice} onChanged=${refresh} onClose=${() => setSheet(null)}
+          onDone=${() => { setSheet(null); flash(done('سُجّل اعتذارك عن الموعد')) }} />`}
 
       ${player &&
       html`<${PlayerSheet}

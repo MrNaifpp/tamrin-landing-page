@@ -1,5 +1,5 @@
 import { html, render, useEffect, useLayoutEffect, useRef, useState } from '../vendor/preact.js'
-import { useDismissible, EXIT_MS } from './motion.js'
+import { useDismissible, reduceMotion, EXIT_MS } from './motion.js'
 import { useLayer } from './router.js'
 import { POSITION_TINTS } from './sports.js'
 
@@ -57,13 +57,13 @@ export const POSITIONS = ['حارس', 'دفاع', 'وسط', 'هجوم']
 /// PaymentProviderLogo draws each wordmark on a square tile: white, except
 /// STC Bank which sits on its own purple, and cash which is a glyph on green.
 export const PROVIDERS = {
-  cash: { name: 'الدفع كاش في الملعب', mark: '💵', surface: '#1f3b2c', logo: null, onDark: true },
-  stc_bank: { name: 'STC Bank', mark: 'stc', surface: '#4f008c', logo: `${ASSETS}payment/STCBank.svg` },
-  barq: { name: 'برق', mark: 'برق', surface: '#ffffff', logo: `${ASSETS}payment/Barq.svg` },
-  al_rajhi: { name: 'مصرف الراجحي', mark: 'الراجحي', surface: '#ffffff', logo: `${ASSETS}payment/AlRajhi.svg` },
-  snb: { name: 'البنك الأهلي السعودي', mark: 'SNB', surface: '#ffffff', logo: `${ASSETS}payment/SNB.svg` },
-  alinma: { name: 'مصرف الإنماء', mark: 'الإنماء', surface: '#ffffff', logo: `${ASSETS}payment/Alinma.svg` },
-  riyad: { name: 'بنك الرياض', mark: 'الرياض', surface: '#ffffff', logo: `${ASSETS}payment/Riyad.svg` }
+  cash: { name: 'الدفع كاش في الملعب', surface: '#1f3b2b', brand: '#1f3b2b', logo: null },
+  stc_bank: { name: 'STC Bank', surface: '#4f008c', brand: '#4f008c', logo: `${ASSETS}payment/STCBank.svg` },
+  barq: { name: 'برق', surface: '#ffffff', brand: '#7338e6', logo: `${ASSETS}payment/Barq.svg` },
+  al_rajhi: { name: 'مصرف الراجحي', surface: '#ffffff', brand: '#140fe0', logo: `${ASSETS}payment/AlRajhi.svg` },
+  snb: { name: 'البنك الأهلي السعودي', surface: '#ffffff', brand: '#006b3b', logo: `${ASSETS}payment/SNB.svg` },
+  alinma: { name: 'مصرف الإنماء', surface: '#ffffff', brand: '#6b4d3d', logo: `${ASSETS}payment/Alinma.svg` },
+  riyad: { name: 'بنك الرياض', surface: '#ffffff', brand: '#26006e', logo: `${ASSETS}payment/Riyad.svg` }
 }
 export const providerOf = (raw) => PROVIDERS[raw] ?? PROVIDERS.cash
 
@@ -168,6 +168,11 @@ export const Icon = {
       stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
   minus: () => html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
       stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>`,
+  chevrons: () => html`<svg class="turns" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+      stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5 5.5 12l6.5 6.5M19 5.5 12.5 12l6.5 6.5"/></svg>`,
+  copy: () => html`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.4" y="8.4" width="12" height="12" rx="2.8"/><path d="M15.6 5.2v-.1A1.9 1.9 0 0 0 13.7 3.2H5.6a2.4 2.4 0 0 0-2.4 2.4v8.1c0 1.1.8 1.9 1.9 1.9h.1"/></svg>`,
+  warning: () => html`<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" d="M10 4.1a2.3 2.3 0 0 1 4 0l7.3 12.7a2.3 2.3 0 0 1-2 3.5H4.7a2.3 2.3 0 0 1-2-3.5zM12 8.4a1.1 1.1 0 0 0-1.1 1.2l.3 3.9a.8.8 0 0 0 1.6 0l.3-3.9A1.1 1.1 0 0 0 12 8.4zm0 6.7a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>`,
   upDown: () => html`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>`,
   chevronDown: () => html`<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor"
@@ -336,21 +341,79 @@ const openBoxes = []
 /// `auto` follows the system as the profile's do. `tall` takes the whole height
 /// it may and scrolls under its own header.
 ///
+/// Its bar is the app's: the way out first, then the title, then what the sheet
+/// is for. The way out is a ✕, or `leave` in words for a sheet that takes an
+/// answer («إلغاء»), or nothing (`false`) where the answers are its own
+/// buttons. `action` is { title, run, ready, isDanger }, and turns while
+/// `busy`, when nothing closes the sheet: the answer is on its way here.
+///
 /// It plays its own exit before the caller unmounts it, and a flow that
-/// finishes on its own terms («تم», a confirmed decline) passes `closing` in so
-/// the same exit runs for that too. With `onBack`, leaving steps back inside
-/// the sheet first.
+/// finishes on its own terms (a confirmed decline) passes `closing` in so the
+/// same exit runs for that too. With `onBack`, leaving steps back inside the
+/// sheet first.
 export const Sheet = (props) => html`<${Over}><${SheetBox} ...${props} /><//>`
 
-function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trailing, onClose, onBack, closing: closingProp, class: extra = '', children }) {
+const openSheets = []
+function SheetBox({ title, subtitle, tone = 'dark', tall = false, leave, action, leading, trailing, busy = false, onClose, onBack, closing: closingProp, class: extra = '', children }) {
   const { closing: closingSelf, dismiss: close } = useDismissible(onClose)
-  const dismiss = () => (onBack ? onBack() : close())
+  const dismiss = () => { if (!busy) (onBack ?? close)() }
   const closing = closingProp || closingSelf
   const box = useModal(() => dismiss())
-  useLayer(() => { dismiss(); return !onBack })
+  useLayer(() => { dismiss(); return !onBack && !busy })
+
+  // One that comes up over another of about its size takes its place, and they
+  // leave together. Over a taller one it stands in front of it.
+  const under = useRef(null)
+  useLayoutEffect(() => {
+    const last = openSheets.at(-1), node = box.current
+    openSheets.push(node)
+    if (last && last.offsetHeight < node.offsetHeight + 96) {
+      under.current = last
+      last.dataset.under = node.previousElementSibling.dataset.clear = ''
+    }
+    return () => { openSheets.splice(openSheets.indexOf(node), 1); uncover() }
+  }, [])
+  const uncover = () => { if (under.current) { delete under.current.dataset.under; under.current = null } }
+  useLayoutEffect(() => { if (closing) box.current.style.animation = '' }, [closing])
+  useEffect(() => {
+    if (!closing || !under.current) return
+    const timer = setTimeout(() => under.current?.classList.contains('is-closing') || uncover())
+    return () => clearTimeout(timer)
+  }, [closing])
+
+  // The phone's keyboard lifts it.
+  useLayoutEffect(() => {
+    const view = window.visualViewport
+    if (!view) return
+    const read = () => {
+      const taken = view.scale > 1.01 ? 0 : Math.max(0, Math.round(innerHeight - view.height - view.offsetTop))
+      box.current?.style.setProperty('--keyboard', `${taken}px`)
+    }
+    read()
+    view.addEventListener('resize', read)
+    view.addEventListener('scroll', read)
+    return () => { view.removeEventListener('resize', read); view.removeEventListener('scroll', read) }
+  }, [])
+
+  // Holding more or less than it did, it grows or shrinks to it; and when what
+  // had the keyboard's attention is gone with the last step, the sheet has it.
+  const height = useRef(0), growth = useRef(null)
+  useLayoutEffect(() => {
+    const node = box.current
+    const from = growth.current ? node.offsetHeight : height.current
+    growth.current?.cancel()
+    growth.current = null
+    const to = height.current = node.offsetHeight
+    if (from && Math.abs(from - to) > 1 && !closing && !reduceMotion()) {
+      const now = growth.current = node.animate([from, to].map((px) => ({ height: `${px}px`, overflow: 'hidden' })), { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+      now.onfinish = () => { if (growth.current === now) growth.current = null }
+    }
+    if (document.activeElement === document.body && openSheets.at(-1) === node) node.focus({ preventScroll: true })
+  })
 
   // Pulled down by its top, as on the phone.
   const pull = useRef(null)
+  const pulled = (by) => Object.assign(box.current.style, { transform: by && `translateY(${by}px)`, transition: by && 'none', animation: 'none' })
   const onPointerDown = (event) => {
     if (event.pointerType === 'mouse' || event.target.closest('button, input, a')) return
     pull.current = { from: event.clientY, by: 0, at: performance.now(), speed: 0 }
@@ -363,20 +426,23 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trail
     now.speed = (by - now.by) / Math.max(1, time - now.at)
     now.by = by
     now.at = time
-    box.current.style.cssText = `transform:translateY(${by}px);animation:none`
+    pulled(by)
   }
   const onPointerUp = () => {
     const now = pull.current
     pull.current = null
     if (!now) return
-    if (now.by > 110 || (now.by > 24 && now.speed > 0.5)) {
-      if (onBack) box.current.style.cssText = 'transition:transform 0.32s var(--smooth);animation:none'
-      else box.current.style.animation = ''
-      dismiss()
-    } else {
-      box.current.style.cssText = 'transition:transform 0.32s var(--smooth);animation:none'
-    }
+    const leaves = !busy && (now.by > 110 || (now.by > 24 && now.speed > 0.5))
+    if (!leaves || onBack) pulled('')
+    if (leaves) dismiss()
   }
+
+  const way = leave === false ? html`<span></span>`
+    : leave ? html`<button type="button" disabled=${busy} onClick=${() => dismiss()}>${leave}</button>`
+    : html`<button type="button" class="is-round" disabled=${busy} onClick=${() => dismiss()} aria-label="إغلاق" title="إغلاق"><${Icon.close} /></button>`
+  const act = action && html`
+    <button type="button" class="is-strong ${action.isDanger ? 'is-danger' : ''}" disabled=${busy || action.ready === false} aria-busy=${busy} onClick=${action.run}>
+      ${busy ? html`<span class="card-spin" aria-label="لحظة…"></span>` : action.title}</button>`
 
   return html`
     <${Fragment}>
@@ -387,12 +453,12 @@ function SheetBox({ title, subtitle, tone = 'dark', tall = false, leading, trail
              onPointerUp=${onPointerUp} onPointerCancel=${onPointerUp}>
           <div class="sheet-grabber"></div>
           <div class="sheet-bar">
-            ${leading ?? html`<span style="min-width:44px"></span>`}
+            ${leading ?? way}
             <h2>
               ${title}
               ${subtitle && html`<span class="sub">${subtitle}</span>`}
             </h2>
-            ${trailing ?? html`<button class="plain" onClick=${() => dismiss()} aria-label="إغلاق"><${Icon.close} /></button>`}
+            ${trailing ?? act ?? html`<span></span>`}
           </div>
         </div>
         ${children}
